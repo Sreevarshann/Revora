@@ -1,6 +1,6 @@
 # Revora — Project State
 
-_Last updated: 2026-12-10 · Phase 2 in progress (round trip verified 11/11; V2 rehearsal blocked at V02 by a role privilege; app development started)_
+_Last updated: 2026-12-11 · Engineering milestones M0–M16 done locally (overall ~60%, see `docs/LOCAL_ENGINEERING_COMPLETION.md`); round trip verified 11/11; V2 rehearsal still blocked at V02 by a role privilege; no live app queries yet; nothing deployed_
 
 ## Verified local environment (macOS 26.6.2, arm64)
 | Tool | Status |
@@ -180,5 +180,7 @@ Evidence levels: **Verified locally** means automated tests and/or a manual brow
 
 | Frontend revamp, Gates 1–2 (tokens, product mark, grouped shell with rail and accessible drawer, command palette, overflow fixes, Explorer full screen and phone sheet) | Partial | Verified locally: 42 web tests incl. axe on the shell; 0 px overflow across 9 routes × 6 widths; canvas widths measured. 51/800 checkpoints done. Remaining gates are listed in `docs/FRONTEND_AUDIT.md` | `a3a6466`, `c588f82` |
 
-**Not started:** Cortex Search, Cortex Agents, MCP, deployment. The engineering milestones M0–M16 are tracked in `docs/ENGINEERING_STATE.md`.
+| Engineering milestones M3–M15 (reasoner, SHACL bounds, R2RML R009, Ossie proposals, data contract and dry run, intelligence fixes, AI tool boundary, stdio MCP server, rate limits, property and fuzz tests, benchmarks, CI hardening, container artifacts) | Done locally | Verified locally: 352 backend + 44 web tests; CI green; fixture data only. Details and commits in `docs/LOCAL_ENGINEERING_COMPLETION.md` | `85af681`…`1f387fe` |
+
+**Not started:** Cortex Search, Cortex Agents, any model provider, deployment. MCP exists only as a local stdio server (`docs/MCP_SERVER.md`). The milestones are tracked in `docs/ENGINEERING_STATE.md`. **Next:** the queued UI clarity redesign, then Mission 4 (end-to-end).
 

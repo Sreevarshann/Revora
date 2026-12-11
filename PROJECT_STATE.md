@@ -22,8 +22,8 @@ _Last updated: 2026-12-10 · Phase 2 in progress (round trip verified 11/11; V2 
 
 ## Workspace
 - `~/Revora` (`~/revora` resolves to the same folder; the filesystem is case-insensitive). It was empty before Phase 1.
-- Git repository initialised in `~/Revora` on 2026-12-10, after you authorised it in the sprint brief. No GitHub remote exists yet: there is no Revora repo under the logged-in account, and creating one needs your explicit approval. Commits are local only.
-- No other repositories (including `~/casaloop`) were read or modified.
+- Git repository initialised in `~/Revora` on 2026-12-10. Published on 2026-12-11, with your authorisation, as the public repository https://github.com/Sreevarshann/Revora (remote `origin`, branch `main`).
+- No unrelated repositories were read or modified.
 - Commit attribution audit: user-level Claude Code settings already disable attribution (`attribution.commit/pr = ""`, `includeCoAuthoredBy = false`). No global git hooks path, commit template or init template is set. The same settings are also pinned in `.claude/settings.json`, and the rules are recorded in `CLAUDE.md`. To do at `git init`: add a `commit-msg` hook that rejects AI co-author or attribution trailers.
 
 ## Snowflake — verified state (you created this manually in Snowsight; reported 2026-12-10)

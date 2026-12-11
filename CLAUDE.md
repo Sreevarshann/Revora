@@ -6,7 +6,7 @@ Read `PROJECT_STATE.md` first. It holds the verified status and the open decisio
 - Before each meaningful action, explain what, why, which files or services are affected, and how it will be verified. After each step, report what succeeded, what failed, and what comes next.
 - Never fabricate feature availability or test results. Cite official docs (see `docs/RESEARCH_NOTES.md`).
 - Don't create billable Snowflake resources, deploy, or create or push a GitHub repo without explicit approval for that step.
-- Never touch other repositories (e.g. `~/casaloop`).
+- Do not modify unrelated repositories.
 - All data is synthetic. Never use any employer's confidential information, schemas, code, prompts or architecture.
 
 ## Git commits and attribution (mandatory)

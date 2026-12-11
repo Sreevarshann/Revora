@@ -39,11 +39,14 @@ To use Snowflake, copy `backend/.env.example` to `backend/.env`, fill in the key
 least-privilege role, and run `make backend`. The fixture source is refused when `REVORA_ENV=production`.
 Live integration tests are opt-in: `REVORA_SNOWFLAKE_IT=1 uv run pytest tests/test_snowflake_live.py`.
 
+## What is and isn't verified
+[PROJECT_STATE.md](PROJECT_STATE.md) records every milestone with its evidence level. In short: the backend, ontology engine, web app and checks are tested locally against a labelled synthetic fixture. The backend has not yet queried Snowflake, and `SERVICE_HEALTH_V2` is not yet verified.
+
 ## Data
-All data is **synthetic** and produced by a seeded generator. Revora contains no data, schemas, code, prompts or architecture from any employer.
+All data is **synthetic**: small hand-authored IT-operations datasets in Snowflake and in `backend/src/revora_api/fixtures/dev_dataset.json` (a seeded generator is planned). Revora contains no data, schemas, code, prompts or architecture from any employer.
 
 ## Security
 Credentials are never committed. `.gitignore` excludes `.env*`, private keys, and Snowflake connection files. Snowflake access uses key-pair auth through a least-privilege role.
 
 ## License
-To be decided before the repository is published.
+No license has been chosen yet, so all rights are reserved for now. A license will be added in a later commit.

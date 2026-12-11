@@ -1,0 +1,28 @@
+# Local, production-like run of the two images. Nothing here is deployed anywhere.
+# The API image runs with REVORA_ENV=production, which REFUSES to start without OIDC and
+# Snowflake settings (fixture data is not allowed in production). Provide them through an
+# env file you keep out of Git:  docker compose -f deploy/compose.yaml --env-file deploy/.env up
+# To try the stack on fixture data instead, override:  REVORA_ENV=development REVORA_DATA_SOURCE=fixture
+# REVORA_AUTH_MODE=disabled   (development only; never in production).
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    env_file: [.env]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:8000:8000"]
+  web:
+    build:
+      context: ../web
+    environment:
+      REVORA_API_URL: http://api:8000
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on: [api]
+    ports: ["127.0.0.1:3000:3000"]

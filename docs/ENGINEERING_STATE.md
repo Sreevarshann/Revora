@@ -3,17 +3,17 @@
 Read this first when resuming the engineering milestones. Update it after every milestone step.
 
 ## Current position
-- **Current milestone:** M15, deployment artifacts (no deploy). **Status: not started.**
-- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint. M5 R2RML review (R009). M6 Ossie proposals (`docs/OSSIE_PROPOSALS.md`). M7 executable data contract and dry-run (`docs/DATA_QUALITY.md`). M8 intelligence counting fixes and data gaps. M9 provider-neutral AI boundary (`docs/AI_ARCHITECTURE.md`). M10 stdio MCP server (`docs/MCP_SERVER.md`). M11 rate limiting and metrics (`docs/OBSERVABILITY.md`). M12 property and fuzz tests. M13 local performance measurements (`docs/PERFORMANCE.md`). M14 CI hardening.
+- **Current milestone:** M16, final review and handoff docs. **Status: not started.**
+- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint. M5 R2RML review (R009). M6 Ossie proposals (`docs/OSSIE_PROPOSALS.md`). M7 executable data contract and dry-run (`docs/DATA_QUALITY.md`). M8 intelligence counting fixes and data gaps. M9 provider-neutral AI boundary (`docs/AI_ARCHITECTURE.md`). M10 stdio MCP server (`docs/MCP_SERVER.md`). M11 rate limiting and metrics (`docs/OBSERVABILITY.md`). M12 property and fuzz tests. M13 local performance measurements (`docs/PERFORMANCE.md`). M14 CI hardening. M15 deployment artifacts (`docs/DEPLOYMENT.md`, not deployed).
 - **Open findings:** F-01 auth: server side done in M2; the browser sign-in flow is pending an IdP choice (`docs/security/AUTH.md`); F-05 rate limiting: app-level done in M11, gateway or shared store → M15; F-06 CI pinning: done in M14 (branch protection not enabled; owner's decision); F-13 production auth/TLS requirements → M2/M15.
 
 ## Exact next step
-M15: deployment artifacts only. **Do not deploy, push images or create cloud resources.**
-- `backend/Dockerfile`: multi-stage with uv, non-root user, read-only filesystem friendly, no dev or extra dependencies unless needed, healthcheck on `/health`, `REVORA_ENV=production` requiring the OIDC settings.
-- `web/Dockerfile`: Next standalone output, non-root, `NODE_ENV=production`.
-- `deploy/compose.yaml` for a local production-like run (fixture data is refused in production, so document that it needs Snowflake settings, or run with `env=development`).
-- `.dockerignore` files. `docs/DEPLOYMENT.md`: required environment, the TLS and proxy (trusted-proxy) note, gateway rate limits (F-05 follow-up), secrets via the platform, and a checklist.
-- Verify locally with `docker build` only if Docker is available; otherwise say it was not built.
+M16: final review.
+- Re-run `make check`, `pip-audit`, `npm audit` and gitleaks; confirm CI is green on the final commit.
+- Update `docs/security/AUDIT_M0.md` statuses and `docs/security/THREAT_MODEL.md` with the new surfaces (proposals, dry-run, AI tools, MCP).
+- Write `docs/LOCAL_ENGINEERING_COMPLETION.md`: separate estimates for local software, security/readiness, live Snowflake, production deployment and overall, each with evidence and gaps.
+- Rewrite `docs/CHATGPT_HANDOFF.md`. It starts exactly "This is a Revora engineering handoff prepared by Claude Code.", gives the starting estimate (~50%), and lists the next three priorities. It must not claim ChatGPT was contacted.
+- Update `PROJECT_STATE.md`.
 
 ## Queued missions (in order, after M16)
 1. **UI clarity redesign:** monochrome tokens, Simple/Explore/Expert graph views, guided questions, Studio around contains/valid/changed, plain-language pass. Report in `docs/UI_CLARITY_REDESIGN_REPORT.md`.
@@ -37,7 +37,7 @@ M15: deployment artifacts only. **Do not deploy, push images or create cloud res
 | M12 | Adversarial, property and fuzz tests | DONE | hypothesis 6.170.44 (dev). Reasoner fixed point, monotonicity, order independence and grounding; diff identity and symmetry; CSV round trip; guard cleanliness; random bodies and ids on every route (no unhandled 5xx); confusable ids. Found and fixed: hidden/control characters in dict keys passed the guard. 12 tests |
 | M13 | Performance measurements | DONE | `scripts/bench.py` on synthetic 1k/10k/50k graphs (local laptop, not Snowflake). SHACL dominates (≈33 µs per triple), and the cap refuses graphs above ≈35k entities. Fixed: the reasoner budget counted asserted facts, so there were zero inferences at 50k. CI smoke budget test |
 | M14 | CI hardening | DONE | 4 actions pinned to SHAs resolved via the GitHub API (checkout v4.4.0, setup-uv v6.8.0, setup-node v4.4.0, upload-artifact v4.6.2), `persist-credentials: false`, timeouts, concurrency cancels PRs only, CycloneDX SBOMs (cyclonedx-bom 9.0.2, npm sbom) as artifacts, scripts/ linted. Branch protection is NOT enabled (verified via the API) |
-| M15 | Deployment artifacts (no deploy) | TODO | |
+| M15 | Deployment artifacts (no deploy) | DONE | API and web Dockerfiles (non-root, healthchecks), hardened compose, dockerignores, opt-in Next standalone output. Images NOT built (no Docker daemon running); standalone web server smoke-tested locally. `docs/DEPLOYMENT.md` |
 | M16 | Final review, `docs/LOCAL_ENGINEERING_COMPLETION.md`, `docs/CHATGPT_HANDOFF.md` | TODO | The handoff starts "This is a Revora engineering handoff prepared by Claude Code." It must not claim that ChatGPT was contacted. |
 
 ## Standing constraints

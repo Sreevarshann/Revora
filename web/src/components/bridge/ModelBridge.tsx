@@ -139,7 +139,7 @@ export function ModelBridge() {
               )}
             <p className="mt-3 text-[12px] leading-relaxed text-muted">
               {q.data.method}{" "}
-              <a className="text-accent hover:underline" href="/api/revora/api/v1/ontology/mappings" target="_blank" rel="noreferrer">View the mapping (Turtle)</a>
+              <a className="text-accent underline underline-offset-2" href="/api/revora/api/v1/ontology/mappings" target="_blank" rel="noreferrer">View the mapping (Turtle)</a>
             </p>
           </Panel>
           {q.data.classes.map((k) => <ClassBridge key={k.class_name} k={k} />)}

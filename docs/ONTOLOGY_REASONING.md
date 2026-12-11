@@ -74,7 +74,7 @@ restrictions, `owl:hasKey`, datatype reasoning and class-expression rules.
   axioms the fact rests on. Tests check that every inference rests on at least one asserted fact.
 - **Determinism.** The same graph always gives the same inferred set, whatever order the edges
   were added in.
-- **Bounds.** The reasoner stops at a fact budget (`max_inferred_facts`, default 50,000), a round
+- **Bounds.** The reasoner stops at a budget of *inferred* facts (`max_inferred_facts`, default 50,000; asserted facts are bounded by the per-table row limit), a round
   limit (32) or a wall-clock deadline (`reasoner_deadline_seconds`, default 2.0 s). Hitting any of
   them returns `complete=false` with `stopped_by` set. It never returns a partial answer silently.
 - **Inconsistency is surfaced, not repaired.** For example, a row saying an incident is

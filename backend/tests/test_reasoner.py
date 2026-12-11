@@ -137,7 +137,7 @@ def test_fact_budget_marks_the_result_incomplete(onto):
     chain = [(f"Application:A{i}", "DEPENDS_ON", f"Application:A{i + 1}") for i in range(1, 5)]
     r = reason(onto, build(onto, chain), max_facts=40)
     assert not r.complete and r.stopped_by == "max_facts"
-    assert len(r.asserted) + len(r.inferred) <= 40
+    assert len(r.inferred) <= 40
 
 
 def test_round_limit_marks_the_result_incomplete(onto):

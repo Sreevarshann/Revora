@@ -3,15 +3,17 @@
 Read this first when resuming the engineering milestones. Update it after every milestone step.
 
 ## Current position
-- **Current milestone:** M13, performance measurements. **Status: not started.**
-- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint. M5 R2RML review (R009). M6 Ossie proposals (`docs/OSSIE_PROPOSALS.md`). M7 executable data contract and dry-run (`docs/DATA_QUALITY.md`). M8 intelligence counting fixes and data gaps. M9 provider-neutral AI boundary (`docs/AI_ARCHITECTURE.md`). M10 stdio MCP server (`docs/MCP_SERVER.md`). M11 rate limiting and metrics (`docs/OBSERVABILITY.md`). M12 property and fuzz tests.
+- **Current milestone:** M14, CI hardening. **Status: not started.**
+- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint. M5 R2RML review (R009). M6 Ossie proposals (`docs/OSSIE_PROPOSALS.md`). M7 executable data contract and dry-run (`docs/DATA_QUALITY.md`). M8 intelligence counting fixes and data gaps. M9 provider-neutral AI boundary (`docs/AI_ARCHITECTURE.md`). M10 stdio MCP server (`docs/MCP_SERVER.md`). M11 rate limiting and metrics (`docs/OBSERVABILITY.md`). M12 property and fuzz tests. M13 local performance measurements (`docs/PERFORMANCE.md`).
 - **Open findings:** F-01 auth: server side done in M2; the browser sign-in flow is pending an IdP choice (`docs/security/AUTH.md`); F-05 rate limiting: app-level done in M11, gateway or shared store → M15; F-06 CI pinning → M14; F-13 production auth/TLS requirements → M2/M15.
 
 ## Exact next step
-M13: performance measurements, local and fixture or synthetic only. Do not present these as Snowflake numbers.
-- `tools/bench.py`: generate synthetic graphs (1k, 10k and 50k entities with proportional edges) in memory and time graph build, the reasoner, SHACL, the quality checks, the intelligence functions and a search query. Report the median of 5 runs, with machine and Python version.
-- Record the results in `docs/PERFORMANCE.md`, including where the bounds (SHACL triple cap, reasoner fact budget) are hit.
-- Add a small CI smoke budget test: the 1k graph reasoner and SHACL must stay under generous limits.
+M14: CI hardening (closes finding F-06) in `.github/workflows/ci.yml`.
+- Pin every third-party action to a full commit SHA, with the version in a comment. Resolve each SHA with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` and do not invent any.
+- Top-level `permissions: contents: read`, `persist-credentials: false` on checkout, `timeout-minutes` per job, and `concurrency` with cancel-in-progress for pull requests.
+- An SBOM: CycloneDX for the Python environment, uploaded as an artifact. Check the tool's name and version first.
+- Run `pip-audit` with the extras installed, and `npm audit --omit=dev` with an explicit failure level.
+- Add `scripts/` to ruff. Do not claim branch protection is enabled; read it with `gh api` and report what it says.
 
 ## Queued missions (in order, after M16)
 1. **UI clarity redesign:** monochrome tokens, Simple/Explore/Expert graph views, guided questions, Studio around contains/valid/changed, plain-language pass. Report in `docs/UI_CLARITY_REDESIGN_REPORT.md`.
@@ -33,7 +35,7 @@ M13: performance measurements, local and fixture or synthetic only. Do not prese
 | M10 | Read-only MCP server | DONE | Official SDK `mcp==2.3.0` (verified by introspection, `docs/RESEARCH_NOTES.md`), optional extra, low-level `Server`, stdio only, fixed role capped at analyst, Revora-side argument validation, readable `is_error` results, logs to stderr. 9 tests incl. a real stdio subprocess round trip. Not tried with a third-party client |
 | M11 | Observability and rate limiting | DONE | Token buckets per client IP (all routes) and per subject (expensive routes); 429 + Retry-After; required in production. Route-template metrics (admin), route in logs. Per process only, and the proxy IP is shared (documented). 7 tests |
 | M12 | Adversarial, property and fuzz tests | DONE | hypothesis 6.170.44 (dev). Reasoner fixed point, monotonicity, order independence and grounding; diff identity and symmetry; CSV round trip; guard cleanliness; random bodies and ids on every route (no unhandled 5xx); confusable ids. Found and fixed: hidden/control characters in dict keys passed the guard. 12 tests |
-| M13 | Performance measurements | TODO | |
+| M13 | Performance measurements | DONE | `scripts/bench.py` on synthetic 1k/10k/50k graphs (local laptop, not Snowflake). SHACL dominates (≈33 µs per triple), and the cap refuses graphs above ≈35k entities. Fixed: the reasoner budget counted asserted facts, so there were zero inferences at 50k. CI smoke budget test |
 | M14 | CI hardening (least privilege, pinned actions, workflow injection) | TODO | Do not claim branch protection without checking the GitHub settings. |
 | M15 | Deployment artifacts (no deploy) | TODO | |
 | M16 | Final review, `docs/LOCAL_ENGINEERING_COMPLETION.md`, `docs/CHATGPT_HANDOFF.md` | TODO | The handoff starts "This is a Revora engineering handoff prepared by Claude Code." It must not claim that ChatGPT was contacted. |
@@ -46,7 +48,7 @@ M13: performance measurements, local and fixture or synthetic only. Do not prese
 - Git: the existing identity, Conventional Commits, no AI attribution, no history rewrites. Push only to `origin` (`Sreevarshann/Revora`, `main`).
 
 ## Last verified test results (2026-12-11, after M2)
-- **Backend:** 351 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
+- **Backend:** 352 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
 - **Ossie checker:** 25 passed.
 - **Web:** 44 passed. tsc, eslint and `next build` are clean.
 - **Browser:** the production build (`next start`) loaded Explorer, Studio, Overview and the palette under the production CSP with no violations.

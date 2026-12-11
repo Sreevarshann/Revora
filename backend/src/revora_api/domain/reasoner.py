@@ -201,7 +201,7 @@ def reason(
         for fact, d in new:
             if known(fact):
                 continue
-            if len(asserted) + len(inferred) >= max_facts:
+            if len(inferred) >= max_facts:  # budget on derived facts; asserted ones are bounded upstream
                 stopped_by = "max_facts"
                 break
             inferred[fact] = d

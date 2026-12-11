@@ -58,15 +58,16 @@ test("an editor proposes a version, sees it under Changes with a correct summary
 });
 
 test("an invalid edit is refused and nothing is stored", async ({ page, request }) => {
+  // Other tests write proposals to the same backend in parallel, so look for this test's own marker.
+  const marker = `broken-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
   await page.goto(studio(EDITOR_URL));
-  const before = await (await request.get(`${EDITOR_URL}/api/revora/api/v1/semantic/proposals?model=${encodeURIComponent(MODEL)}`)).json();
   await page.getByRole("tab", { name: "Try an edit" }).click();
   await page.getByLabel("Ossie YAML").fill("semantic_model:\n  - name: BROKEN\n    datasets: not-a-list\n");
-  await page.getByLabel("Why this change?").fill("broken on purpose");
+  await page.getByLabel("Why this change?").fill(marker);
   await page.getByRole("button", { name: "Propose this version" }).click();
   await expect(page.getByRole("tabpanel").getByRole("alert")).toContainText(/does not validate|PROPOSAL_INVALID/i);
   const after = await (await request.get(`${EDITOR_URL}/api/revora/api/v1/semantic/proposals?model=${encodeURIComponent(MODEL)}`)).json();
-  expect(after.proposals.length).toBe(before.proposals.length);
+  expect(after.proposals.some((p: { message: string }) => p.message === marker)).toBe(false);
 });
 
 test("an analyst is refused with the required role named, and nothing is stored", async ({ page }) => {

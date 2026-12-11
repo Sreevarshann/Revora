@@ -34,6 +34,7 @@ export interface GraphCanvasProps {
   onSelectEdge: (id: string | null) => void;
   onExpand: (id: string) => void;
   fitKey: string; // changes when the visible set changes structurally
+  compact?: boolean; // phones: no minimap, the canvas needs every pixel
 }
 
 function Inner(p: GraphCanvasProps) {
@@ -83,7 +84,8 @@ function Inner(p: GraphCanvasProps) {
   );
 
   useEffect(() => {
-    const t = setTimeout(() => void fitView({ padding: 0.15, duration: 300 }), 30);
+    // Wait a frame or two so React Flow has measured a resized container (full-screen toggle).
+    const t = setTimeout(() => void fitView({ padding: 0.15, duration: 300 }), 120);
     return () => clearTimeout(t);
   }, [p.fitKey, fitView]);
 
@@ -109,8 +111,8 @@ function Inner(p: GraphCanvasProps) {
     >
       <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#1a2030" />
       <Controls showInteractive={false} position="bottom-left" aria-label="Zoom and fit controls" />
-      <MiniMap pannable zoomable position="bottom-right" style={{ width: 150, height: 96 }} nodeColor={(n) => visualFor(String((n.data as { className?: string }).className)).hue}
-        maskColor="rgb(10 13 18 / 0.7)" ariaLabel="Graph overview" />
+      {!p.compact && <MiniMap pannable zoomable position="bottom-right" style={{ width: 120, height: 76 }} nodeColor={(n) => visualFor(String((n.data as { className?: string }).className)).hue}
+        maskColor="rgb(10 13 18 / 0.7)" ariaLabel="Graph overview" />}
     </ReactFlow>
   );
 }

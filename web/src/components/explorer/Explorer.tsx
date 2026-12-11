@@ -1,12 +1,14 @@
 "use client";
 
-import { LayoutGrid, List, Network, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronUp, LayoutGrid, List, Maximize2, Minimize2, Network, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { fetchNeighborhood, fetchPath, useGraph, useOntology } from "@/lib/api/hooks";
 import type { NodeOut } from "@/lib/api/types";
 import { initialState, neighbourhoodOf, pathNodeIds, reducer, visibleGraph } from "@/lib/graph/state";
 import { visualFor } from "@/lib/graph/visual";
+import { DESKTOP_QUERY, useMedia } from "@/lib/ui/useMedia";
+import { cx } from "../ui/cx";
 
 import { Button, Chip, EmptyState, LoadingBlock } from "../ui/primitives";
 import { ErrorState, ProvenanceBar } from "../ui/states";
@@ -23,6 +25,19 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   const [opError, setOpError] = useState<unknown>(null);
   const [view, setView] = useState<"graph" | "list">("graph");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [full, setFull] = useState(false);
+  const [minimisedFor, setMinimisedFor] = useState<string | null>(null);
+  const wide = useMedia(DESKTOP_QUERY);
+
+  // Full-screen graph: Escape leaves it unless a dialog inside handles Escape first.
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[aria-modal="true"]')) setFull(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [full]);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -74,6 +89,10 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
 
   const selected = state.selectedNode ? state.nodes[state.selectedNode] : null;
   const selectedEdge = state.selectedEdge ? state.edges[state.selectedEdge] : null;
+  const detailKey = state.selectedNode ?? state.selectedEdge ?? (state.path ? "path" : null);
+  const hasDetail = detailKey !== null;
+  // A new selection re-opens the phone sheet; minimising applies only to what was showing.
+  const sheetMin = hasDetail && minimisedFor === detailKey;
 
   if (graphQ.isLoading) {
     return <div className="p-6"><LoadingBlock rows={6} label="Loading the entity graph" /></div>;
@@ -121,15 +140,19 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   );
 
   return (
-    <div className="grid h-auto grid-cols-1 lg:h-[calc(100vh-48px)] lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[250px_minmax(0,1fr)_330px]">
+    <div className={cx(
+      "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]",
+      !full && "2xl:grid-cols-[250px_minmax(0,1fr)_330px]",
+      full ? "fixed inset-0 z-40 h-dvh bg-bg pt-[var(--safe-top)]" : "h-[calc(100dvh-56px)] lg:h-[calc(100dvh-48px)]",
+    )}>
       {/* Left: search, ontology, filters (static on xl, drawer below) */}
-      <aside className="hidden space-y-5 overflow-y-auto border-r border-hairline p-4 xl:block" aria-label="Explorer filters">
+      <aside className={cx("hidden space-y-5 overflow-y-auto border-r border-hairline p-4", !full && "2xl:block")} aria-label="Explorer filters">
         {filters}
       </aside>
       {/* Centre: canvas or accessible list */}
-      <section className="relative flex h-[70vh] min-h-[420px] flex-col lg:h-auto" aria-label="Entity graph">
+      <section className="relative flex min-h-0 flex-col" aria-label="Entity graph">
         {filtersOpen && (
-          <div className="absolute inset-y-0 left-0 z-20 w-[280px] max-w-[85%] space-y-5 overflow-y-auto border-r border-hairline bg-panel p-4 shadow-xl xl:hidden"
+          <div className={cx("absolute inset-y-0 left-0 z-20 w-[280px] max-w-[85%] space-y-5 overflow-y-auto border-r border-hairline bg-panel p-4 shadow-elev-3", !full && "2xl:hidden")}
             role="dialog" aria-label="Explorer filters">
             <div className="flex justify-end"><Button variant="ghost" onClick={() => setFiltersOpen(false)}>Close</Button></div>
             {filters}
@@ -137,7 +160,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
         )}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2">
           <div className="flex items-center gap-2">
-            <Button className="xl:hidden" onClick={() => setFiltersOpen((o) => !o)} ariaPressed={filtersOpen}>
+            <Button className={full ? undefined : "2xl:hidden"} onClick={() => setFiltersOpen((o) => !o)} ariaPressed={filtersOpen}>
               <SlidersHorizontal size={13} aria-hidden /> Filters
             </Button>
             <ProvenanceBar provenance={graph.provenance} compact />
@@ -148,6 +171,9 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             <Button variant="ghost" ariaLabel="Show graph" ariaPressed={view === "graph"} onClick={() => setView("graph")}><LayoutGrid size={14} /></Button>
             <Button variant="ghost" ariaLabel="Show as list" ariaPressed={view === "list"} onClick={() => setView("list")}><List size={14} /></Button>
             <Button onClick={() => dispatch({ type: "reset", graph })}><RotateCcw size={13} aria-hidden /> Reset</Button>
+            <Button variant="ghost" ariaLabel={full ? "Exit full screen" : "Full-screen graph"} ariaPressed={full} onClick={() => setFull((f) => !f)}>
+              {full ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            </Button>
           </div>
         </div>
         {opError ? <div className="p-3"><ErrorState error={opError} compact /></div> : null}
@@ -160,7 +186,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             <GraphCanvas nodes={nodes} edges={edges} selectedNode={state.selectedNode} selectedEdge={state.selectedEdge}
               highlight={highlight} pathNodes={pathNodes} pathEdges={pathEdges} expanded={expanded}
               onSelectNode={(id) => dispatch({ type: "select-node", id })} onSelectEdge={(id) => dispatch({ type: "select-edge", id })}
-              onExpand={expand} fitKey={fitKey} />
+              onExpand={expand} fitKey={`${fitKey}|${full}`} compact={!wide} />
           ) : (
             <div className="h-full overflow-auto p-3">
               <table className="w-full text-left text-[13px]">
@@ -184,13 +210,33 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             </div>
           )}
         </div>
-        <p className="border-t border-hairline px-3 py-1.5 text-[11.5px] text-muted">
+        <p className="hidden border-t border-hairline px-3 py-1.5 text-[11.5px] text-muted sm:block">
           Click to select · double-click or <kbd className="font-mono">E</kbd> to expand · Tab to move between entities · dashed edges violate the ontology&apos;s domain/range
         </p>
       </section>
 
       {/* Right: inspector */}
-      <aside className="min-h-[300px] overflow-y-auto border-t border-hairline bg-panel lg:border-l lg:border-t-0" aria-label="Inspector">
+      {(wide || hasDetail) && (
+      <aside
+        aria-label="Inspector"
+        className={cx(
+          "overflow-y-auto bg-panel",
+          wide
+            ? "border-l border-hairline"
+            : "rv-sheet fixed inset-x-0 bottom-0 z-30 rounded-t-[var(--radius-sheet)] border-t border-hairline pb-[var(--safe-bottom)] shadow-elev-3",
+          !wide && (sheetMin ? "max-h-[112px] overflow-hidden" : "max-h-[62dvh]"),
+        )}
+      >
+        {!wide && (
+          <div className="sticky top-0 z-10 flex justify-center bg-panel">
+            <button type="button" onClick={() => setMinimisedFor(sheetMin ? null : detailKey)} aria-expanded={!sheetMin}
+              aria-label={sheetMin ? "Expand details" : "Minimise details"}
+              className="flex h-7 w-full items-center justify-center text-muted">
+              <span aria-hidden className="mr-2 h-1 w-9 rounded-full bg-hairline" />
+              {sheetMin ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+            </button>
+          </div>
+        )}
         {state.path && <PathPanel path={state.path} onClear={() => dispatch({ type: "clear-path" })} onSelectEdge={(id) => dispatch({ type: "select-edge", id })} />}
         {selected ? (
           <NodeInspector node={selected} expanded={Boolean(state.expansions[selected.id])} busy={busy}
@@ -209,6 +255,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
           </div>
         )}
       </aside>
+      )}
     </div>
   );
 }

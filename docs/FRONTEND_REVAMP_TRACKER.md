@@ -7,7 +7,7 @@ Priority: P0 usability and functional integrity, P1 visual and interaction upgra
 Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshots/`, `M:` measurement recorded in `docs/FRONTEND_AUDIT.md`.
 
 <!-- summary:start -->
-**Ledger:** DONE 41 · DOING 2 · TODO 757 · BLOCKED 0 · N/A 0 · total 800
+**Ledger:** DONE 51 · DOING 2 · TODO 747 · BLOCKED 0 · N/A 0 · total 800
 <!-- summary:end -->
 
 
@@ -465,8 +465,8 @@ Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshot
 
 | ID | Checkpoint | Pri | Status | Files | Evidence | Commit | Blocker |
 |---|---|---|---|---|---|---|---|
-| F401-I | Implement: Give the interactive graph a spacious dedicated canvas | P1 | TODO |  |  |  |  |
-| F402-V | Verify: give the interactive graph a spacious dedicated canvas | P1 | TODO |  |  |  |  |
+| F401-I | Implement: Give the interactive graph a spacious dedicated canvas | P1 | DONE | web/src/components/explorer/Explorer.tsx | M: canvas 1280:704px 1440:864px 1920:1084px (baseline ~350px@1440); full screen 1120x821@1440; phones 390x639; S: after/1440-explorer-fullscreen-light.jpg |  |  |
+| F402-V | Verify: give the interactive graph a spacious dedicated canvas | P1 | DONE | web/src/components/explorer/Explorer.tsx | M: canvas 1280:704px 1440:864px 1920:1084px (baseline ~350px@1440); full screen 1120x821@1440; phones 390x639; S: after/1440-explorer-fullscreen-light.jpg |  |  |
 | F403-I | Implement: Build a coherent node design for Department entities | P1 | TODO |  |  |  |  |
 | F404-V | Verify: build a coherent node design for Department entities | P1 | TODO |  |  |  |  |
 | F405-I | Implement: Build a coherent node design for Application entities | P1 | TODO |  |  |  |  |
@@ -489,10 +489,10 @@ Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshot
 | F422-V | Verify: keep graph labels readable at common zoom levels | P1 | TODO |  |  |  |  |
 | F423-I | Implement: Use a subtle but useful graph grid or guide pattern | P1 | TODO |  |  |  |  |
 | F424-V | Verify: use a subtle but useful graph grid or guide pattern | P1 | TODO |  |  |  |  |
-| F425-I | Implement: Make the minimap compact and visually secondary | P1 | TODO |  |  |  |  |
-| F426-V | Verify: make the minimap compact and visually secondary | P1 | TODO |  |  |  |  |
-| F427-I | Implement: Give zoom controls a consistent unobtrusive location | P1 | TODO |  |  |  |  |
-| F428-V | Verify: give zoom controls a consistent unobtrusive location | P1 | TODO |  |  |  |  |
+| F425-I | Implement: Make the minimap compact and visually secondary | P1 | DONE | GraphCanvas.tsx | M: minimap 120x76 desktop, absent <1024px (live check: no .react-flow__minimap at 390) |  |  |
+| F426-V | Verify: make the minimap compact and visually secondary | P1 | DONE | GraphCanvas.tsx | M: minimap 120x76 desktop, absent <1024px (live check: no .react-flow__minimap at 390) |  |  |
+| F427-I | Implement: Give zoom controls a consistent unobtrusive location | P1 | DONE | GraphCanvas.tsx | S: zoom/fit controls bottom-left at all widths |  |  |
+| F428-V | Verify: give zoom controls a consistent unobtrusive location | P1 | DONE | GraphCanvas.tsx | S: zoom/fit controls bottom-left at all widths |  |  |
 | F429-I | Implement: Give fit-view control prominent discoverability | P1 | TODO |  |  |  |  |
 | F430-V | Verify: give fit-view control prominent discoverability | P1 | TODO |  |  |  |  |
 | F431-I | Implement: Provide a clear visual selection state | P1 | TODO |  |  |  |  |
@@ -581,10 +581,10 @@ Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshot
 | F504-V | Verify: show lineage or path evidence in a structured layout | P1 | TODO |  |  |  |  |
 | F505-I | Implement: Provide copy actions for stable identifiers | P1 | TODO |  |  |  |  |
 | F506-V | Verify: provide copy actions for stable identifiers | P1 | TODO |  |  |  |  |
-| F507-I | Implement: Provide an accessible close or collapse action | P1 | TODO |  |  |  |  |
-| F508-V | Verify: provide an accessible close or collapse action | P1 | TODO |  |  |  |  |
-| F509-I | Implement: Support long property lists without destabilizing canvas layout | P1 | TODO |  |  |  |  |
-| F510-V | Verify: support long property lists without destabilizing canvas layout | P1 | TODO |  |  |  |  |
+| F507-I | Implement: Provide an accessible close or collapse action | P1 | DONE | Explorer.tsx,Inspector.tsx | T: explorer-layout.test.tsx close + minimise/expand sheet; S: after/390-explorer-sheet*.jpg |  |  |
+| F508-V | Verify: provide an accessible close or collapse action | P1 | DONE | Explorer.tsx,Inspector.tsx | T: explorer-layout.test.tsx close + minimise/expand sheet; S: after/390-explorer-sheet*.jpg |  |  |
+| F509-I | Implement: Support long property lists without destabilizing canvas layout | P1 | DONE | Explorer.tsx | C: inspector scrolls inside its column/sheet (max-h 62dvh); canvas size unchanged; M: canvas 639px tall at 390 with sheet over it |  |  |
+| F510-V | Verify: support long property lists without destabilizing canvas layout | P1 | DONE | Explorer.tsx | C: inspector scrolls inside its column/sheet (max-h 62dvh); canvas size unchanged; M: canvas 639px tall at 390 with sheet over it |  |  |
 | F511-I | Implement: Make absent properties explicit rather than inventing placeholders | P1 | TODO |  |  |  |  |
 | F512-V | Verify: make absent properties explicit rather than inventing placeholders | P1 | TODO |  |  |  |  |
 | F513-I | Implement: Preserve selected inspector tab when practical | P1 | TODO |  |  |  |  |

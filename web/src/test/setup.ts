@@ -21,3 +21,17 @@ if (!globalThis.DOMMatrixReadOnly) {
     constructor() {}
   } as unknown as typeof DOMMatrixReadOnly;
 }
+
+// jsdom has no matchMedia; default to the desktop layout. Tests can stub other viewports.
+if (!window.matchMedia) {
+  window.matchMedia = ((query: string) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+}

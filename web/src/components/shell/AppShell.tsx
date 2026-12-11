@@ -19,6 +19,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import { DESKTOP_QUERY, useMedia } from "@/lib/ui/useMedia";
+
 import { RevoraMark } from "../brand/RevoraMark";
 import { cx } from "../ui/cx";
 import { CommandPalette, PaletteTrigger } from "./CommandPalette";
@@ -65,7 +67,6 @@ export function isActive(pathname: string, href: string): boolean {
 }
 
 const RAIL_KEY = "revora-nav-collapsed";
-const DESKTOP = "(min-width: 1024px)";
 
 /* Rail preference lives in localStorage; read through an external store so SSR renders expanded. */
 const railListeners = new Set<() => void>();
@@ -85,21 +86,10 @@ function readRail(): boolean {
   }
 }
 
-function useMedia(query: string): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(query);
-      m.addEventListener("change", cb);
-      return () => m.removeEventListener("change", cb);
-    },
-    () => window.matchMedia(query).matches,
-    () => true,
-  );
-}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/";
-  const desktop = useMedia(DESKTOP);
+  const desktop = useMedia(DESKTOP_QUERY);
   const [open, setOpen] = useState(false);
   const collapsed = useSyncExternalStore(subscribeRail, readRail, () => false);
   const [palette, setPalette] = useState(false);

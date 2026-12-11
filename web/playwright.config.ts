@@ -4,10 +4,12 @@ import { defineConfig, devices } from "@playwright/test";
  * End-to-end tests (Mission 4). Everything here runs against the labelled synthetic FIXTURE
  * data source: these runs prove the UI and API work together, never that Snowflake works.
  *
- * Two stacks run side by side on a production build (`next build` first, see `make e2e`):
+ * Three stacks run side by side on a production build (`next build` first, see `make e2e`):
  *   analyst  web :3100 → API :8100  (the default development role)
  *   editor   web :3101 → API :8101  (REVORA_DEV_ROLE=semantic_model_editor, for proposal writes)
- * Both use the development auth mode ("disabled"), which production settings refuse to start
+ *   offline  web :3102 → API :8102  (REVORA_DATA_SOURCE=snowflake with no credentials: the real
+ *                                     "not configured" path; nothing contacts Snowflake)
+ * All use the development auth mode ("disabled"), which production settings refuse to start
  * with; no test-only auth path exists in the app.
  *
  * Browser: the installed Google Chrome (channel "chrome"), so no browser download is needed.
@@ -17,15 +19,14 @@ const CI = Boolean(process.env.CI);
 // Generous limits so a full run never trips the per-IP limiter; limiter behaviour itself is
 // covered by backend/tests/test_ratelimit.py and one e2e check that 429s carry Retry-After.
 const API_ENV = [
-  "REVORA_DATA_SOURCE=fixture",
   "REVORA_RATE_LIMIT_IP_PER_MINUTE=20000",
   "REVORA_RATE_LIMIT_IP_BURST=5000",
   "REVORA_RATE_LIMIT_EXPENSIVE_PER_MINUTE=2000",
   "REVORA_RATE_LIMIT_EXPENSIVE_BURST=500",
 ].join(" ");
 
-const api = (port: number, extra = "") => ({
-  command: `cd ../backend && ${API_ENV} ${extra} uv run uvicorn --factory revora_api.main:app_factory --host 127.0.0.1 --port ${port}`,
+const api = (port: number, extra = "REVORA_DATA_SOURCE=fixture") => ({
+  command: `cd ../backend && env -u REVORA_SNOWFLAKE_ACCOUNT -u REVORA_SNOWFLAKE_USER ${API_ENV} ${extra} uv run uvicorn --factory revora_api.main:app_factory --host 127.0.0.1 --port ${port}`,
   url: `http://127.0.0.1:${port}/health`,
   reuseExistingServer: !CI,
   timeout: 60_000,
@@ -61,5 +62,6 @@ export default defineConfig({
       testMatch: /(journeys|phone|responsive)\.spec\.ts/,
     },
   ],
-  webServer: [api(8100), api(8101, "REVORA_DEV_ROLE=semantic_model_editor"), web(3100, 8100), web(3101, 8101)],
+  webServer: [api(8100), api(8101, "REVORA_DATA_SOURCE=fixture REVORA_DEV_ROLE=semantic_model_editor"),
+    api(8102, "REVORA_DATA_SOURCE=snowflake"), web(3100, 8100), web(3101, 8101), web(3102, 8102)],
 });

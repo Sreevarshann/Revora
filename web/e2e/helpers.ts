@@ -1,6 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 
 export const EDITOR_URL = "http://127.0.0.1:3101";
+/** Backend configured for Snowflake without credentials: every data call is DATA_SOURCE_NOT_CONFIGURED. */
+export const OFFLINE_URL = "http://127.0.0.1:3102";
 
 /** Wait until the Explorer has drawn the fixture graph. */
 export async function openExplorer(page: Page, path = "/explorer") {

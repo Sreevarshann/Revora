@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CloudOff, Database, KeyRound, ServerCrash } from "lucide-react";
+import { AlertTriangle, CloudOff, Database, KeyRound, Lock, ServerCrash, ShieldAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ApiError } from "@/lib/api/client";
@@ -22,6 +22,17 @@ const HELP: Record<string, { title: string; body: ReactNode; icon: ReactNode }> 
   DATA_SOURCE_UNAVAILABLE: { title: "Snowflake is unavailable", body: "The query failed or the service couldn't be reached. Try again shortly.", icon: <Database size={20} /> },
   DATA_CONTRACT_MISMATCH: { title: "The data doesn't match Revora's contract", body: "A required column wasn't found. Open System → Data contract to see what was expected.", icon: <AlertTriangle size={20} /> },
   BACKEND_UNREACHABLE: { title: "The Revora backend isn't running", body: <>Start it with <code className="font-mono">make backend</code> (or see README → Local development).</>, icon: <ServerCrash size={20} /> },
+  UNAUTHENTICATED: {
+    title: "You're not signed in",
+    body: "This Revora backend requires sign-in. Your session may have expired; sign in again through your organisation's identity provider.",
+    icon: <Lock size={20} />,
+  },
+  FORBIDDEN: {
+    title: "Your role doesn't allow this",
+    body: "Ask a Revora administrator for a role that includes this action. Roles are checked by the server, not the page.",
+    icon: <ShieldAlert size={20} />,
+  },
+  PAYLOAD_TOO_LARGE: { title: "That document is too large", body: "Submitted models are limited to 256 KiB each.", icon: <AlertTriangle size={20} /> },
   BACKEND_TIMEOUT: { title: "The backend timed out", body: "The request took too long and was abandoned.", icon: <CloudOff size={20} /> },
 };
 
@@ -36,6 +47,9 @@ export function ErrorState({ error, onRetry, compact }: { error: unknown; onRetr
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-medium text-ink">{help?.title ?? e?.message ?? "Something went wrong"}</p>
           <div className="mt-1 text-[13px] text-muted">{help?.body ?? (e ? null : String(error))}</div>
+          {typeof e?.details?.required_role === "string" && (
+            <p className="mt-1.5 text-[12.5px] text-body">Required role: <span className="font-medium text-ink">{e.details.required_role.replaceAll("_", " ")}</span></p>
+          )}
           {missing.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Missing settings">
               {missing.map((m) => <li key={m}><Chip>{m}</Chip></li>)}

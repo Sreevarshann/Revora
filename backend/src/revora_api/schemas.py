@@ -59,6 +59,16 @@ class SystemInfo(BaseModel):
     capabilities: dict[str, str]
 
 
+class WhoAmI(BaseModel):
+    subject: str
+    display_name: str | None
+    method: Literal["oidc", "development"]
+    roles: list[str]
+    highest_role: str | None
+    auth_mode: Literal["disabled", "oidc"]
+    expires_at: int | None
+
+
 class ContractColumn(BaseModel):
     column: str
     status: Literal["verified", "present", "missing", "resolved"]

@@ -4,12 +4,14 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 
+from ..auth.model import Role
+from ..auth.policy import require
 from ..deps import AppContext, ctx
 from ..errors import BadRequest, NotFound
 from ..schemas import EntityDetailOut, GraphOut, NodeOut, PathOut, PathStep
 from .convert import edge_out, findings, node_out, prov
 
-router = APIRouter(prefix="/api/v1/graph", tags=["graph"])
+router = APIRouter(prefix="/api/v1/graph", tags=["graph"], dependencies=[Depends(require(Role.VIEWER))])
 
 
 MAX_LIST_PARAM = 1000  # characters; the ontology has a handful of classes and relationship types

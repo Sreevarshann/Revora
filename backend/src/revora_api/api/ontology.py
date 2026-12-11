@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import PlainTextResponse
 from pyshacl import __version__ as PYSHACL_VERSION
 
+from ..auth.model import Role
+from ..auth.policy import require
 from ..deps import AppContext, ctx
 from ..errors import ApiError, NotFound
 from ..schemas import (
@@ -22,7 +24,7 @@ from ..schemas import (
 from ..services.bridge import build_bridge
 from .convert import findings, prov
 
-router = APIRouter(prefix="/api/v1/ontology", tags=["ontology"])
+router = APIRouter(prefix="/api/v1/ontology", tags=["ontology"], dependencies=[Depends(require(Role.VIEWER))])
 
 REASONING = (
     "Asserted rdfs:subClassOf hierarchy parsed from ontology/revora.ttl with rdflib. Ancestors and "

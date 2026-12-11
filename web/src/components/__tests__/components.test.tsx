@@ -30,6 +30,17 @@ describe("states", () => {
     expect(screen.getByText("REVORA_SNOWFLAKE_ACCOUNT")).toBeInTheDocument();
   });
 
+  it("explains a missing role and names the role the server requires", () => {
+    renderWithQuery(<ErrorState error={new ApiError(403, "FORBIDDEN", "x", { required_role: "semantic_model_editor" }, "rid")} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Your role doesn't allow this");
+    expect(screen.getByText("semantic model editor")).toBeInTheDocument();
+  });
+
+  it("explains an expired or missing sign-in", () => {
+    renderWithQuery(<ErrorState error={new ApiError(401, "UNAUTHENTICATED", "x", {}, "rid")} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("You're not signed in");
+  });
+
   it("flags fixture provenance as not Snowflake", () => {
     renderWithQuery(<ProvenanceBar provenance={graph.provenance as never} />);
     expect(screen.getByText(/Fixture data · not Snowflake/)).toBeInTheDocument();

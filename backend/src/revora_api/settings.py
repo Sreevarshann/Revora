@@ -8,9 +8,12 @@ import re
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from .auth.model import ROLE_NAMES, Role
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 IDENTIFIER = re.compile(r"^[A-Z_][A-Z0-9_$]*$")
@@ -45,6 +48,17 @@ class Settings(BaseSettings):
     snowflake_private_key_path: Path | None = None
     snowflake_private_key_passphrase: SecretStr | None = None
 
+    # Authentication. "disabled" (development/test only) acts as one local principal with dev_role;
+    # "oidc" verifies bearer JWTs from one OpenID Connect issuer. Production requires "oidc".
+    auth_mode: Literal["disabled", "oidc"] = "disabled"
+    dev_role: Role = Role.ANALYST
+    oidc_issuer: str | None = None
+    oidc_audience: str | None = None
+    oidc_jwks_url: str | None = None
+    oidc_algorithms: list[str] = Field(default_factory=lambda: ["RS256", "ES256"])
+    oidc_roles_claim: str = "revora_roles"
+    oidc_leeway_seconds: int = Field(default=30, ge=0, le=300)
+
     # Limits
     query_timeout_seconds: int = Field(default=30, ge=1, le=300)
     login_timeout_seconds: int = Field(default=15, ge=1, le=120)
@@ -76,12 +90,31 @@ class Settings(BaseSettings):
             raise ValueError(f"{v} is an administrative role; use a least-privilege read role")
         return v
 
+    @field_validator("dev_role", mode="before")
+    @classmethod
+    def _role_name(cls, v: object) -> object:
+        if isinstance(v, str) and not v.isdigit():
+            if v.lower() not in ROLE_NAMES:
+                raise ValueError(f"unknown role {v!r}; use one of {sorted({r.label for r in Role})}")
+            return ROLE_NAMES[v.lower()]
+        return v
+
     @model_validator(mode="after")
     def _coherent(self) -> Settings:
         if self.data_source is DataSource.FIXTURE and self.env is Environment.PRODUCTION:
             raise ValueError("the fixture data source is only allowed in development and test")
         if self.env is Environment.PRODUCTION and any("*" in o for o in self.cors_origins):
             raise ValueError("wildcard CORS origins are not allowed in production")
+        if self.env is Environment.PRODUCTION:
+            if self.auth_mode != "oidc":
+                raise ValueError("production requires REVORA_AUTH_MODE=oidc; authentication cannot be disabled")
+            for name, url in (("REVORA_OIDC_ISSUER", self.oidc_issuer), ("REVORA_OIDC_JWKS_URL", self.oidc_jwks_url)):
+                if not url or not url.startswith("https://"):
+                    raise ValueError(f"{name} must be an https:// URL in production")
+            if not self.oidc_audience:
+                raise ValueError("REVORA_OIDC_AUDIENCE is required in production")
+            if any(not o.startswith("https://") for o in self.cors_origins):
+                raise ValueError("production CORS origins must be https://")
         return self
 
     def snowflake_missing(self) -> list[str]:

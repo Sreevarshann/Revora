@@ -4,6 +4,8 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query
 
+from ..auth.model import Role
+from ..auth.policy import require
 from ..contracts import RESOLVED_STATUSES, SEVERITIES
 from ..data.base import IncidentFilter
 from ..deps import AppContext, ctx
@@ -11,7 +13,7 @@ from ..errors import BadRequest
 from ..schemas import IncidentListOut, IncidentOut, IncidentSummaryOut, Provenance
 from ..services.graph_service import provenance_notes
 
-router = APIRouter(prefix="/api/v1/incidents", tags=["incidents"])
+router = APIRouter(prefix="/api/v1/incidents", tags=["incidents"], dependencies=[Depends(require(Role.VIEWER))])
 TABLE = "CORE.INCIDENTS"
 
 

@@ -3,17 +3,17 @@
 Read this first when resuming the engineering milestones. Update it after every milestone step.
 
 ## Current position
-- **Current milestone:** M2, authentication and authorization. **Status: not started.**
+- **Current milestone:** M3, advanced OWL. **Status: not started.**
 - **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`.
-- **Open findings:** F-01 auth (High once deployed) → M2; F-05 rate limiting → M11; F-06 CI pinning → M14; F-13 production auth/TLS requirements → M2/M15.
+- **Open findings:** F-01 auth: server side done in M2; the browser sign-in flow is pending an IdP choice (`docs/security/AUTH.md`); F-05 rate limiting → M11; F-06 CI pinning → M14; F-13 production auth/TLS requirements → M2/M15.
 
 ## Exact next step
-M2: add `revora_api/auth/`. It needs:
-- A `Principal` model and the roles viewer < analyst < editor < admin.
-- An `Authenticator` protocol with an OIDC-JWT implementation (JWKS from configured issuer, audience check, `exp`/`nbf`, algorithm allow-list).
-- A **test-only** authenticator, injected only through `create_app(..., authenticator=...)` in tests. Settings must refuse it in production, and production must refuse `auth_mode=disabled`.
-- `require(role)` dependencies on every router. Read routes need viewer; validate/compare need analyst; future write routes need editor.
-- Negative tests for every role.
+M3: extend `ontology/revora.ttl` with:
+- Ontology metadata: `owl:versionIRI`, `dcterms`.
+- `owl:inverseOf` for ownedBy↔owns and affects↔affectedBy, where the source model supports it.
+- `owl:AllDisjointClasses` for Department, Application, CloudResource and Incident.
+
+Then add `domain/reasoner.py`: a bounded, deterministic RDFS-plus rule set (subclass typing, domain/range typing, inverse properties) with rule ids and explanation traces, and inferred triples kept in a separate graph. Expose it at `/api/v1/ontology/inferences`, and document the exact profile.
 
 ## Queued missions (in order, after M16)
 1. **UI clarity redesign:** monochrome tokens, Simple/Explore/Expert graph views, guided questions, Studio around contains/valid/changed, plain-language pass. Report in `docs/UI_CLARITY_REDESIGN_REPORT.md`.
@@ -24,7 +24,7 @@ M2: add `revora_api/auth/`. It needs:
 |---|---|---|---|
 | M0 | Repository and security audit, threat model | DONE | 14 findings; method and evidence in `docs/security/AUDIT_M0.md` |
 | M1 | Critical fixes from M0 | DONE | 9 findings fixed, 94 regression tests; prod CSP checked in a browser |
-| M2 | AuthN (OIDC-compatible abstraction) and server-side AuthZ (Viewer / Analyst / Semantic model editor / Administrator) | TODO | Test identities only through test DI. Production must reject them. No fake login. |
+| M2 | AuthN (OIDC-compatible abstraction) and server-side AuthZ (Viewer / Analyst / Semantic model editor / Administrator) | DONE (browser sign-in flow pending IdP choice) | Test identities only through test DI. Production must reject them. No fake login. |
 | M3 | Advanced OWL (metadata, disjointness, inverses, a bounded reasoner with inferred facts separated from asserted) | TODO | Never claim reasoning from parsing alone. |
 | M4 | SHACL hardening (limits, timeouts, tests) | TODO | The base is done in `1a66583`. |
 | M5 | R2RML | Largely done (`55df6a7`) | Review only. |
@@ -47,10 +47,10 @@ M2: add `revora_api/auth/`. It needs:
 - The account locator stays out of the repo. No credentials in commits.
 - Git: the existing identity, Conventional Commits, no AI attribution, no history rewrites. Push only to `origin` (`Sreevarshann/Revora`, `main`).
 
-## Last verified test results (2026-12-11, after M1)
-- **Backend:** 179 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
+## Last verified test results (2026-12-11, after M2)
+- **Backend:** 220 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
 - **Ossie checker:** 25 passed.
-- **Web:** 42 passed. tsc, eslint and `next build` are clean.
+- **Web:** 44 passed. tsc, eslint and `next build` are clean.
 - **Browser:** the production build (`next start`) loaded Explorer, Studio, Overview and the palette under the production CSP with no violations.
 
 ## Decisions

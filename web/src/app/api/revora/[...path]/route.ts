@@ -11,6 +11,9 @@ async function forward(request: NextRequest, segments: string[], method: "GET" |
   const headers: Record<string, string> = { Accept: "application/json" };
   const rid = request.headers.get("x-request-id");
   if (rid) headers["X-Request-ID"] = rid;
+  // Bearer tokens pass through unchanged; the backend verifies them. Nothing else is forwarded.
+  const authorization = request.headers.get("authorization");
+  if (authorization && /^Bearer [\w.~+/=-]{1,8192}$/.test(authorization)) headers.Authorization = authorization;
   let body: string | undefined;
   if (method === "POST") {
     // Refuse on the declared size before reading; then count real bytes, not UTF-16 units.
@@ -26,6 +29,8 @@ async function forward(request: NextRequest, segments: string[], method: "GET" |
     const out = new Headers({ "Content-Type": res.headers.get("content-type") ?? "application/json" });
     const backendRid = res.headers.get("x-request-id");
     if (backendRid) out.set("X-Request-ID", backendRid);
+    const challenge = res.headers.get("www-authenticate");
+    if (challenge) out.set("WWW-Authenticate", challenge);
     return new Response(await res.arrayBuffer(), { status: res.status, headers: out });
   } catch (err) {
     const timedOut = err instanceof DOMException && err.name === "TimeoutError";

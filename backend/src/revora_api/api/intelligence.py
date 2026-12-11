@@ -4,12 +4,14 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
+from ..auth.model import Role
+from ..auth.policy import require
 from ..deps import AppContext, ctx
 from ..schemas import ApplicationHealthOut, DepartmentExposureOut, IncidentImpactOut
 from ..services import intelligence as intel
 from .convert import prov
 
-router = APIRouter(prefix="/api/v1/intelligence", tags=["intelligence"])
+router = APIRouter(prefix="/api/v1/intelligence", tags=["intelligence"], dependencies=[Depends(require(Role.VIEWER))])
 
 
 def _with_prov(c: AppContext, fn: Any, *args: Any) -> dict[str, Any]:

@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 
 from . import __version__
 from .api import graph, incidents, intelligence, ontology, semantic, system
+from .auth.authenticators import Authenticator, OidcAuthenticator, build_authenticator
 from .data.base import Repository
 from .data.fixture import FixtureRepository
 from .data.snowflake import SnowflakeRepository
@@ -49,9 +50,20 @@ def build_repository(settings: Settings) -> Repository:
 
 
 def create_app(
-    settings: Settings | None = None, repo: Repository | None = None, graph_ttl_seconds: float = 30.0
+    settings: Settings | None = None,
+    repo: Repository | None = None,
+    graph_ttl_seconds: float = 30.0,
+    authenticator: Authenticator | None = None,
 ) -> FastAPI:
+    """`authenticator` exists for tests. Production accepts only the OIDC authenticator, so a
+    test identity can never be wired into a production app."""
     settings = settings or get_settings()
+    if (
+        authenticator is not None
+        and settings.env.value == "production"
+        and not isinstance(authenticator, OidcAuthenticator)
+    ):
+        raise RuntimeError("production only accepts the OIDC authenticator")
     configure_logging(settings.log_level)
     repo = repo or build_repository(settings)
     onto = load_ontology(settings.ontology_path)
@@ -74,11 +86,12 @@ def create_app(
         shacl=ShaclService(settings.shapes_path, onto),
         mapping=MappingService(settings.mappings_path, onto),
     )
+    app.state.authenticator = authenticator or build_authenticator(settings)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "X-Request-ID"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
         allow_credentials=False,
         expose_headers=["X-Request-ID"],
     )
@@ -111,7 +124,10 @@ def create_app(
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, exc: ApiError) -> JSONResponse:
-        return _error(exc.status_code, exc.code, exc.message, request, exc.details)
+        resp = _error(exc.status_code, exc.code, exc.message, request, exc.details)
+        if exc.status_code == 401:
+            resp.headers["WWW-Authenticate"] = 'Bearer realm="revora"'
+        return resp
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:

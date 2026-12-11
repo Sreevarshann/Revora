@@ -4,12 +4,32 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
 from .. import __version__
+from ..auth.model import Principal, Role
+from ..auth.policy import current_principal, require
 from ..contracts import ENTITY_TABLES, RELATIONSHIP_CANDIDATES, RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE
 from ..deps import AppContext, ctx
 from ..errors import ApiError, DataSourceNotConfigured
-from ..schemas import ContractReport, ContractTable, Liveness, Readiness, SystemInfo
+from ..schemas import ContractReport, ContractTable, Liveness, Readiness, SystemInfo, WhoAmI
 
 router = APIRouter()
+
+
+@router.get(
+    "/api/v1/system/whoami",
+    response_model=WhoAmI,
+    tags=["system"],
+    summary="The calling principal and its roles (any authenticated caller)",
+)
+def whoami(p: Principal = Depends(current_principal), c: AppContext = Depends(ctx)) -> WhoAmI:
+    return WhoAmI(
+        subject=p.subject,
+        display_name=p.display_name,
+        method=p.method,
+        roles=[r.label for r in sorted(p.roles)],
+        highest_role=p.highest.label if p.highest else None,
+        auth_mode=c.settings.auth_mode,
+        expires_at=p.expires_at,
+    )
 
 
 @router.get("/health", response_model=Liveness, tags=["system"], summary="Process liveness (no data access)")
@@ -46,11 +66,16 @@ def ready(c: AppContext = Depends(ctx)) -> Readiness | JSONResponse:
     return Readiness(
         status="ok",
         data_source="snowflake",
-        snowflake={"role": info.get("ROLE"), "warehouse": info.get("WAREHOUSE"), "version": info.get("VERSION")},
+        # readiness is unauthenticated; account details are only shown outside production
+        snowflake=None
+        if c.settings.env.value == "production"
+        else {"role": info.get("ROLE"), "warehouse": info.get("WAREHOUSE"), "version": info.get("VERSION")},
     )
 
 
-@router.get("/api/v1/system/info", response_model=SystemInfo, tags=["system"])
+@router.get(
+    "/api/v1/system/info", response_model=SystemInfo, tags=["system"], dependencies=[Depends(require(Role.VIEWER))]
+)
 def info(c: AppContext = Depends(ctx)) -> SystemInfo:
     s = c.settings
     return SystemInfo(
@@ -77,6 +102,7 @@ def info(c: AppContext = Depends(ctx)) -> SystemInfo:
 
 @router.get(
     "/api/v1/system/contract",
+    dependencies=[Depends(require(Role.VIEWER))],
     response_model=ContractReport,
     tags=["system"],
     summary="Compare the data contract with INFORMATION_SCHEMA",

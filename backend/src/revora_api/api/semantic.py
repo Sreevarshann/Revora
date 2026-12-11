@@ -5,6 +5,8 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
+from ..auth.model import Role
+from ..auth.policy import require
 from ..deps import AppContext, ctx
 from ..errors import BadRequest, DataSourceNotConfigured, NotFound
 from ..ossie import roundtrip
@@ -29,7 +31,7 @@ from ..schemas import (
     ValidationSummary,
 )
 
-router = APIRouter(prefix="/api/v1/semantic", tags=["semantic"])
+router = APIRouter(prefix="/api/v1/semantic", tags=["semantic"], dependencies=[Depends(require(Role.VIEWER))])
 PROTECTED = {"SERVICE_HEALTH", "SERVICE_HEALTH_OSSIE_TEST"}
 
 
@@ -70,6 +72,7 @@ def model(model_id: str, c: AppContext = Depends(ctx)) -> ModelDetailOut:
 
 @router.post(
     "/validate",
+    dependencies=[Depends(require(Role.ANALYST))],
     response_model=ValidationOut,
     summary="Validate Ossie YAML against the pinned 0.1.1 schema and Revora lint (no execution)",
 )
@@ -87,7 +90,12 @@ def _text(c: AppContext, model_id: str | None, text: str | None, side: str) -> t
     return f"{side}:inline", str(text)
 
 
-@router.post("/compare", response_model=CompareOut, summary="Structural + metric-preservation comparison")
+@router.post(
+    "/compare",
+    dependencies=[Depends(require(Role.ANALYST))],
+    response_model=CompareOut,
+    summary="Structural + metric-preservation comparison",
+)
 def compare(body: CompareRequest, c: AppContext = Depends(ctx)) -> CompareOut:
     for side, mid, txt in (("a", body.a_id, body.a_yaml), ("b", body.b_id, body.b_yaml)):
         if bool(mid) == bool(txt):

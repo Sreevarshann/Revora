@@ -2896,6 +2896,81 @@
     ],
     "title": "ValidationSummary",
     "type": "object"
+   },
+   "WhoAmI": {
+    "properties": {
+     "auth_mode": {
+      "enum": [
+       "disabled",
+       "oidc"
+      ],
+      "title": "Auth Mode",
+      "type": "string"
+     },
+     "display_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Display Name"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     },
+     "highest_role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Highest Role"
+     },
+     "method": {
+      "enum": [
+       "oidc",
+       "development"
+      ],
+      "title": "Method",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Roles",
+      "type": "array"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     }
+    },
+    "required": [
+     "subject",
+     "display_name",
+     "method",
+     "roles",
+     "highest_role",
+     "auth_mode",
+     "expires_at"
+    ],
+    "title": "WhoAmI",
+    "type": "object"
    }
   }
  },
@@ -4068,6 +4143,27 @@
      }
     },
     "summary": "Info",
+    "tags": [
+     "system"
+    ]
+   }
+  },
+  "/api/v1/system/whoami": {
+   "get": {
+    "operationId": "whoami_api_v1_system_whoami_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WhoAmI"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "The calling principal and its roles (any authenticated caller)",
     "tags": [
      "system"
     ]

@@ -9,6 +9,7 @@ import { alertText, applyMode, GRAPH_MODES, incidentAlerts, MODE_COPY, type Grap
 import { initialState, neighbourhoodOf, pathNodeIds, reducer, visibleGraph } from "@/lib/graph/state";
 import { visualFor } from "@/lib/graph/visual";
 import { DESKTOP_QUERY, useMedia } from "@/lib/ui/useMedia";
+import { rovingKeyDown } from "@/lib/ui/roving";
 import { cx } from "../ui/cx";
 
 import { Button, Chip, EmptyState, LoadingBlock } from "../ui/primitives";
@@ -185,6 +186,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
           <div role="radiogroup" aria-label="Graph detail" className="order-last flex w-full rounded-[8px] bg-recessed p-0.5 sm:order-none sm:w-auto">
             {GRAPH_MODES.map((m) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
+                tabIndex={mode === m ? 0 : -1} onKeyDown={(e) => rovingKeyDown(e, GRAPH_MODES, mode, setMode)}
                 title={MODE_COPY[m].hint}
                 className={cx(
                   "h-11 flex-1 rounded-[6px] px-3 text-[13px] font-medium transition-colors duration-[var(--dur-fast)] sm:h-7 sm:flex-none sm:text-[12.5px]",

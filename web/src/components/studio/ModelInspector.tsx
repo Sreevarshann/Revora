@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useCreateProposal, useModel, useModelLibrary, useProposalDiff, useProposals, useValidate } from "@/lib/api/hooks";
 import type { Proposal } from "@/lib/api/types";
 import { inventory, modelSentence } from "@/lib/ossie/summary";
+import { rovingKeyDown } from "@/lib/ui/roving";
 
 import { Button, Chip, EmptyState, LoadingBlock, Panel } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
@@ -249,12 +250,14 @@ export function ModelInspector({ id }: { id: string }) {
       <div role="tablist" aria-label="Model views" className="flex gap-1 overflow-x-auto border-b border-hairline [scrollbar-width:none]">
         {TABS.map((t) => (
           <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)}
+            id={`model-tab-${TABS.indexOf(t)}`} aria-controls="model-tabpanel" tabIndex={tab === t ? 0 : -1}
+            onKeyDown={(e) => rovingKeyDown(e, TABS, tab, setTab, "horizontal")}
             className={`-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] lg:min-h-0 ${tab === t ? "border-accent-fill font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
             {t}{t === "Valid?" && m.validation_report.findings.length ? ` (${m.validation_report.findings.length})` : ""}
           </button>
         ))}
       </div>
-      <div role="tabpanel" aria-label={tab}>
+      <div role="tabpanel" id="model-tabpanel" aria-labelledby={`model-tab-${TABS.indexOf(tab)}`} tabIndex={0} className="rounded-[4px]">
         {tab === "Contains" && models.map((x) => <Structure key={x.name} model={x} />)}
         {tab === "YAML" && (
           <div className="space-y-2">

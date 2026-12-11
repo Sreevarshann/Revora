@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from . import __version__
-from .api import graph, incidents, intelligence, ontology, semantic, system
+from .api import data, graph, incidents, intelligence, ontology, semantic, system
 from .auth.authenticators import Authenticator, OidcAuthenticator, build_authenticator
 from .data.base import Repository
 from .data.fixture import FixtureRepository
@@ -157,7 +157,8 @@ def create_app(
         )
         return _error(500, "INTERNAL_ERROR", "An unexpected error occurred.", request)
 
-    for r in (system.router, ontology.router, graph.router, incidents.router, semantic.router, intelligence.router):
+    routers = (system, ontology, graph, incidents, semantic, intelligence, data)
+    for r in (m.router for m in routers):
         app.include_router(r)
     return app
 

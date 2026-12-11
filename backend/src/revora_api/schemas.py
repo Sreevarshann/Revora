@@ -601,3 +601,49 @@ class InferencesOut(BaseModel):
     items: list[InferenceOut]
     truncated: bool
     provenance: Provenance
+
+
+class QualityCheckOut(BaseModel):
+    code: str
+    table: str
+    severity: str
+    description: str
+    passed: bool
+    checked: int
+    failed: int
+    samples: list[str] = Field(description="Up to 5 failing ids or row numbers")
+
+
+class QualityOut(BaseModel):
+    passed: bool = Field(description="True when no error-severity check failed")
+    errors: int
+    warnings: int
+    rows: dict[str, int]
+    checks: list[QualityCheckOut]
+    catalogue: dict[str, str]
+    provenance: Provenance
+
+
+DryRunTable = Literal["DEPARTMENTS", "APPLICATIONS", "CLOUD_RESOURCES", "INCIDENTS", "ENTITY_RELATIONSHIPS"]
+
+
+class DryRunRequest(BaseModel):
+    table: DryRunTable
+    format: Literal["csv", "json"]
+    content: str = Field(max_length=1_000_000)
+
+
+class DryRunOut(BaseModel):
+    table: str
+    format: str
+    rows_received: int
+    would_insert: int
+    would_update: int
+    rejected: int
+    rejected_rows: list[int] = Field(description="1-based row numbers with an error, first 100")
+    errors: int
+    warnings: int
+    checks: list[QualityCheckOut]
+    reference_source: str | None = Field(description="Where existence checks got their ids; null if unavailable")
+    written: Literal[False] = Field(description="Always false: a dry run never writes")
+    notes: list[str]

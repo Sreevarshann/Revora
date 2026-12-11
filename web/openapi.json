@@ -922,6 +922,134 @@
     "title": "DeptApplication",
     "type": "object"
    },
+   "DryRunOut": {
+    "properties": {
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/QualityCheckOut"
+      },
+      "title": "Checks",
+      "type": "array"
+     },
+     "errors": {
+      "title": "Errors",
+      "type": "integer"
+     },
+     "format": {
+      "title": "Format",
+      "type": "string"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "reference_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where existence checks got their ids; null if unavailable",
+      "title": "Reference Source"
+     },
+     "rejected": {
+      "title": "Rejected",
+      "type": "integer"
+     },
+     "rejected_rows": {
+      "description": "1-based row numbers with an error, first 100",
+      "items": {
+       "type": "integer"
+      },
+      "title": "Rejected Rows",
+      "type": "array"
+     },
+     "rows_received": {
+      "title": "Rows Received",
+      "type": "integer"
+     },
+     "table": {
+      "title": "Table",
+      "type": "string"
+     },
+     "warnings": {
+      "title": "Warnings",
+      "type": "integer"
+     },
+     "would_insert": {
+      "title": "Would Insert",
+      "type": "integer"
+     },
+     "would_update": {
+      "title": "Would Update",
+      "type": "integer"
+     },
+     "written": {
+      "const": false,
+      "description": "Always false: a dry run never writes",
+      "title": "Written",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "table",
+     "format",
+     "rows_received",
+     "would_insert",
+     "would_update",
+     "rejected",
+     "rejected_rows",
+     "errors",
+     "warnings",
+     "checks",
+     "reference_source",
+     "written",
+     "notes"
+    ],
+    "title": "DryRunOut",
+    "type": "object"
+   },
+   "DryRunRequest": {
+    "properties": {
+     "content": {
+      "maxLength": 1000000,
+      "title": "Content",
+      "type": "string"
+     },
+     "format": {
+      "enum": [
+       "csv",
+       "json"
+      ],
+      "title": "Format",
+      "type": "string"
+     },
+     "table": {
+      "enum": [
+       "DEPARTMENTS",
+       "APPLICATIONS",
+       "CLOUD_RESOURCES",
+       "INCIDENTS",
+       "ENTITY_RELATIONSHIPS"
+      ],
+      "title": "Table",
+      "type": "string"
+     }
+    },
+    "required": [
+     "table",
+     "format",
+     "content"
+    ],
+    "title": "DryRunRequest",
+    "type": "object"
+   },
    "EdgeOut": {
     "properties": {
      "conforms": {
@@ -2683,6 +2811,110 @@
     "title": "Provenance",
     "type": "object"
    },
+   "QualityCheckOut": {
+    "properties": {
+     "checked": {
+      "title": "Checked",
+      "type": "integer"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "failed": {
+      "title": "Failed",
+      "type": "integer"
+     },
+     "passed": {
+      "title": "Passed",
+      "type": "boolean"
+     },
+     "samples": {
+      "description": "Up to 5 failing ids or row numbers",
+      "items": {
+       "type": "string"
+      },
+      "title": "Samples",
+      "type": "array"
+     },
+     "severity": {
+      "title": "Severity",
+      "type": "string"
+     },
+     "table": {
+      "title": "Table",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "table",
+     "severity",
+     "description",
+     "passed",
+     "checked",
+     "failed",
+     "samples"
+    ],
+    "title": "QualityCheckOut",
+    "type": "object"
+   },
+   "QualityOut": {
+    "properties": {
+     "catalogue": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Catalogue",
+      "type": "object"
+     },
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/QualityCheckOut"
+      },
+      "title": "Checks",
+      "type": "array"
+     },
+     "errors": {
+      "title": "Errors",
+      "type": "integer"
+     },
+     "passed": {
+      "description": "True when no error-severity check failed",
+      "title": "Passed",
+      "type": "boolean"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/Provenance"
+     },
+     "rows": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Rows",
+      "type": "object"
+     },
+     "warnings": {
+      "title": "Warnings",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "passed",
+     "errors",
+     "warnings",
+     "rows",
+     "checks",
+     "catalogue",
+     "provenance"
+    ],
+    "title": "QualityOut",
+    "type": "object"
+   },
    "Readiness": {
     "properties": {
      "data_source": {
@@ -3491,6 +3723,68 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/api/v1/data/dry-run": {
+   "post": {
+    "operationId": "dry_run_api_v1_data_dry_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DryRunRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DryRunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check a CSV or JSON batch against the data contract and report what would load. Writes nothing.",
+    "tags": [
+     "data"
+    ]
+   }
+  },
+  "/api/v1/data/quality": {
+   "get": {
+    "operationId": "quality_api_v1_data_quality_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QualityOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Run the executable data contract over the current source",
+    "tags": [
+     "data"
+    ]
+   }
+  },
   "/api/v1/graph": {
    "get": {
     "operationId": "graph_api_v1_graph_get",

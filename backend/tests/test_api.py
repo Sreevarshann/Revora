@@ -88,7 +88,13 @@ def test_no_sql_execution_or_write_routes(client):
     posts = {p for p, ops in spec["paths"].items() if "post" in ops}
     # /proposals stores an immutable proposed version in process memory (EDITOR only). It never
     # executes SQL and never writes to Snowflake or Git; see test_proposals.py.
-    assert posts == {"/api/v1/semantic/validate", "/api/v1/semantic/compare", "/api/v1/semantic/proposals"}
+    # /data/dry-run parses a batch and reports what would load; it writes nothing (see test_quality.py).
+    assert posts == {
+        "/api/v1/semantic/validate",
+        "/api/v1/semantic/compare",
+        "/api/v1/semantic/proposals",
+        "/api/v1/data/dry-run",
+    }
     assert not any("sql" in p.lower() or "query" in p.lower() for p in spec["paths"])
 
 

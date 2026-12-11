@@ -3,16 +3,15 @@
 Read this first when resuming the engineering milestones. Update it after every milestone step.
 
 ## Current position
-- **Current milestone:** M7, data contracts and dry-run ingestion. **Status: not started.**
-- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint. M5 R2RML review (R009). M6 Ossie proposals (`docs/OSSIE_PROPOSALS.md`).
+- **Current milestone:** M8, intelligence explainability. **Status: not started.**
+- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint. M5 R2RML review (R009). M6 Ossie proposals (`docs/OSSIE_PROPOSALS.md`). M7 executable data contract and dry-run (`docs/DATA_QUALITY.md`).
 - **Open findings:** F-01 auth: server side done in M2; the browser sign-in flow is pending an IdP choice (`docs/security/AUTH.md`); F-05 rate limiting → M11; F-06 CI pinning → M14; F-13 production auth/TLS requirements → M2/M15.
 
 ## Exact next step
-M7: data contracts, quality checks and dry-run ingestion, all on fixture rows. No Snowflake writes.
-- Turn `semantic/contracts` / the R2RML column statuses into an executable contract per table: columns, types, nullability, allowed values (e.g. severity), keys, and referential integrity between relationship rows and entities.
-- `domain/quality.py`: a run reports pass/fail per check with counts and sample ids (bounded).
-- `POST /api/v1/data/dry-run` (ANALYST): validate an uploaded CSV or JSON batch (size-bounded, CSV-injection-safe) against the contract and report what *would* load. Nothing is written.
-- Tests for each check firing and not over-firing.
+M8: intelligence explainability. Review `services/intelligence.py` and `api/intelligence.py`:
+- Each score or ranking (incident impact, application health, department exposure) returns its formula, every input value with its source row or edge evidence, and the weights. Results stay reproducible: same input, same output.
+- Where an input is missing, say so (`unknown`) instead of scoring it as zero.
+- Tests: hand-computed expected values on a small graph, a missing-input case, and determinism.
 
 ## Queued missions (in order, after M16)
 1. **UI clarity redesign:** monochrome tokens, Simple/Explore/Expert graph views, guided questions, Studio around contains/valid/changed, plain-language pass. Report in `docs/UI_CLARITY_REDESIGN_REPORT.md`.
@@ -28,7 +27,7 @@ M7: data contracts, quality checks and dry-run ingestion, all on fixture rows. N
 | M4 | SHACL hardening (limits, timeouts, tests) | DONE | Triple cap (503 `SHACL_LIMIT_EXCEEDED`), single-flight worker with deadline (503 `SHACL_TIMEOUT`, run reused, never duplicated), result cap with full counts, shapes lint S001–S004 (unknown class or path, SPARQL/AF features refused). 17 new tests |
 | M5 | R2RML | DONE | Reviewed against v0.2.0. New R009: inferred-only properties may not be mapped from tables. A disjointness check is unnecessary; reasoning in `docs/ONTOLOGY_REASONING.md` |
 | M6 | Ossie backend (edit validation, diff preview, immutable proposed versions, history, export; imports disabled) | DONE | In-memory bounded store (honestly labelled), EDITOR-only create, 409 on a changed parent, new `documentation` diff kind. 14 tests. No apply path |
-| M7 | Data contracts, quality checks, safe ingestion with dry runs | TODO | No live Snowflake mutations. |
+| M7 | Data contracts, quality checks, safe ingestion with dry runs | DONE | Q001–Q013 from `contracts.py` only; `GET /data/quality`, `POST /data/dry-run` (analyst, `written: false`, bounded strict parser, existence checks skipped with a stated reason when the source is unavailable). 32 tests. Fixture-only |
 | M8 | Intelligence explainability | TODO | |
 | M9 | Provider-neutral AI architecture (unavailable state, typed tool registry, injection defences, limits) | TODO | No paid provider is enabled. |
 | M10 | Read-only MCP server | TODO | Verify the official Python SDK and its docs first. |
@@ -47,7 +46,7 @@ M7: data contracts, quality checks and dry-run ingestion, all on fixture rows. N
 - Git: the existing identity, Conventional Commits, no AI attribution, no history rewrites. Push only to `origin` (`Sreevarshann/Revora`, `main`).
 
 ## Last verified test results (2026-12-11, after M2)
-- **Backend:** 269 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
+- **Backend:** 301 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
 - **Ossie checker:** 25 passed.
 - **Web:** 44 passed. tsc, eslint and `next build` are clean.
 - **Browser:** the production build (`next start`) loaded Explorer, Studio, Overview and the palette under the production CSP with no violations.

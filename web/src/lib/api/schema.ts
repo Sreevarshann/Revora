@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/data/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a CSV or JSON batch against the data contract and report what would load. Writes nothing. */
+        post: operations["dry_run_api_v1_data_dry_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run the executable data contract over the current source */
+        get: operations["quality_api_v1_data_quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/graph": {
         parameters: {
             query?: never;
@@ -930,6 +964,60 @@ export interface components {
             /** Unresolved Critical */
             unresolved_critical: number;
         };
+        /** DryRunOut */
+        DryRunOut: {
+            /** Checks */
+            checks: components["schemas"]["QualityCheckOut"][];
+            /** Errors */
+            errors: number;
+            /** Format */
+            format: string;
+            /** Notes */
+            notes: string[];
+            /**
+             * Reference Source
+             * @description Where existence checks got their ids; null if unavailable
+             */
+            reference_source: string | null;
+            /** Rejected */
+            rejected: number;
+            /**
+             * Rejected Rows
+             * @description 1-based row numbers with an error, first 100
+             */
+            rejected_rows: number[];
+            /** Rows Received */
+            rows_received: number;
+            /** Table */
+            table: string;
+            /** Warnings */
+            warnings: number;
+            /** Would Insert */
+            would_insert: number;
+            /** Would Update */
+            would_update: number;
+            /**
+             * Written
+             * @description Always false: a dry run never writes
+             * @constant
+             */
+            written: false;
+        };
+        /** DryRunRequest */
+        DryRunRequest: {
+            /** Content */
+            content: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "csv" | "json";
+            /**
+             * Table
+             * @enum {string}
+             */
+            table: "DEPARTMENTS" | "APPLICATIONS" | "CLOUD_RESOURCES" | "INCIDENTS" | "ENTITY_RELATIONSHIPS";
+        };
         /** EdgeOut */
         EdgeOut: {
             /** Conforms */
@@ -1519,6 +1607,51 @@ export interface components {
              */
             truncated: boolean;
         };
+        /** QualityCheckOut */
+        QualityCheckOut: {
+            /** Checked */
+            checked: number;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Failed */
+            failed: number;
+            /** Passed */
+            passed: boolean;
+            /**
+             * Samples
+             * @description Up to 5 failing ids or row numbers
+             */
+            samples: string[];
+            /** Severity */
+            severity: string;
+            /** Table */
+            table: string;
+        };
+        /** QualityOut */
+        QualityOut: {
+            /** Catalogue */
+            catalogue: {
+                [key: string]: string;
+            };
+            /** Checks */
+            checks: components["schemas"]["QualityCheckOut"][];
+            /** Errors */
+            errors: number;
+            /**
+             * Passed
+             * @description True when no error-severity check failed
+             */
+            passed: boolean;
+            provenance: components["schemas"]["Provenance"];
+            /** Rows */
+            rows: {
+                [key: string]: number;
+            };
+            /** Warnings */
+            warnings: number;
+        };
         /** Readiness */
         Readiness: {
             /** Data Source */
@@ -1797,6 +1930,59 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    dry_run_api_v1_data_dry_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DryRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DryRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quality_api_v1_data_quality_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityOut"];
+                };
+            };
+        };
+    };
     graph_api_v1_graph_get: {
         parameters: {
             query?: {

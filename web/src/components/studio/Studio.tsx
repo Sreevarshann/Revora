@@ -30,7 +30,7 @@ export function Studio() {
             </Link>
           </>
         } />
-      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <nav aria-label="Model library" className="space-y-2">
           <h2 className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted">Library</h2>
           {lib.isLoading && <LoadingBlock rows={4} />}

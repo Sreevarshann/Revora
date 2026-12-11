@@ -142,7 +142,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             </Button>
             <ProvenanceBar provenance={graph.provenance} compact />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {busy && <span role="status" className="text-[12px] text-muted">Traversing…</span>}
             <Chip>{nodes.length} entities · {edges.length} edges</Chip>
             <Button variant="ghost" ariaLabel="Show graph" ariaPressed={view === "graph"} onClick={() => setView("graph")}><LayoutGrid size={14} /></Button>

@@ -19,7 +19,7 @@ const SIZE = 30;
 function EntityNodeImpl({ data }: NodeProps<EntityFlowNode>) {
   const v = visualFor(data.className);
   const stroke =
-    data.state === "selected" ? "var(--canvas-accent)" : data.state === "path" ? "var(--canvas-verified)" : v.hue;
+    data.state === "selected" ? "var(--canvas-accent)" : data.state === "path" ? "var(--canvas-path)" : v.hue;
   const fill = data.state === "selected" ? "rgb(91 124 255 / 0.22)" : data.state === "path" ? "rgb(46 196 182 / 0.18)" : "var(--canvas-1)";
   return (
     <div
@@ -34,7 +34,7 @@ function EntityNodeImpl({ data }: NodeProps<EntityFlowNode>) {
       </svg>
       <div className="min-w-0 leading-tight">
         <div className={`truncate text-[12.5px] ${data.state === "selected" ? "font-semibold text-white" : "text-[var(--canvas-text)]"}`}>{data.label}</div>
-        <div className="truncate text-[10.5px] uppercase tracking-[0.06em] text-[var(--canvas-muted)]">
+        <div className="truncate text-[11px] uppercase tracking-[0.06em] text-[var(--canvas-muted)]">
           {v.label} · <span className="font-mono normal-case tracking-normal">{data.entityId}</span>
         </div>
       </div>

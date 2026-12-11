@@ -213,7 +213,7 @@ export function Intelligence() {
         description="Deterministic answers computed from the entity graph and the SERVICE_HEALTH_V2 metric definitions. Every number lists its paths, calculation and source. No AI-generated text."
         actions={<div className="w-72"><EntitySearch onPick={(n) => go(n.id)} placeholder="Incident, application or department…" /></div>} />
       {entity ? <Insight id={entity} /> : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
           <EmptyState title="Choose an entity to analyse" icon={<Radar size={22} />}>
             Search above, or pick an incident from the list to trace its affected application, resources, owners and dependants.
           </EmptyState>

@@ -79,7 +79,7 @@ export function RelationshipFilter({ edges, hidden, onToggle }: {
           <label className="flex cursor-pointer items-center gap-2 py-0.5 text-[13px]">
             <input type="checkbox" checked={!hidden.includes(k)} onChange={() => onToggle(k)} className="accent-[var(--accent)]" />
             <span className={`flex-1 truncate ${hidden.includes(k) ? "text-faint line-through" : "text-ink"}`}>{v.label}</span>
-            {!v.mapped && <span className="text-[10.5px] text-warning" title="No ontology property maps this relationship code">unmapped</span>}
+            {!v.mapped && <span className="text-[11px] text-warning" title="No ontology property maps this relationship code">unmapped</span>}
             <span className="tnum text-[11.5px] text-muted">{v.count}</span>
           </label>
         </li>

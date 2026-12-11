@@ -24,6 +24,12 @@
   --danger: #c2362b;
   --danger-soft: #fbe5e2;
   --focus: #2347ff;
+  /* Path accent: reserved for relationship paths and graph focus, never for status. */
+  --path: #b4237a;
+  --path-soft: #fbe6f1;
+  --info: #2a62c9;
+  --info-soft: #e5eefc;
+  --overlay: rgb(14 17 22 / 0.36);
 
   --canvas-0: #0a0d12;
   --canvas-1: #121722;
@@ -33,9 +39,37 @@
   --canvas-muted: #8d97ab;
   --canvas-accent: #5b7cff;
   --canvas-verified: #2ec4b6;
+  --canvas-path: #ff5fae;
+  --canvas-grid: rgb(141 151 171 / 0.09);
 
+  /* Elevation: hairline-led; shadows only lift overlays. */
   --shadow-1: 0 1px 2px rgb(14 17 22 / 0.04);
+  --shadow-2: 0 1px 2px rgb(14 17 22 / 0.05), 0 6px 16px -6px rgb(14 17 22 / 0.12);
+  --shadow-3: 0 2px 6px rgb(14 17 22 / 0.08), 0 24px 48px -12px rgb(14 17 22 / 0.28);
+
+  /* Motion */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+
+  /* Layers */
+  --z-sticky: 20;
+  --z-overlay: 30;
+  --z-drawer: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+
+  /* Controls: compact for pointers, 44 px where touch is the primary input */
+  --control-h: 32px;
+  --control-h-touch: 44px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
   color-scheme: light;
 }
 
@@ -57,7 +91,14 @@
   --danger: #f07167;
   --danger-soft: #331816;
   --focus: #8ea0ff;
+  --path: #ff6db5;
+  --path-soft: #3a1529;
+  --info: #7aa7ff;
+  --info-soft: #142441;
+  --overlay: rgb(0 0 0 / 0.55);
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 20px -8px rgb(0 0 0 / 0.6);
+  --shadow-3: 0 2px 8px rgb(0 0 0 / 0.4), 0 28px 56px -12px rgb(0 0 0 / 0.75);
   color-scheme: dark;
 }
 
@@ -78,6 +119,15 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-path: var(--path);
+  --color-path-soft: var(--path-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-overlay: var(--overlay);
+  --color-canvas-path: var(--canvas-path);
+  --shadow-elev-1: var(--shadow-1);
+  --shadow-elev-2: var(--shadow-2);
+  --shadow-elev-3: var(--shadow-3);
   --color-canvas-0: var(--canvas-0);
   --color-canvas-1: var(--canvas-1);
   --color-canvas-2: var(--canvas-2);
@@ -91,6 +141,12 @@
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
   --radius-control: 6px;
   --radius-panel: 10px;
+  --radius-sheet: 16px;
+}
+
+@media (prefers-contrast: more) {
+  :root { --hairline: #b9bcc4; --text-muted: #3d4450; --text-faint: #5b6472; }
+  :root[data-theme="dark"] { --hairline: #4a5466; --text-muted: #c3cad6; --text-faint: #9aa3b2; }
 }
 
 html,
@@ -112,6 +168,10 @@ body {
   outline-offset: 2px;
   border-radius: 4px;
 }
+/* Inputs whose container draws the focus indicator instead (command palette). */
+.rv-bare-focus:focus-visible {
+  outline: none;
+}
 
 ::selection {
   background: var(--accent-soft);
@@ -119,6 +179,17 @@ body {
 
 .tnum {
   font-variant-numeric: tabular-nums;
+}
+
+/* Long identifiers (paths, FQNs, hashes) wrap rather than widen the page. */
+body {
+  overflow-wrap: break-word;
+}
+.font-mono,
+code,
+pre,
+td {
+  overflow-wrap: anywhere;
 }
 
 /* Skeleton shimmer, disabled under reduced motion */
@@ -141,6 +212,14 @@ body {
   animation: rv-fade-in 160ms var(--ease) both;
 }
 
+/* Overlay, dialog and bottom-sheet entrances */
+@keyframes rv-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rv-pop { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes rv-sheet { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.rv-fade { animation: rv-fade var(--dur) var(--ease-out) both; }
+.rv-pop { animation: rv-pop var(--dur) var(--ease-out) both; }
+.rv-sheet { animation: rv-sheet var(--dur-slow) var(--ease-out) both; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -160,7 +239,7 @@ body {
   stroke-width: 2;
 }
 .rv-canvas .react-flow__edge.rv-edge-path .react-flow__edge-path {
-  stroke: var(--canvas-verified);
+  stroke: var(--canvas-path);
   stroke-width: 2.5;
 }
 .rv-canvas .react-flow__edge.rv-dim {

@@ -14,17 +14,17 @@ export function SystemPage() {
     <div className="mx-auto max-w-[1200px] space-y-6 px-4 py-6 lg:px-8">
       <PageHeader eyebrow="Diagnostics" title="System"
         description="Environment, data-source readiness, ontology constraints and the data contract. No secret values are ever shown, only whether settings are present." />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <Panel title="Backend">
           {info.isLoading && <LoadingBlock rows={4} />}
           {info.error && <ErrorState error={info.error} compact />}
           {info.data && (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+            <dl className="grid grid-cols-[minmax(0,1fr)] gap-x-4 sm:grid-cols-[auto_minmax(0,1fr)] gap-y-1.5 text-[13px]">
               <dt className="text-muted">Version</dt><dd className="font-mono text-ink">{info.data.version}</dd>
               <dt className="text-muted">Environment</dt><dd className="text-ink">{info.data.env}</dd>
               <dt className="text-muted">Data source</dt><dd><Chip tone={info.data.data_source === "fixture" ? "warning" : "verified"}>{info.data.data_source}</Chip></dd>
               <dt className="text-muted">Snowflake settings</dt>
-              <dd>{info.data.snowflake_configured ? <Chip tone="verified">complete</Chip> : <span className="flex flex-wrap gap-1">{info.data.missing_settings.map((m) => <Chip key={m}>{m}</Chip>)}</span>}</dd>
+              <dd>{info.data.snowflake_configured ? <Chip tone="verified">complete</Chip> : <span className="flex flex-wrap gap-1">{info.data.missing_settings.map((m) => <Chip key={m} className="max-w-full whitespace-normal! break-all font-mono">{m}</Chip>)}</span>}</dd>
               {Object.entries(info.data.limits).map(([k, v]) => (<div key={k} className="contents"><dt className="text-muted">{k.replaceAll("_", " ")}</dt><dd className="tnum text-ink">{v}</dd></div>))}
             </dl>
           )}
@@ -35,7 +35,7 @@ export function SystemPage() {
             <div className="space-y-2 text-[13px]">
               <Chip tone="verified">{ready.data.status}</Chip>
               <p className="text-body">{ready.data.detail}</p>
-              {ready.data.snowflake && <p className="font-mono text-[12px] text-muted">{JSON.stringify(ready.data.snowflake)}</p>}
+              {ready.data.snowflake && <p className="break-all font-mono text-[12px] text-muted">{JSON.stringify(ready.data.snowflake)}</p>}
             </div>
           )}
           {ready.error && <ErrorState error={ready.error} compact />}

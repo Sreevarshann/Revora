@@ -65,7 +65,7 @@ export function SemanticViews() {
       {q.isLoading && <LoadingBlock rows={4} />}
       {q.error && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
       {q.data && (
-        <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
           <nav aria-label="Semantic views">
             {q.data.views.length === 0 ? <EmptyState title="No semantic views visible to this role" /> : (
               <ul className="space-y-1.5">

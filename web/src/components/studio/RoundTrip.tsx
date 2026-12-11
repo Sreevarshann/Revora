@@ -41,7 +41,7 @@ export function RoundTripLab() {
             {q.data.note && <p className="mt-1 text-muted">{q.data.note}</p>}
             <p className="mt-1 text-muted">{q.data.scope}</p>
           </div>
-          <ol className="grid gap-3 md:grid-cols-5" aria-label="Round-trip stages">
+          <ol className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Round-trip stages">
             {STAGES.map((s, i) => {
               const tests = q.data!.tests.filter((t) => t.stage === s.key);
               const ok = tests.length > 0 && tests.every((t) => t.status === "PASS");

@@ -22,7 +22,7 @@ function Dialects({ expr }: { expr: Expr }) {
     <ul className="space-y-0.5">
       {ds.map((d, i) => (
         <li key={i} className="flex items-baseline gap-2">
-          <span className="w-[74px] shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-muted">{d.dialect}</span>
+          <span className="w-[74px] shrink-0 text-[11px] font-semibold uppercase tracking-[0.05em] text-muted">{d.dialect}</span>
           <code className="break-all font-mono text-[12px] text-ink">{d.expression}</code>
         </li>
       ))}
@@ -128,10 +128,10 @@ export function ModelInspector({ id }: { id: string }) {
         </div>
         <p className="mt-1 font-mono text-[11.5px] text-muted">{m.location}{m.revision ? ` @ ${m.revision}` : ""} · sha256 {m.sha256.slice(0, 16)}…</p>
       </div>
-      <div role="tablist" aria-label="Model views" className="flex gap-1 border-b border-hairline">
+      <div role="tablist" aria-label="Model views" className="flex gap-1 overflow-x-auto border-b border-hairline [scrollbar-width:none]">
         {TABS.map((t) => (
           <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-3 py-2 text-[13px] ${tab === t ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+            className={`-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] lg:min-h-0 ${tab === t ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
             {t}{t === "Validation" && m.validation_report.findings.length ? ` (${m.validation_report.findings.length})` : ""}
           </button>
         ))}

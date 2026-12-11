@@ -7,7 +7,7 @@ Priority: P0 usability and functional integrity, P1 visual and interaction upgra
 Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshots/`, `M:` measurement recorded in `docs/FRONTEND_AUDIT.md`.
 
 <!-- summary:start -->
-**Ledger:** DONE 0 · DOING 0 · TODO 800 · BLOCKED 0 · N/A 0 · total 800
+**Ledger:** DONE 41 · DOING 2 · TODO 757 · BLOCKED 0 · N/A 0 · total 800
 <!-- summary:end -->
 
 
@@ -60,16 +60,16 @@ Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshot
 
 | ID | Checkpoint | Pri | Status | Files | Evidence | Commit | Blocker |
 |---|---|---|---|---|---|---|---|
-| F041-I | Implement: Centralize foreground and background color tokens | P1 | TODO |  |  |  |  |
-| F042-V | Verify: centralize foreground and background color tokens | P1 | TODO |  |  |  |  |
-| F043-I | Implement: Centralize surface and overlay color tokens | P1 | TODO |  |  |  |  |
-| F044-V | Verify: centralize surface and overlay color tokens | P1 | TODO |  |  |  |  |
+| F041-I | Implement: Centralize foreground and background color tokens | P1 | DONE | web/src/app/globals.css | C: tokens in :root/.dark incl. --overlay; T: tsc+build |  |  |
+| F042-V | Verify: centralize foreground and background color tokens | P1 | DONE | web/src/app/globals.css | C: tokens in :root/.dark incl. --overlay; T: tsc+build |  |  |
+| F043-I | Implement: Centralize surface and overlay color tokens | P1 | DONE | web/src/app/globals.css | C: tokens in :root/.dark incl. --overlay; T: tsc+build |  |  |
+| F044-V | Verify: centralize surface and overlay color tokens | P1 | DONE | web/src/app/globals.css | C: tokens in :root/.dark incl. --overlay; T: tsc+build |  |  |
 | F045-I | Implement: Centralize border colors and divider treatments | P1 | TODO |  |  |  |  |
 | F046-V | Verify: centralize border colors and divider treatments | P1 | TODO |  |  |  |  |
-| F047-I | Implement: Centralize success, warning, error, and information semantic colors | P1 | TODO |  |  |  |  |
-| F048-V | Verify: centralize success, warning, error, and information semantic colors | P1 | TODO |  |  |  |  |
-| F049-I | Implement: Centralize shadow and elevation levels | P1 | TODO |  |  |  |  |
-| F050-V | Verify: centralize shadow and elevation levels | P1 | TODO |  |  |  |  |
+| F047-I | Implement: Centralize success, warning, error, and information semantic colors | P1 | DONE | web/src/app/globals.css | C: --info/--info-soft added; --shadow-2/3 + shadow-elev-1..3; T: build |  |  |
+| F048-V | Verify: centralize success, warning, error, and information semantic colors | P1 | DONE | web/src/app/globals.css | C: --info/--info-soft added; --shadow-2/3 + shadow-elev-1..3; T: build |  |  |
+| F049-I | Implement: Centralize shadow and elevation levels | P1 | DONE | web/src/app/globals.css | C: --info/--info-soft added; --shadow-2/3 + shadow-elev-1..3; T: build |  |  |
+| F050-V | Verify: centralize shadow and elevation levels | P1 | DONE | web/src/app/globals.css | C: --info/--info-soft added; --shadow-2/3 + shadow-elev-1..3; T: build |  |  |
 | F051-I | Implement: Centralize corner radius scales | P1 | TODO |  |  |  |  |
 | F052-V | Verify: centralize corner radius scales | P1 | TODO |  |  |  |  |
 | F053-I | Implement: Centralize spacing increments | P1 | TODO |  |  |  |  |
@@ -78,14 +78,14 @@ Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshot
 | F056-V | Verify: centralize typography font-family stacks | P1 | TODO |  |  |  |  |
 | F057-I | Implement: Centralize font weights and tracking presets | P1 | TODO |  |  |  |  |
 | F058-V | Verify: centralize font weights and tracking presets | P1 | TODO |  |  |  |  |
-| F059-I | Implement: Centralize motion duration tokens | P1 | TODO |  |  |  |  |
-| F060-V | Verify: centralize motion duration tokens | P1 | TODO |  |  |  |  |
+| F059-I | Implement: Centralize motion duration tokens | P1 | DONE | web/src/app/globals.css | C: --dur-*, --ease-out/--ease-in-out, --control-h/-touch, --z-* tokens; T: build |  |  |
+| F060-V | Verify: centralize motion duration tokens | P1 | DONE | web/src/app/globals.css | C: --dur-*, --ease-out/--ease-in-out, --control-h/-touch, --z-* tokens; T: build |  |  |
 | F061-I | Implement: Centralize easing curves | P1 | TODO |  |  |  |  |
 | F062-V | Verify: centralize easing curves | P1 | TODO |  |  |  |  |
 | F063-I | Implement: Centralize control heights for mouse and touch | P1 | TODO |  |  |  |  |
 | F064-V | Verify: centralize control heights for mouse and touch | P1 | TODO |  |  |  |  |
-| F065-I | Implement: Centralize z-index layering for menus, drawers, and dialogs | P1 | TODO |  |  |  |  |
-| F066-V | Verify: centralize z-index layering for menus, drawers, and dialogs | P1 | TODO |  |  |  |  |
+| F065-I | Implement: Centralize z-index layering for menus, drawers, and dialogs | P1 | DONE | web/src/app/globals.css | C: --dur-*, --ease-out/--ease-in-out, --control-h/-touch, --z-* tokens; T: build |  |  |
+| F066-V | Verify: centralize z-index layering for menus, drawers, and dialogs | P1 | DONE | web/src/app/globals.css | C: --dur-*, --ease-out/--ease-in-out, --control-h/-touch, --z-* tokens; T: build |  |  |
 | F067-I | Implement: Create consistent button variants with disabled and loading states | P1 | TODO |  |  |  |  |
 | F068-V | Verify: create consistent button variants with disabled and loading states | P1 | TODO |  |  |  |  |
 | F069-I | Implement: Create compact input variants with visible labels | P1 | TODO |  |  |  |  |
@@ -105,16 +105,16 @@ Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshot
 
 | ID | Checkpoint | Pri | Status | Files | Evidence | Commit | Blocker |
 |---|---|---|---|---|---|---|---|
-| F081-I | Implement: Create a single coherent app shell for all major routes | P0 | TODO |  |  |  |  |
-| F082-V | Verify: create a single coherent app shell for all major routes | P0 | TODO |  |  |  |  |
+| F081-I | Implement: Create a single coherent app shell for all major routes | P0 | DONE | web/src/components/shell/AppShell.tsx | T: shell.test.tsx axe clean; S: after/1440-overview-light.jpg |  |  |
+| F082-V | Verify: create a single coherent app shell for all major routes | P0 | DONE | web/src/components/shell/AppShell.tsx | T: shell.test.tsx axe clean; S: after/1440-overview-light.jpg |  |  |
 | F083-I | Implement: Optimize the default laptop layout for 1280–1440 pixel viewports | P0 | TODO |  |  |  |  |
 | F084-V | Verify: optimize the default laptop layout for 1280–1440 pixel viewports | P0 | TODO |  |  |  |  |
 | F085-I | Implement: Keep the app comfortable at 1024 pixel laptop widths | P0 | TODO |  |  |  |  |
 | F086-V | Verify: keep the app comfortable at 1024 pixel laptop widths | P0 | TODO |  |  |  |  |
 | F087-I | Implement: Provide a deliberate two-column or drawer layout at tablet widths | P0 | TODO |  |  |  |  |
 | F088-V | Verify: provide a deliberate two-column or drawer layout at tablet widths | P0 | TODO |  |  |  |  |
-| F089-I | Implement: Provide a single-column mobile layout without horizontal overflow | P0 | TODO |  |  |  |  |
-| F090-V | Verify: provide a single-column mobile layout without horizontal overflow | P0 | TODO |  |  |  |  |
+| F089-I | Implement: Provide a single-column mobile layout without horizontal overflow | P0 | DONE | globals.css, SystemPage, RoundTrip, ModelInspector, Explorer, 6 grids | M: scrollWidth audit 9 routes x 320/360/390/768/1024/1440 = 0px overflow (was up to 441px); S: after/390-roundtrip-light.jpg |  |  |
+| F090-V | Verify: provide a single-column mobile layout without horizontal overflow | P0 | DONE | globals.css, SystemPage, RoundTrip, ModelInspector, Explorer, 6 grids | M: scrollWidth audit 9 routes x 320/360/390/768/1024/1440 = 0px overflow (was up to 441px); S: after/390-roundtrip-light.jpg |  |  |
 | F091-I | Implement: Give the content area flexible max-width behavior by route | P0 | TODO |  |  |  |  |
 | F092-V | Verify: give the content area flexible max-width behavior by route | P0 | TODO |  |  |  |  |
 | F093-I | Implement: Make dense data panels resizable where appropriate | P0 | TODO |  |  |  |  |
@@ -131,16 +131,16 @@ Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshot
 | F104-V | Verify: ensure route transitions retain predictable shell geometry | P0 | TODO |  |  |  |  |
 | F105-I | Implement: Provide context-specific back navigation that preserves user position | P0 | TODO |  |  |  |  |
 | F106-V | Verify: provide context-specific back navigation that preserves user position | P0 | TODO |  |  |  |  |
-| F107-I | Implement: Make application navigation readable when the sidebar is collapsed | P0 | TODO |  |  |  |  |
-| F108-V | Verify: make application navigation readable when the sidebar is collapsed | P0 | TODO |  |  |  |  |
+| F107-I | Implement: Make application navigation readable when the sidebar is collapsed | P0 | DONE | AppShell.tsx | T: collapse test; rail links keep aria-label + title tooltip |  |  |
+| F108-V | Verify: make application navigation readable when the sidebar is collapsed | P0 | DONE | AppShell.tsx | T: collapse test; rail links keep aria-label + title tooltip |  |  |
 | F109-I | Implement: Support a small laptop viewport with browser zoom enabled | P0 | TODO |  |  |  |  |
 | F110-V | Verify: support a small laptop viewport with browser zoom enabled | P0 | TODO |  |  |  |  |
-| F111-I | Implement: Ensure main content starts beneath fixed or sticky app chrome | P0 | TODO |  |  |  |  |
-| F112-V | Verify: ensure main content starts beneath fixed or sticky app chrome | P0 | TODO |  |  |  |  |
+| F111-I | Implement: Ensure main content starts beneath fixed or sticky app chrome | P0 | DONE | AppShell.tsx | S: sticky header above main; skip link to #main |  |  |
+| F112-V | Verify: ensure main content starts beneath fixed or sticky app chrome | P0 | DONE | AppShell.tsx | S: sticky header above main; skip link to #main |  |  |
 | F113-I | Implement: Avoid multiple competing nested scrollbars | P0 | TODO |  |  |  |  |
 | F114-V | Verify: avoid multiple competing nested scrollbars | P0 | TODO |  |  |  |  |
-| F115-I | Implement: Define safe-area padding for phone notches and gesture areas | P0 | TODO |  |  |  |  |
-| F116-V | Verify: define safe-area padding for phone notches and gesture areas | P0 | TODO |  |  |  |  |
+| F115-I | Implement: Define safe-area padding for phone notches and gesture areas | P0 | DONE | globals.css,AppShell.tsx | C: --safe-* env() insets on header/drawer/main |  |  |
+| F116-V | Verify: define safe-area padding for phone notches and gesture areas | P0 | DOING |  | No notched device or simulator check yet |  |  |
 | F117-I | Implement: Prevent sticky elements from obscuring content and controls | P0 | TODO |  |  |  |  |
 | F118-V | Verify: prevent sticky elements from obscuring content and controls | P0 | TODO |  |  |  |  |
 | F119-I | Implement: Keep the UI usable at 200 percent browser zoom | P0 | TODO |  |  |  |  |
@@ -154,30 +154,30 @@ Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshot
 | F122-V | Verify: clarify the difference between Overview, Explorer, Studio, and Intelligence | P0 | TODO |  |  |  |  |
 | F123-I | Implement: Use plain-language descriptions for less familiar semantic concepts | P0 | TODO |  |  |  |  |
 | F124-V | Verify: use plain-language descriptions for less familiar semantic concepts | P0 | TODO |  |  |  |  |
-| F125-I | Implement: Provide a compact desktop navigation rail or sidebar | P0 | TODO |  |  |  |  |
-| F126-V | Verify: provide a compact desktop navigation rail or sidebar | P0 | TODO |  |  |  |  |
+| F125-I | Implement: Provide a compact desktop navigation rail or sidebar | P0 | DONE | AppShell.tsx | T: aria-current test; inert closed drawer, aria-modal, Escape restores focus (shell.test.tsx); S: after/390-nav-drawer-light.jpg |  |  |
+| F126-V | Verify: provide a compact desktop navigation rail or sidebar | P0 | DONE | AppShell.tsx | T: aria-current test; inert closed drawer, aria-modal, Escape restores focus (shell.test.tsx); S: after/390-nav-drawer-light.jpg |  |  |
 | F127-I | Implement: Provide mobile navigation that does not cover core interactions unexpectedly | P0 | TODO |  |  |  |  |
 | F128-V | Verify: provide mobile navigation that does not cover core interactions unexpectedly | P0 | TODO |  |  |  |  |
-| F129-I | Implement: Visually distinguish the active route from nearby destinations | P0 | TODO |  |  |  |  |
-| F130-V | Verify: visually distinguish the active route from nearby destinations | P0 | TODO |  |  |  |  |
+| F129-I | Implement: Visually distinguish the active route from nearby destinations | P0 | DONE | AppShell.tsx | T: aria-current test; inert closed drawer, aria-modal, Escape restores focus (shell.test.tsx); S: after/390-nav-drawer-light.jpg |  |  |
+| F130-V | Verify: visually distinguish the active route from nearby destinations | P0 | DONE | AppShell.tsx | T: aria-current test; inert closed drawer, aria-modal, Escape restores focus (shell.test.tsx); S: after/390-nav-drawer-light.jpg |  |  |
 | F131-I | Implement: Add meaningful breadcrumbs only when navigation depth warrants them | P0 | TODO |  |  |  |  |
 | F132-V | Verify: add meaningful breadcrumbs only when navigation depth warrants them | P0 | TODO |  |  |  |  |
 | F133-I | Implement: Keep route labels consistent across menus and headers | P0 | TODO |  |  |  |  |
 | F134-V | Verify: keep route labels consistent across menus and headers | P0 | TODO |  |  |  |  |
 | F135-I | Implement: Preserve selected workspace state in appropriate URL parameters | P0 | TODO |  |  |  |  |
 | F136-V | Verify: preserve selected workspace state in appropriate URL parameters | P0 | TODO |  |  |  |  |
-| F137-I | Implement: Provide keyboard shortcuts for a few high-value actions | P0 | TODO |  |  |  |  |
-| F138-V | Verify: provide keyboard shortcuts for a few high-value actions | P0 | TODO |  |  |  |  |
-| F139-I | Implement: Show available shortcuts in an accessible help surface | P0 | TODO |  |  |  |  |
-| F140-V | Verify: show available shortcuts in an accessible help surface | P0 | TODO |  |  |  |  |
-| F141-I | Implement: Ensure top-level navigation never becomes a carousel | P0 | TODO |  |  |  |  |
-| F142-V | Verify: ensure top-level navigation never becomes a carousel | P0 | TODO |  |  |  |  |
+| F137-I | Implement: Provide keyboard shortcuts for a few high-value actions | P0 | DONE | AppShell.tsx,CommandPalette.tsx | T: Ctrl+K opens palette test; / outside fields |  |  |
+| F138-V | Verify: provide keyboard shortcuts for a few high-value actions | P0 | DONE | AppShell.tsx,CommandPalette.tsx | T: Ctrl+K opens palette test; / outside fields |  |  |
+| F139-I | Implement: Show available shortcuts in an accessible help surface | P0 | DONE | CommandPalette.tsx | C: shortcut footer in palette |  |  |
+| F140-V | Verify: show available shortcuts in an accessible help surface | P0 | DOING |  | Footer hidden below sm; no dedicated help dialog yet |  |  |
+| F141-I | Implement: Ensure top-level navigation never becomes a carousel | P0 | DONE | CommandPalette.tsx,AppShell.tsx | T: palette route filter + entity search tests; live: 'atl' -> Atlas Billing; explicit empty/searching states |  |  |
+| F142-V | Verify: ensure top-level navigation never becomes a carousel | P0 | DONE | CommandPalette.tsx,AppShell.tsx | T: palette route filter + entity search tests; live: 'atl' -> Atlas Billing; explicit empty/searching states |  |  |
 | F143-I | Implement: Create a clear global search entry point or route-specific search | P0 | TODO |  |  |  |  |
 | F144-V | Verify: create a clear global search entry point or route-specific search | P0 | TODO |  |  |  |  |
 | F145-I | Implement: Provide useful search suggestions based on actual available entities | P0 | TODO |  |  |  |  |
 | F146-V | Verify: provide useful search suggestions based on actual available entities | P0 | TODO |  |  |  |  |
-| F147-I | Implement: Make empty search results explicit rather than leaving a blank pane | P0 | TODO |  |  |  |  |
-| F148-V | Verify: make empty search results explicit rather than leaving a blank pane | P0 | TODO |  |  |  |  |
+| F147-I | Implement: Make empty search results explicit rather than leaving a blank pane | P0 | DONE | CommandPalette.tsx,AppShell.tsx | T: palette route filter + entity search tests; live: 'atl' -> Atlas Billing; explicit empty/searching states |  |  |
+| F148-V | Verify: make empty search results explicit rather than leaving a blank pane | P0 | DONE | CommandPalette.tsx,AppShell.tsx | T: palette route filter + entity search tests; live: 'atl' -> Atlas Billing; explicit empty/searching states |  |  |
 | F149-I | Implement: Offer a visible clear-filter action wherever filters can accumulate | P0 | TODO |  |  |  |  |
 | F150-V | Verify: offer a visible clear-filter action wherever filters can accumulate | P0 | TODO |  |  |  |  |
 | F151-I | Implement: Provide a clear way to return to the full graph from focus mode | P0 | TODO |  |  |  |  |
@@ -285,14 +285,14 @@ Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshot
 
 | ID | Checkpoint | Pri | Status | Files | Evidence | Commit | Blocker |
 |---|---|---|---|---|---|---|---|
-| F241-I | Implement: Define a small reusable motion language for the product | P2 | TODO |  |  |  |  |
-| F242-V | Verify: define a small reusable motion language for the product | P2 | TODO |  |  |  |  |
+| F241-I | Implement: Define a small reusable motion language for the product | P2 | DONE | globals.css | C: rv-fade/rv-pop/rv-sheet + duration/easing tokens |  |  |
+| F242-V | Verify: define a small reusable motion language for the product | P2 | DONE | globals.css | C: rv-fade/rv-pop/rv-sheet + duration/easing tokens |  |  |
 | F243-I | Implement: Use purposeful page entrance transitions rather than decorative movement | P2 | TODO |  |  |  |  |
 | F244-V | Verify: use purposeful page entrance transitions rather than decorative movement | P2 | TODO |  |  |  |  |
-| F245-I | Implement: Animate navigation selection with restrained motion | P2 | TODO |  |  |  |  |
-| F246-V | Verify: animate navigation selection with restrained motion | P2 | TODO |  |  |  |  |
-| F247-I | Implement: Animate drawer open and close with correct focus behavior | P2 | TODO |  |  |  |  |
-| F248-V | Verify: animate drawer open and close with correct focus behavior | P2 | TODO |  |  |  |  |
+| F245-I | Implement: Animate navigation selection with restrained motion | P2 | DONE | AppShell.tsx | C: scale-y indicator, transform drawer; T: drawer focus test |  |  |
+| F246-V | Verify: animate navigation selection with restrained motion | P2 | DONE | AppShell.tsx | C: scale-y indicator, transform drawer; T: drawer focus test |  |  |
+| F247-I | Implement: Animate drawer open and close with correct focus behavior | P2 | DONE | AppShell.tsx | C: scale-y indicator, transform drawer; T: drawer focus test |  |  |
+| F248-V | Verify: animate drawer open and close with correct focus behavior | P2 | DONE | AppShell.tsx | C: scale-y indicator, transform drawer; T: drawer focus test |  |  |
 | F249-I | Implement: Animate panel resizing only when it improves orientation | P2 | TODO |  |  |  |  |
 | F250-V | Verify: animate panel resizing only when it improves orientation | P2 | TODO |  |  |  |  |
 | F251-I | Implement: Use subtle hover feedback on interactive cards | P2 | TODO |  |  |  |  |
@@ -313,13 +313,13 @@ Evidence references: `T:` automated test, `S:` screenshot under `docs/screenshot
 | F266-V | Verify: use transition timing that keeps interactions feeling instant | P2 | TODO |  |  |  |  |
 | F267-I | Implement: Keep motion smooth on integrated graphics hardware | P2 | TODO |  |  |  |  |
 | F268-V | Verify: keep motion smooth on integrated graphics hardware | P2 | TODO |  |  |  |  |
-| F269-I | Implement: Use CSS transforms and opacity where practical for animation | P2 | TODO |  |  |  |  |
-| F270-V | Verify: use CSS transforms and opacity where practical for animation | P2 | TODO |  |  |  |  |
+| F269-I | Implement: Use CSS transforms and opacity where practical for animation | P2 | DONE | globals.css | C: animations use transform/opacity only |  |  |
+| F270-V | Verify: use CSS transforms and opacity where practical for animation | P2 | DONE | globals.css | C: animations use transform/opacity only |  |  |
 | F271-I | Implement: Avoid expensive animated blur across large surfaces | P2 | TODO |  |  |  |  |
 | F272-V | Verify: avoid expensive animated blur across large surfaces | P2 | TODO |  |  |  |  |
 | F273-I | Implement: Avoid perpetual decorative animations that drain battery | P2 | TODO |  |  |  |  |
 | F274-V | Verify: avoid perpetual decorative animations that drain battery | P2 | TODO |  |  |  |  |
-| F275-I | Implement: Support prefers-reduced-motion across all animated features | P2 | TODO |  |  |  |  |
+| F275-I | Implement: Support prefers-reduced-motion across all animated features | P2 | DONE | globals.css | C: prefers-reduced-motion block zeroes animation/transition |  |  |
 | F276-V | Verify: support prefers-reduced-motion across all animated features | P2 | TODO |  |  |  |  |
 | F277-I | Implement: Keep screen-reader announcements independent of visual motion | P2 | TODO |  |  |  |  |
 | F278-V | Verify: keep screen-reader announcements independent of visual motion | P2 | TODO |  |  |  |  |

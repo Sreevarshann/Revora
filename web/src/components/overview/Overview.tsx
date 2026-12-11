@@ -125,11 +125,11 @@ export function Overview() {
     <div className="mx-auto max-w-[1200px] space-y-6 px-4 py-6 lg:px-8">
       <PageHeader eyebrow="Revora" title="Enterprise semantic intelligence"
         description="One ontology, one governed metric layer and one evidence trail across IT-operations data in Snowflake." />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
         <IncidentPanel />
         <OntologyPanel />
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
         <OssiePanel />
         <div className="grid gap-3 sm:grid-cols-3 lg:col-span-2">
           {PATHS.map(({ href, title, body, icon: Icon }) => (

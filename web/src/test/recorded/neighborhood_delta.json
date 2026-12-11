@@ -52,7 +52,7 @@
    "conforms": true,
    "evidence": [
     {
-     "detail": "row 13",
+     "detail": "row 14",
      "kind": "relationship_table",
      "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
     }
@@ -174,7 +174,7 @@
   }
  ],
  "provenance": {
-  "generated_at": "2026-12-11T04:53:08+00:00",
+  "generated_at": "2026-12-11T05:16:40+00:00",
   "notes": [
    "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
   ],

@@ -16,6 +16,7 @@ import type {
 import { visualFor } from "@/lib/graph/visual";
 
 import { Button, Chip, LoadingBlock } from "../ui/primitives";
+import { NodeConstraints } from "../quality/Shacl";
 import { ErrorState } from "../ui/states";
 import { EntitySearch } from "./EntitySearch";
 
@@ -125,6 +126,9 @@ export function NodeInspector({ node, expanded, onExpand, onCollapse, onFocus, o
       <Section title="Insight">
         <InsightSummary node={node} />
         {!insightKind(node.class_name) && <p className="text-[12px] text-muted">No deterministic insight is defined for {v.label.toLowerCase()} entities yet.</p>}
+      </Section>
+      <Section title="Constraint checks (SHACL)">
+        <NodeConstraints nodeId={node.id} />
       </Section>
       <Section title="Find a path">
         <div className="flex items-center gap-2">

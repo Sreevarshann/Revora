@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 
@@ -22,7 +23,16 @@ CALLS = {
     "incident_summary": "/api/v1/incidents/summary",
     "roundtrip": "/api/v1/semantic/roundtrip",
     "models": "/api/v1/semantic/models",
+    "shacl": "/api/v1/ontology/shacl",
 }
+
+
+def _without_timestamps(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: _without_timestamps(v) for k, v in value.items() if k != "generated_at"}
+    if isinstance(value, list):
+        return [_without_timestamps(v) for v in value]
+    return value
 
 
 def main() -> None:
@@ -32,7 +42,12 @@ def main() -> None:
     for name, path in CALLS.items():
         r = client.get(path)
         r.raise_for_status()
-        (out / f"{name}.json").write_text(json.dumps(r.json(), indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        target = out / f"{name}.json"
+        if target.exists():
+            old = json.loads(target.read_text(encoding="utf-8"))
+            if _without_timestamps(old) == _without_timestamps(r.json()):
+                continue  # unchanged apart from generated_at; keep the file stable
+        target.write_text(json.dumps(r.json(), indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

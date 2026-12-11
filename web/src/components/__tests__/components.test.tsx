@@ -9,12 +9,14 @@ import insight from "@/test/recorded/insight_atlas.json";
 import ontology from "@/test/recorded/ontology.json";
 import summary from "@/test/recorded/incident_summary.json";
 import roundtrip from "@/test/recorded/roundtrip.json";
+import shacl from "@/test/recorded/shacl.json";
 import models from "@/test/recorded/models.json";
 import { ApiError } from "@/lib/api/client";
 import { mockFetch, renderWithQuery } from "@/test/utils";
 
 import { Explorer } from "../explorer/Explorer";
 import { Overview } from "../overview/Overview";
+import { NodeConstraints, ShaclReportView } from "../quality/Shacl";
 import { ErrorState, ProvenanceBar } from "../ui/states";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => "/" }));
@@ -57,6 +59,7 @@ describe("explorer", () => {
     "api/v1/ontology": ontology,
     "graph/entities/Application%3AA-ATLAS": entity,
     "applications/Application%3AA-ATLAS/health": insight,
+    "api/v1/ontology/shacl": shacl,
   };
 
   it("lists entities, selects one, and shows its lineage, insight and evidence", async () => {
@@ -69,6 +72,7 @@ describe("explorer", () => {
     expect(within(inspector).getByLabelText("Class lineage")).toHaveTextContent("BusinessEntity › TechnologyAsset › Application");
     expect(await within(inspector).findByText("Unresolved critical")).toBeInTheDocument();
     expect(await within(inspector).findAllByText(/ENTITY_RELATIONSHIPS/)).not.toHaveLength(0);
+    expect(await within(inspector).findByText("Passes every SHACL shape that targets it.")).toBeInTheDocument();
   });
 
   it("hides a class when its checkbox is cleared", async () => {
@@ -89,3 +93,35 @@ describe("explorer", () => {
     expect(await screen.findByText("Snowflake isn't configured for this backend")).toBeInTheDocument();
   });
 });
+
+describe("SHACL", () => {
+  it("reports the planted ownerless application with a link to it in the explorer, and passes axe", async () => {
+    mockFetch({ "api/v1/ontology/shacl": shacl });
+    const { container } = renderWithQuery(<ShaclReportView />);
+    expect(await screen.findByText("Conforms")).toBeInTheDocument();
+    expect(screen.getByText("No")).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "SHACL results" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(list).getByRole("link", { name: "Application:A-FERRO" })).toHaveAttribute("href", "/explorer?entity=Application%3AA-FERRO");
+    expect(within(list).getByText(/rev:ownedBy \| \^rev:owns/)).toBeInTheDocument();
+    expect(screen.getByText(/inference: none/)).toBeInTheDocument();
+    const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(res.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it("shows only the selected entity's results in the inspector", async () => {
+    mockFetch({ "api/v1/ontology/shacl": shacl });
+    renderWithQuery(<NodeConstraints nodeId="Application:A-FERRO" />);
+    const list = await screen.findByRole("list", { name: "Constraint results" });
+    expect(within(list).getByText(/must be owned by an organization unit/)).toBeInTheDocument();
+    expect(within(list).queryByRole("link")).toBeNull();
+  });
+
+  it("explains a SHACL failure instead of claiming the entity passes", async () => {
+    mockFetch({ "api/v1/ontology/shacl": { status: 500, body: { error: { code: "SHACL_SHAPES_INVALID", message: "The SHACL shapes file could not be parsed." } } } });
+    renderWithQuery(<NodeConstraints nodeId="Application:A-ATLAS" />);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/Passes every SHACL shape/)).toBeNull();
+  });
+});
+

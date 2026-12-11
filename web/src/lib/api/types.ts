@@ -33,3 +33,5 @@ export type ApplicationHealth = S["ApplicationHealthOut"];
 export type DepartmentExposure = S["DepartmentExposureOut"];
 export type InsightPath = S["InsightPath"];
 export type EntityRef = S["EntityRef"];
+export type ShaclReport = S["ShaclReportOut"];
+export type ShaclResult = S["ShaclResultOut"];

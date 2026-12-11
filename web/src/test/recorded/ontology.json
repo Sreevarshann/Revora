@@ -8,7 +8,7 @@
    "children": [],
    "comment": null,
    "descendants": [],
-   "direct_instances": 5,
+   "direct_instances": 6,
    "iri": "https://revora.dev/ontology#Application",
    "label": "Application",
    "name": "Application",
@@ -16,7 +16,7 @@
     "TechnologyAsset"
    ],
    "source_table": "REVORA_DB.CORE.APPLICATIONS",
-   "total_instances": 5
+   "total_instances": 6
   },
   {
    "ancestors": [],
@@ -41,7 +41,7 @@
    "name": "BusinessEntity",
    "parents": [],
    "source_table": null,
-   "total_instances": 21
+   "total_instances": 22
   },
   {
    "ancestors": [
@@ -160,12 +160,12 @@
     "BusinessEntity"
    ],
    "source_table": null,
-   "total_instances": 11
+   "total_instances": 12
   }
  ],
  "findings": [],
  "instance_counts_provenance": {
-  "generated_at": "2026-12-11T04:53:08+00:00",
+  "generated_at": "2026-12-11T05:16:40+00:00",
   "notes": [
    "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
   ],

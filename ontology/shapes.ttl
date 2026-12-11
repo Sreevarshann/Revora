@@ -1,0 +1,99 @@
+@prefix rev:  <https://revora.dev/ontology#> .
+@prefix rsh:  <https://revora.dev/shapes#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# SHACL constraints on Revora entity instances.
+# The backend converts the entity graph (CORE rows + relationship edges) to RDF and
+# validates it with pySHACL, with inference "none". The ontology's asserted
+# rdfs:subClassOf triples are supplied so sh:class and sh:targetClass follow the SHACL
+# definition of "SHACL instance". That is the only use of the hierarchy; nothing is
+# inferred beyond it.
+
+rsh:EntityShape a sh:NodeShape ;
+    rdfs:label "Every entity" ;
+    sh:targetClass rev:BusinessEntity ;
+    sh:property rsh:EntityId, rsh:EntityLabel .
+
+rsh:EntityId a sh:PropertyShape ;
+    sh:path rev:entityId ;
+    sh:name "entity id" ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:string ; sh:minLength 1 ;
+    sh:message "Every entity needs exactly one non-empty id." .
+
+rsh:EntityLabel a sh:PropertyShape ;
+    sh:path rdfs:label ;
+    sh:name "label" ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "Every entity needs exactly one label." .
+
+rsh:ApplicationShape a sh:NodeShape ;
+    rdfs:label "Application" ;
+    sh:targetClass rev:Application ;
+    sh:property rsh:ApplicationOwner, rsh:ApplicationRunsOn, rsh:ApplicationDependsOn .
+
+rsh:ApplicationOwner a sh:PropertyShape ;
+    sh:path [ sh:alternativePath ( rev:ownedBy [ sh:inversePath rev:owns ] ) ] ;
+    sh:name "owner" ;
+    sh:minCount 1 ;
+    sh:class rev:OrganizationUnit ;
+    sh:message "Every application must be owned by an organization unit (ownedBy, or an inverse owns)." .
+
+rsh:ApplicationRunsOn a sh:PropertyShape ;
+    sh:path rev:runsOn ;
+    sh:name "runs on" ;
+    sh:class rev:CloudResource ;
+    sh:message "runsOn must point to a cloud resource." .
+
+rsh:ApplicationDependsOn a sh:PropertyShape ;
+    sh:path rev:dependsOn ;
+    sh:name "depends on" ;
+    sh:class rev:TechnologyAsset ;
+    sh:message "dependsOn must point to a technology asset." .
+
+rsh:IncidentShape a sh:NodeShape ;
+    rdfs:label "Incident" ;
+    sh:targetClass rev:Incident ;
+    sh:property rsh:IncidentAffects, rsh:IncidentSeverity, rsh:IncidentStatus, rsh:IncidentOpenedAt .
+
+rsh:IncidentAffects a sh:PropertyShape ;
+    sh:path rev:affects ;
+    sh:name "affects" ;
+    sh:minCount 1 ;
+    sh:class rev:TechnologyAsset ;
+    sh:message "An incident must affect at least one technology asset." .
+
+# Case-insensitive, matching the UPPER(...) rule in SERVICE_HEALTH_V2.
+rsh:IncidentSeverity a sh:PropertyShape ;
+    sh:path rev:severity ;
+    sh:name "severity" ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:pattern "^(critical|high|medium|low)$" ; sh:flags "i" ;
+    sh:message "Severity must be one of CRITICAL, HIGH, MEDIUM or LOW." .
+
+rsh:IncidentStatus a sh:PropertyShape ;
+    sh:path rev:status ;
+    sh:name "status" ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "An incident needs exactly one status." .
+
+rsh:IncidentOpenedAt a sh:PropertyShape ;
+    sh:path rev:openedAt ;
+    sh:name "opened at" ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:dateTime ;
+    sh:message "openedAt must be a timestamp." .
+
+rsh:CloudResourceShape a sh:NodeShape ;
+    rdfs:label "Cloud resource" ;
+    sh:targetClass rev:CloudResource ;
+    sh:property rsh:ResourceHostsSomething .
+
+rsh:ResourceHostsSomething a sh:PropertyShape ;
+    sh:path [ sh:inversePath rev:runsOn ] ;
+    sh:name "hosted applications" ;
+    sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "No application runs on this cloud resource (possible orphaned spend)." .

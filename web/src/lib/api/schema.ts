@@ -242,6 +242,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ontology/shacl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SHACL validation of the entity graph */
+        get: operations["shacl_api_v1_ontology_shacl_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ontology/shapes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The SHACL shapes source (Turtle) */
+        get: operations["shapes_api_v1_ontology_shapes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ontology/turtle": {
         parameters: {
             query?: never;
@@ -1136,6 +1170,61 @@ export interface components {
             /** Views */
             views: components["schemas"]["SemanticViewOut"][];
         };
+        /** ShaclReportOut */
+        ShaclReportOut: {
+            /**
+             * Conforms
+             * @description True when there are no violations (warnings are allowed)
+             */
+            conforms: boolean;
+            /** Data Triples */
+            data_triples: number;
+            /** Engine */
+            engine: string;
+            /** Focus Nodes */
+            focus_nodes: number;
+            /** Method */
+            method: string;
+            /** Node Shapes */
+            node_shapes: number;
+            provenance: components["schemas"]["Provenance"];
+            /** Results */
+            results: components["schemas"]["ShaclResultOut"][];
+            /** Shapes Source */
+            shapes_source: string;
+            /** Violations */
+            violations: number;
+            /** Warnings */
+            warnings: number;
+        };
+        /** ShaclResultOut */
+        ShaclResultOut: {
+            /** Constraint */
+            constraint: string | null;
+            /** Focus Node */
+            focus_node: string;
+            /** Message */
+            message: string;
+            /**
+             * Node Id
+             * @description Entity graph node id, when the focus node is an entity
+             */
+            node_id: string | null;
+            /**
+             * Path
+             * @description SHACL property path, e.g. `rev:ownedBy | ^rev:owns`
+             */
+            path: string | null;
+            /**
+             * Severity
+             * @description violation | warning | info
+             */
+            severity: string;
+            /** Shape */
+            shape: string | null;
+            /** Value */
+            value: string | null;
+        };
         /** SystemInfo */
         SystemInfo: {
             /** Capabilities */
@@ -1634,6 +1723,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RelationshipTypesOut"];
+                };
+            };
+        };
+    };
+    shacl_api_v1_ontology_shacl_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShaclReportOut"];
+                };
+            };
+        };
+    };
+    shapes_api_v1_ontology_shapes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };

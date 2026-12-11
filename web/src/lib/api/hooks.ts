@@ -23,6 +23,13 @@ export const useContract = () =>
 export const useOntology = () =>
   useQuery({ queryKey: ["ontology"], queryFn: ({ signal }) => apiGet<T.OntologyOut>("api/v1/ontology", { signal }) });
 
+export const useShacl = () =>
+  useQuery({
+    queryKey: ["ontology", "shacl"],
+    queryFn: ({ signal }) => apiGet<T.ShaclReport>("api/v1/ontology/shacl", { signal }),
+    retry: false,
+  });
+
 export const useRelationshipTypes = () =>
   useQuery({
     queryKey: ["ontology", "relationships"],

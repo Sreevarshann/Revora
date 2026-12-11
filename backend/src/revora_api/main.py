@@ -23,6 +23,7 @@ from .errors import ApiError
 from .logging_setup import configure_logging, log
 from .ossie.library import ModelLibrary
 from .services.graph_service import GraphService
+from .services.shacl_service import ShaclService
 from .settings import DataSource, Settings, get_settings
 
 logger = logging.getLogger("revora.api")
@@ -68,6 +69,7 @@ def create_app(
         ontology=onto,
         graphs=GraphService(repo, onto, settings, ttl_seconds=graph_ttl_seconds),
         library=ModelLibrary(settings, repo),
+        shacl=ShaclService(settings.shapes_path, onto),
     )
     app.add_middleware(
         CORSMiddleware,

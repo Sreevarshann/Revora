@@ -174,5 +174,7 @@ Evidence levels: **Verified locally** means automated tests and/or a manual brow
 | H. Tests and security | Done | 61 backend + 25 Ossie checker + 29 web tests; pip-audit and npm audit report no known vulnerabilities; proxy allow-list tested | all |
 | I. Developer experience (Makefile, CI, OpenAPI drift check) | Done locally | `make check` passes. **CI has never run on GitHub** because there is no remote | `43c0425` |
 
-**Not started:** SHACL shapes and R2RML mappings, Cortex Search, Cortex Agents, MCP, deployment.
+| SHACL validation (`ontology/shapes.ttl`, pySHACL, `/api/v1/ontology/shacl`, System page and Explorer inspector) | Done on fixture | Verified locally: 13 backend SHACL tests (each shape fires and does not over-fire), 3 web tests incl. axe, browser check of System → Explorer link. The fixture has one planted violation (A-FERRO, no owner). Not yet run on Snowflake data | `feat(ontology): validate the entity graph with SHACL shapes` |
+
+**Not started:** R2RML mappings, Cortex Search, Cortex Agents, MCP, deployment.
 

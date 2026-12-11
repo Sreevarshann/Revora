@@ -2,7 +2,11 @@
  "_fixture": {
   "label": "LOCAL DEVELOPMENT FIXTURE \u2014 synthetic, not Snowflake data",
   "purpose": "UI development and tests when REVORA_DATA_SOURCE=fixture. Counts deliberately differ from REVORA_DB.",
-  "note": "Column names here are Revora's candidate names; the real tables are resolved through contracts.py."
+  "note": "Column names here are Revora's candidate names; the real tables are resolved through contracts.py.",
+  "planted_issues": [
+   "Application A-FERRO has no owning department (SHACL violation: rsh:ApplicationOwner).",
+   "Relationship MONITORS is not mapped to an ontology property (finding G003)."
+  ]
  },
  "DEPARTMENTS": [
   {
@@ -47,6 +51,11 @@
    "APPLICATION_ID": "A-EMBER",
    "APPLICATION_NAME": "Ember Notify",
    "DEPARTMENT_ID": "D-PLAT"
+  },
+  {
+   "APPLICATION_ID": "A-FERRO",
+   "APPLICATION_NAME": "Ferro Reports",
+   "DEPARTMENT_ID": null
   }
  ],
  "CLOUD_RESOURCES": [
@@ -215,6 +224,13 @@
    "RELATIONSHIP_TYPE": "RUNS_ON",
    "TARGET_ENTITY_TYPE": "CLOUD_RESOURCE",
    "TARGET_ENTITY_ID": "R-QUEUE-01"
+  },
+  {
+   "SOURCE_ENTITY_TYPE": "APPLICATION",
+   "SOURCE_ENTITY_ID": "A-FERRO",
+   "RELATIONSHIP_TYPE": "RUNS_ON",
+   "TARGET_ENTITY_TYPE": "CLOUD_RESOURCE",
+   "TARGET_ENTITY_ID": "R-S3-01"
   },
   {
    "SOURCE_ENTITY_TYPE": "APPLICATION",

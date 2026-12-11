@@ -10,6 +10,7 @@ from .data.base import Repository
 from .domain.ontology import Ontology
 from .ossie.library import ModelLibrary
 from .services.graph_service import GraphService
+from .services.shacl_service import ShaclService
 from .settings import Settings
 
 
@@ -20,6 +21,7 @@ class AppContext:
     ontology: Ontology
     graphs: GraphService
     library: ModelLibrary
+    shacl: ShaclService
 
 
 def ctx(request: Request) -> AppContext:

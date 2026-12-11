@@ -69,7 +69,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
       <dt className="text-[12px] text-muted">{label}</dt>
       <dd className={cx("tnum mt-0.5 font-display text-[28px] font-semibold leading-none tracking-[-0.02em]",
         tone === "danger" ? "text-danger" : tone === "verified" ? "text-verified" : "text-ink")}>{value}</dd>
-      {hint && <p className="mt-1 text-[12px] text-muted">{hint}</p>}
+      {hint && <dd className="mt-1 text-[12px] text-muted">{hint}</dd>}
     </div>
   );
 }

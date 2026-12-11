@@ -4,6 +4,7 @@ from collections import Counter
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import PlainTextResponse
+from pyshacl import __version__ as PYSHACL_VERSION
 
 from ..deps import AppContext, ctx
 from ..errors import ApiError, NotFound
@@ -13,6 +14,8 @@ from ..schemas import (
     OntologyPropertyOut,
     RelationshipTypeOut,
     RelationshipTypesOut,
+    ShaclReportOut,
+    ShaclResultOut,
 )
 from .convert import findings, prov
 
@@ -129,3 +132,34 @@ def relationships(c: AppContext = Depends(ctx)) -> RelationshipTypesOut:
 @router.get("/turtle", response_class=PlainTextResponse, summary="The ontology source (Turtle)")
 def turtle(c: AppContext = Depends(ctx)) -> PlainTextResponse:
     return PlainTextResponse(c.settings.ontology_path.read_text(encoding="utf-8"), media_type="text/turtle")
+
+
+SHACL_METHOD = (
+    "Entities and mapped relationship edges are converted to RDF and validated against ontology/shapes.ttl with "
+    "pySHACL (inference: none). The ontology's asserted rdfs:subClassOf triples are supplied so sh:class and "
+    "sh:targetClass follow SHACL's definition of an instance. Unmapped relationship codes are not converted."
+)
+
+
+@router.get("/shacl", response_model=ShaclReportOut, summary="SHACL validation of the entity graph")
+def shacl(c: AppContext = Depends(ctx)) -> ShaclReportOut:
+    built = c.graphs.get()
+    report = c.shacl.report(built)
+    return ShaclReportOut(
+        conforms=report.conforms,
+        violations=sum(r.severity == "violation" for r in report.results),
+        warnings=sum(r.severity == "warning" for r in report.results),
+        results=[ShaclResultOut(**r.__dict__) for r in report.results],
+        focus_nodes=report.focus_nodes,
+        data_triples=report.data_triples,
+        node_shapes=report.shapes,
+        shapes_source="ontology/shapes.ttl",
+        engine=f"pySHACL {PYSHACL_VERSION}",
+        method=SHACL_METHOD,
+        provenance=prov(built),
+    )
+
+
+@router.get("/shapes", response_class=PlainTextResponse, summary="The SHACL shapes source (Turtle)")
+def shapes(c: AppContext = Depends(ctx)) -> PlainTextResponse:
+    return PlainTextResponse(c.settings.shapes_path.read_text(encoding="utf-8"), media_type="text/turtle")

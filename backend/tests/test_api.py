@@ -32,9 +32,9 @@ def test_every_data_response_is_labelled_as_fixture(client):
 
 def test_ontology_counts_include_subclasses(client):
     classes = {c["name"]: c for c in client.get("/api/v1/ontology").json()["classes"]}
-    assert classes["Application"]["direct_instances"] == 5
-    assert classes["TechnologyAsset"]["total_instances"] == 11  # 5 applications + 6 resources
-    assert classes["BusinessEntity"]["total_instances"] == 21
+    assert classes["Application"]["direct_instances"] == 6
+    assert classes["TechnologyAsset"]["total_instances"] == 12  # 6 applications + 6 resources
+    assert classes["BusinessEntity"]["total_instances"] == 22
 
 
 def test_graph_filters_and_class_expansion(client):

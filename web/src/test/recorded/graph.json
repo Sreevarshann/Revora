@@ -201,6 +201,22 @@
      "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
     }
    ],
+   "id": "e_6f2fad829afe",
+   "label": "runs on",
+   "property": "runsOn",
+   "relationship": "RUNS_ON",
+   "source": "Application:A-FERRO",
+   "target": "CloudResource:R-S3-01"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 14",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
    "id": "e_c0e83b9eb32f",
    "label": "depends on",
    "property": "dependsOn",
@@ -212,7 +228,7 @@
    "conforms": true,
    "evidence": [
     {
-     "detail": "row 14",
+     "detail": "row 15",
      "kind": "relationship_table",
      "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
     }
@@ -228,7 +244,7 @@
    "conforms": true,
    "evidence": [
     {
-     "detail": "row 15",
+     "detail": "row 16",
      "kind": "relationship_table",
      "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
     }
@@ -244,7 +260,7 @@
    "conforms": null,
    "evidence": [
     {
-     "detail": "row 16",
+     "detail": "row 17",
      "kind": "relationship_table",
      "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
     }
@@ -463,6 +479,25 @@
     "BusinessEntity"
    ],
    "attributes": {
+    "APPLICATION_ID": "A-FERRO",
+    "APPLICATION_NAME": "Ferro Reports",
+    "DEPARTMENT_ID": null
+   },
+   "class_name": "Application",
+   "degree": 1,
+   "entity_id": "A-FERRO",
+   "hops": null,
+   "id": "Application:A-FERRO",
+   "label": "Ferro Reports",
+   "source_table": "REVORA_DB.CORE.APPLICATIONS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
     "RESOURCE_ID": "R-QUEUE-01",
     "RESOURCE_NAME": "events-queue",
     "RESOURCE_TYPE": "MESSAGING"
@@ -563,7 +598,7 @@
     "RESOURCE_TYPE": "STORAGE"
    },
    "class_name": "CloudResource",
-   "degree": 1,
+   "degree": 2,
    "entity_id": "R-S3-01",
    "hops": null,
    "id": "CloudResource:R-S3-01",
@@ -777,7 +812,7 @@
   }
  ],
  "provenance": {
-  "generated_at": "2026-12-11T04:53:08+00:00",
+  "generated_at": "2026-12-11T05:16:40+00:00",
   "notes": [
    "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
   ],

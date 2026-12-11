@@ -2,6 +2,7 @@
 
 import { useContract, useReadiness, useSystemInfo } from "@/lib/api/hooks";
 
+import { ShaclReportView } from "../quality/Shacl";
 import { Chip, LoadingBlock, PageHeader, Panel } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
 
@@ -12,7 +13,7 @@ export function SystemPage() {
   return (
     <div className="mx-auto max-w-[1200px] space-y-6 px-4 py-6 lg:px-8">
       <PageHeader eyebrow="Diagnostics" title="System"
-        description="Environment, data-source readiness and the data contract. No secret values are ever shown, only whether settings are present." />
+        description="Environment, data-source readiness, ontology constraints and the data contract. No secret values are ever shown, only whether settings are present." />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Backend">
           {info.isLoading && <LoadingBlock rows={4} />}
@@ -45,6 +46,9 @@ export function SystemPage() {
           )}
         </Panel>
       </div>
+      <Panel title="Ontology constraints" meta="SHACL · ontology/shapes.ttl">
+        <ShaclReportView />
+      </Panel>
       <Panel title="Data contract" meta="INFORMATION_SCHEMA vs contracts.py">
         {contract.isLoading && <LoadingBlock rows={5} />}
         {contract.error && <ErrorState error={contract.error} compact />}

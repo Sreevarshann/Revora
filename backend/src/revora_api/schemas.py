@@ -422,3 +422,28 @@ class DepartmentExposureOut(InsightBase):
     applications: list[DeptApplication]
     resources: list[EntityRef]
     critical_resources: list[CriticalResource]
+
+
+class ShaclResultOut(BaseModel):
+    node_id: str | None = Field(description="Entity graph node id, when the focus node is an entity")
+    focus_node: str
+    path: str | None = Field(description="SHACL property path, e.g. `rev:ownedBy | ^rev:owns`")
+    message: str
+    severity: str = Field(description="violation | warning | info")
+    shape: str | None
+    constraint: str | None
+    value: str | None
+
+
+class ShaclReportOut(BaseModel):
+    conforms: bool = Field(description="True when there are no violations (warnings are allowed)")
+    violations: int
+    warnings: int
+    results: list[ShaclResultOut]
+    focus_nodes: int
+    data_triples: int
+    node_shapes: int
+    shapes_source: str
+    engine: str
+    method: str
+    provenance: Provenance

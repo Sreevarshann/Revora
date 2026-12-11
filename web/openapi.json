@@ -2234,6 +2234,158 @@
     "title": "SemanticViewsOut",
     "type": "object"
    },
+   "ShaclReportOut": {
+    "properties": {
+     "conforms": {
+      "description": "True when there are no violations (warnings are allowed)",
+      "title": "Conforms",
+      "type": "boolean"
+     },
+     "data_triples": {
+      "title": "Data Triples",
+      "type": "integer"
+     },
+     "engine": {
+      "title": "Engine",
+      "type": "string"
+     },
+     "focus_nodes": {
+      "title": "Focus Nodes",
+      "type": "integer"
+     },
+     "method": {
+      "title": "Method",
+      "type": "string"
+     },
+     "node_shapes": {
+      "title": "Node Shapes",
+      "type": "integer"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/Provenance"
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/ShaclResultOut"
+      },
+      "title": "Results",
+      "type": "array"
+     },
+     "shapes_source": {
+      "title": "Shapes Source",
+      "type": "string"
+     },
+     "violations": {
+      "title": "Violations",
+      "type": "integer"
+     },
+     "warnings": {
+      "title": "Warnings",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "conforms",
+     "violations",
+     "warnings",
+     "results",
+     "focus_nodes",
+     "data_triples",
+     "node_shapes",
+     "shapes_source",
+     "engine",
+     "method",
+     "provenance"
+    ],
+    "title": "ShaclReportOut",
+    "type": "object"
+   },
+   "ShaclResultOut": {
+    "properties": {
+     "constraint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Constraint"
+     },
+     "focus_node": {
+      "title": "Focus Node",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Entity graph node id, when the focus node is an entity",
+      "title": "Node Id"
+     },
+     "path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "SHACL property path, e.g. `rev:ownedBy | ^rev:owns`",
+      "title": "Path"
+     },
+     "severity": {
+      "description": "violation | warning | info",
+      "title": "Severity",
+      "type": "string"
+     },
+     "shape": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shape"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "node_id",
+     "focus_node",
+     "path",
+     "message",
+     "severity",
+     "shape",
+     "constraint",
+     "value"
+    ],
+    "title": "ShaclResultOut",
+    "type": "object"
+   },
    "SystemInfo": {
     "properties": {
      "capabilities": {
@@ -3199,6 +3351,48 @@
      }
     },
     "summary": "Relationship types present in the data, mapped to ontology properties",
+    "tags": [
+     "ontology"
+    ]
+   }
+  },
+  "/api/v1/ontology/shacl": {
+   "get": {
+    "operationId": "shacl_api_v1_ontology_shacl_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ShaclReportOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "SHACL validation of the entity graph",
+    "tags": [
+     "ontology"
+    ]
+   }
+  },
+  "/api/v1/ontology/shapes": {
+   "get": {
+    "operationId": "shapes_api_v1_ontology_shapes_get",
+    "responses": {
+     "200": {
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "The SHACL shapes source (Turtle)",
     "tags": [
      "ontology"
     ]

@@ -51,6 +51,7 @@ class Ontology:
     properties: dict[str, OntologyProperty]
     findings: list[Finding] = field(default_factory=list)
     triple_count: int = 0
+    rdf: Graph | None = field(default=None, repr=False, compare=False)  # parsed source, for SHACL
 
     # ---------------------------------------------------------------- hierarchy
     def children(self, name: str) -> list[str]:
@@ -147,7 +148,7 @@ def parse_ontology(text: str, *, fmt: str = "turtle") -> Ontology:
             transitive=(s, RDF.type, OWL.TransitiveProperty) in g,
             relationship_codes=sorted(str(o).strip().upper() for o in g.objects(s, REV.relationshipCode)),
         )
-    onto = Ontology(classes=classes, properties=props, triple_count=len(g))
+    onto = Ontology(classes=classes, properties=props, triple_count=len(g), rdf=g)
     onto.findings = validate(onto)
     return onto
 

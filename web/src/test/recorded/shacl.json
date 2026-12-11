@@ -1,0 +1,38 @@
+{
+ "conforms": false,
+ "data_triples": 106,
+ "engine": "pySHACL 0.40.2",
+ "focus_nodes": 22,
+ "method": "Entities and mapped relationship edges are converted to RDF and validated against ontology/shapes.ttl with pySHACL (inference: none). The ontology's asserted rdfs:subClassOf triples are supplied so sh:class and sh:targetClass follow SHACL's definition of an instance. Unmapped relationship codes are not converted.",
+ "node_shapes": 4,
+ "provenance": {
+  "generated_at": "2026-12-11T05:16:40+00:00",
+  "notes": [
+   "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
+  ],
+  "objects": [
+   "REVORA_DB.CORE.DEPARTMENTS",
+   "REVORA_DB.CORE.APPLICATIONS",
+   "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "REVORA_DB.CORE.INCIDENTS",
+   "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+  ],
+  "source": "fixture",
+  "truncated": false
+ },
+ "results": [
+  {
+   "constraint": "sh:MinCountConstraintComponent",
+   "focus_node": "https://revora.dev/data/Application/A-FERRO",
+   "message": "Every application must be owned by an organization unit (ownedBy, or an inverse owns).",
+   "node_id": "Application:A-FERRO",
+   "path": "rev:ownedBy | ^rev:owns",
+   "severity": "violation",
+   "shape": "rsh:ApplicationOwner",
+   "value": null
+  }
+ ],
+ "shapes_source": "ontology/shapes.ttl",
+ "violations": 1,
+ "warnings": 0
+}

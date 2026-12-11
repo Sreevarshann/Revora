@@ -8,13 +8,13 @@ export function renderWithQuery(ui: ReactElement) {
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-/** Route fetch calls to recorded responses by URL substring. Unmatched calls fail loudly. */
+/** Route fetch calls to recorded responses by URL substring (longest match wins). Unmatched calls fail loudly. */
 export function mockFetch(routes: Record<string, unknown | { status: number; body: unknown }>) {
   const calls: string[] = [];
   const fn = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     calls.push(url);
-    const key = Object.keys(routes).find((k) => url.includes(k));
+    const key = Object.keys(routes).filter((k) => url.includes(k)).sort((a, b) => b.length - a.length)[0];
     if (!key) throw new Error(`unmocked fetch: ${url}`);
     const v = routes[key] as { status?: number; body?: unknown };
     const status = typeof v === "object" && v !== null && "status" in v && typeof v.status === "number" ? v.status : 200;

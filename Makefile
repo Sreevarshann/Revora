@@ -23,7 +23,7 @@ openapi:            ## Regenerate web/openapi.json and the TypeScript API types
 	cd web && npx openapi-typescript openapi.json -o src/lib/api/schema.ts
 
 record-fixtures:    ## Re-record web test responses from the fixture backend (no Snowflake)
-	cd backend && uv run python -m revora_api.record_fixtures
+	cd backend && uv run python -m revora_api.record_fixtures ../web/src/test/recorded
 
 openapi-drift:      ## Fail if the committed OpenAPI document no longer matches the backend
 	cd backend && uv run python -m revora_api.export_openapi | diff -q - ../web/openapi.json

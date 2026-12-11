@@ -3,12 +3,17 @@
 Read this first when resuming the engineering milestones. Update it after every milestone step.
 
 ## Current position
-- **Current milestone:** M5, R2RML review. **Status: in progress.**
-- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint.
+- **Current milestone:** M6, Ossie backend. **Status: not started.**
+- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint. M5 R2RML review (R009).
 - **Open findings:** F-01 auth: server side done in M2; the browser sign-in flow is pending an IdP choice (`docs/security/AUTH.md`); F-05 rate limiting → M11; F-06 CI pinning → M14; F-13 production auth/TLS requirements → M2/M15.
 
 ## Exact next step
-M5: review `ontology/mappings.r2rml.ttl` checks against ontology v0.2.0. Add R-codes so that a triples map may not produce an `rev:inferredOnly` property (those come only from the reasoner) and may not assign disjoint classes to one subject. Then M6: Ossie backend (edit validation, diff preview, immutable proposed versions, history, export; imports stay disabled).
+M6: Ossie backend for Studio edits. All of it stays in memory or Git; nothing is written to Snowflake.
+- `POST /api/v1/semantic/proposals` (EDITOR): validate an edited model (untrusted-YAML pre-scan and checker) and store it as an immutable proposed version with a content hash, parent version and author subject.
+- `GET .../proposals/{id}` and `GET .../history?model=`.
+- `GET .../proposals/{id}/diff`, a structured diff against its parent.
+- `GET .../proposals/{id}/export`, the YAML download.
+- Imports stay disabled, and there is no apply-to-Snowflake path.
 
 ## Queued missions (in order, after M16)
 1. **UI clarity redesign:** monochrome tokens, Simple/Explore/Expert graph views, guided questions, Studio around contains/valid/changed, plain-language pass. Report in `docs/UI_CLARITY_REDESIGN_REPORT.md`.
@@ -22,7 +27,7 @@ M5: review `ontology/mappings.r2rml.ttl` checks against ontology v0.2.0. Add R-c
 | M2 | AuthN (OIDC-compatible abstraction) and server-side AuthZ (Viewer / Analyst / Semantic model editor / Administrator) | DONE (browser sign-in flow pending IdP choice) | Test identities only through test DI. Production must reject them. No fake login. |
 | M3 | Advanced OWL (metadata, disjointness, inverses, a bounded reasoner with inferred facts separated from asserted) | DONE | OWL 2 RL subset (cax-sco, prp-dom/rng, prp-inv1/2, prp-trp, cax-dw), not OWL 2 DL. Checks O014–O018; 17 tests; `/api/v1/ontology/inferences` |
 | M4 | SHACL hardening (limits, timeouts, tests) | DONE | Triple cap (503 `SHACL_LIMIT_EXCEEDED`), single-flight worker with deadline (503 `SHACL_TIMEOUT`, run reused, never duplicated), result cap with full counts, shapes lint S001–S004 (unknown class or path, SPARQL/AF features refused). 17 new tests |
-| M5 | R2RML | Largely done (`55df6a7`) | Review only. |
+| M5 | R2RML | DONE | Reviewed against v0.2.0. New R009: inferred-only properties may not be mapped from tables. A disjointness check is unnecessary; reasoning in `docs/ONTOLOGY_REASONING.md` |
 | M6 | Ossie Studio backend (edit validation, diff preview, immutable proposed versions, history, export) | TODO | Imports stay disabled. |
 | M7 | Data contracts, quality checks, safe ingestion with dry runs | TODO | No live Snowflake mutations. |
 | M8 | Intelligence explainability | TODO | |
@@ -43,7 +48,7 @@ M5: review `ontology/mappings.r2rml.ttl` checks against ontology v0.2.0. Add R-c
 - Git: the existing identity, Conventional Commits, no AI attribution, no history rewrites. Push only to `origin` (`Sreevarshann/Revora`, `main`).
 
 ## Last verified test results (2026-12-11, after M2)
-- **Backend:** 254 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
+- **Backend:** 255 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
 - **Ossie checker:** 25 passed.
 - **Web:** 44 passed. tsc, eslint and `next build` are clean.
 - **Browser:** the production build (`next start`) loaded Explorer, Studio, Overview and the palette under the production CSP with no violations.

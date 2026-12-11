@@ -20,7 +20,7 @@ Tests: `backend/tests/test_reasoner.py`.
 | `rdfs:domain` / `rdfs:range` on every object property | Typing |
 | `owl:inverseOf` (`ownedBy`/`owns`, `affects`/`affectedBy`, …) | Reverse navigation |
 | `owl:TransitiveProperty` on `dependsOn` | Dependency chains |
-| `rev:inferredOnly true` (annotation) | Marks properties that exist only through inference, such as `affectedBy`. R2RML check R008 skips them because no table maps them. |
+| `rev:inferredOnly true` (annotation) | Marks properties that exist only through inference, such as `affectedBy`. R2RML check R008 (unmapped property) skips them, and R009 makes it an error for a TriplesMap to produce one. |
 
 ## Structural checks on the ontology
 
@@ -33,6 +33,20 @@ These run whenever the ontology is loaded or validated (`domain/ontology.py`):
 | O016 | error | Two classes declared disjoint while one is a subclass of the other |
 | O017 | error | A disjointness axiom that names an undeclared class |
 | O018 | warning | A class declared outside the Revora namespace |
+
+## R2RML review against v0.2.0 (M5)
+
+`ontology/mappings.r2rml.ttl` was re-checked against the v0.2.0 axioms:
+
+- **Inferred-only properties.** No TriplesMap may produce one (new check R009, error). Otherwise
+  asserted rows and reasoner output would mix, and an explanation could not tell them apart.
+- **Disjointness.** No new check is needed. R003 already forces a TriplesMap's subject template
+  class and its `rr:class` to agree. Subject IRIs are namespaced by class
+  (`https://revora.dev/data/<Class>/<id>`), so two maps cannot type the same IRI with disjoint
+  classes. The reasoner's `cax-dw` check covers what remains: disjointness *derived* through
+  domain or range typing.
+- **Inverses.** The mapping produces `ownedBy` and `owns` from separate tables, and both stay
+  asserted. `affectedBy` is produced only by `prp-inv2`.
 
 ## Rule profile
 

@@ -113,3 +113,16 @@ def test_bridge_is_served_from_git_even_when_snowflake_is_not_configured():
     assert c.get("/api/v1/ontology/bridge").json()["conforms"] is True
     r = c.get("/api/v1/ontology/mappings")
     assert r.status_code == 200 and "rr:TriplesMap" in r.text
+
+
+def test_inferred_only_properties_may_not_be_mapped_from_tables(onto):
+    extra = """
+rmap:AffectedBy a rr:TriplesMap ;
+    rr:logicalTable [ rr:tableName "REVORA_DB.CORE.INCIDENTS" ] ;
+    rr:subjectMap [ rr:template "https://revora.dev/data/Application/{APPLICATION_ID}" ] ;
+    rr:predicateObjectMap [ rr:predicate rev:affectedBy ;
+                            rr:objectMap [ rr:template "https://revora.dev/data/Incident/{INCIDENT_ID}" ] ] .
+"""
+    report = validate_mapping(parse_mapping(MAPPING + extra), onto)
+    r009 = [f for f in report.findings if f.code == "R009"]
+    assert len(r009) == 1 and r009[0].severity == "error" and not report.conforms

@@ -210,6 +210,12 @@ def validate_mapping(maps: list[TriplesMapSpec], onto: Ontology) -> MappingRepor
             prop = onto.properties.get(pred_local) if o.predicate.startswith(str(REV)) else None
             if prop is not None:
                 mapped_props.add(prop.name)
+                if prop.inferred_only:
+                    err(
+                        "R009",
+                        f"{short(o.predicate)} is inferred-only: only the reasoner may produce it",
+                        m.name,
+                    )
                 if o.template is None:
                     err("R002", f"object property {short(o.predicate)} must map to an IRI template", m.name)
                     continue

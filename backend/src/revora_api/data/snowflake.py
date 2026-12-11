@@ -1,0 +1,291 @@
+"""Read-only Snowflake repository.
+
+- Key-pair authentication only. The private key is read from a file outside the repo.
+- One short-lived connection per repository call. No connection is shared between threads.
+- Every statement has a server-side timeout (STATEMENT_TIMEOUT_IN_SECONDS) and a row bound.
+- Values are always bound parameters. Identifiers come only from `contracts`, or from a
+  SHOW result that the code matched exactly (semantic view names).
+- Transient network failures are retried with backoff. SQL and permission errors are not.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from typing import Any, Literal
+
+from ..contracts import (
+    GOVERNANCE_SCHEMA,
+    INCIDENT_COLUMNS,
+    REGISTRY_TABLE,
+    RELATIONSHIPS_SCHEMA,
+    RELATIONSHIPS_TABLE,
+    RESOLVED_STATUSES,
+    TEST_LOG_TABLE,
+    EntityTable,
+    _fqn,
+)
+from ..errors import (
+    ApiError,
+    DataSourceNotConfigured,
+    DataSourcePermission,
+    DataSourceUnavailable,
+    NotFound,
+)
+from ..logging_setup import log
+from ..settings import Settings
+from .base import IncidentFilter, QueryResult, Row
+
+logger = logging.getLogger("revora.snowflake")
+
+# Snowflake error numbers that mean "object missing or not authorised" / "insufficient privileges".
+PERMISSION_ERRNOS = {2003, 2043, 3001, 3041}
+
+_RESOLVED_SQL = ", ".join(f"'{s}'" for s in RESOLVED_STATUSES)
+# The same expressions as the SERVICE_HEALTH_V2 metrics (semantic/service_health_v2.ossie.yaml).
+INCIDENT_SUMMARY_SQL = f"""
+SELECT COUNT(INCIDENT_ID) AS TOTAL_INCIDENTS,
+       SUM(CASE WHEN UPPER(STATUS) IN ({_RESOLVED_SQL}) THEN 0 ELSE 1 END) AS UNRESOLVED_INCIDENTS,
+       SUM(CASE WHEN UPPER(STATUS) IN ({_RESOLVED_SQL}) THEN 1 ELSE 0 END) AS RESOLVED_INCIDENTS,
+       SUM(CASE WHEN UPPER(SEVERITY) = 'CRITICAL' THEN 1 ELSE 0 END) AS CRITICAL_INCIDENTS,
+       SUM(CASE WHEN UPPER(SEVERITY) = 'HIGH' THEN 1 ELSE 0 END) AS HIGH_INCIDENTS,
+       SUM(CASE WHEN UPPER(SEVERITY) = 'MEDIUM' THEN 1 ELSE 0 END) AS MEDIUM_INCIDENTS,
+       SUM(CASE WHEN UPPER(SEVERITY) = 'LOW' THEN 1 ELSE 0 END) AS LOW_INCIDENTS,
+       SUM(CASE WHEN UPPER(SEVERITY) = 'CRITICAL'
+                 AND COALESCE(UPPER(STATUS), '') NOT IN ({_RESOLVED_SQL}) THEN 1 ELSE 0 END)
+         AS UNRESOLVED_CRITICAL_INCIDENTS
+FROM {{table}}
+"""  # noqa: S608 - built from constants only, no request data
+
+
+def build_incident_query(table: str, flt: IncidentFilter, limit: int) -> tuple[str, dict[str, Any]]:
+    """Return SQL + bound parameters. Filters are values, never identifiers."""
+    clauses: list[str] = []
+    params: dict[str, Any] = {"limit": limit}
+    if flt.severity:
+        clauses.append("UPPER(SEVERITY) = %(severity)s")
+        params["severity"] = flt.severity.upper()
+    if flt.status:
+        clauses.append("UPPER(STATUS) = %(status)s")
+        params["status"] = flt.status.upper()
+    if flt.application_id:
+        clauses.append("TO_VARCHAR(APPLICATION_ID) = %(application_id)s")
+        params["application_id"] = flt.application_id
+    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+    sql = (
+        f"SELECT {', '.join(INCIDENT_COLUMNS)} FROM {table}{where} "  # noqa: S608 - constant identifiers
+        "ORDER BY OPENED_AT DESC NULLS LAST, INCIDENT_ID LIMIT %(limit)s"
+    )
+    return sql, params
+
+
+def _load_private_key(settings: Settings) -> bytes:
+    from cryptography.hazmat.primitives import serialization
+
+    path = settings.snowflake_private_key_path
+    if path is None:
+        raise DataSourceNotConfigured("Snowflake private key path is not configured.")
+    try:
+        pem = path.expanduser().read_bytes()
+    except OSError as exc:
+        raise DataSourceNotConfigured("Snowflake private key file cannot be read.") from exc
+    passphrase = settings.snowflake_private_key_passphrase
+    key = serialization.load_pem_private_key(
+        pem, password=passphrase.get_secret_value().encode() if passphrase else None
+    )
+    return key.private_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+
+
+def default_connect(settings: Settings) -> Any:
+    import snowflake.connector
+
+    return snowflake.connector.connect(
+        account=settings.snowflake_account,
+        user=settings.snowflake_user,
+        role=settings.snowflake_role,
+        warehouse=settings.snowflake_warehouse,
+        database=settings.snowflake_database,
+        private_key=_load_private_key(settings),
+        login_timeout=settings.login_timeout_seconds,
+        network_timeout=settings.query_timeout_seconds + 10,
+        client_session_keep_alive=False,
+        application="revora-api",
+        session_parameters={
+            "QUERY_TAG": "revora-api",
+            "STATEMENT_TIMEOUT_IN_SECONDS": settings.query_timeout_seconds,
+        },
+    )
+
+
+def _classify(exc: Exception) -> ApiError:
+    """Map driver exceptions to client-safe errors (the driver message is only logged)."""
+    try:
+        from snowflake.connector import errors as sf_errors
+    except ImportError:  # pragma: no cover
+        return DataSourceUnavailable("Snowflake is unavailable.")
+    errno = getattr(exc, "errno", None)
+    if errno in PERMISSION_ERRNOS:
+        return DataSourcePermission(
+            "The configured Snowflake role cannot read a required object.",
+            details={"snowflake_errno": errno},
+        )
+    if isinstance(exc, sf_errors.ProgrammingError):
+        return DataSourceUnavailable("A Snowflake query failed.", details={"snowflake_errno": errno})
+    return DataSourceUnavailable("Snowflake is unavailable.")
+
+
+def _is_transient(exc: Exception) -> bool:
+    try:
+        from snowflake.connector import errors as sf_errors
+    except ImportError:  # pragma: no cover
+        return False
+    if isinstance(exc, sf_errors.ProgrammingError):
+        return False
+    return isinstance(exc, (sf_errors.OperationalError, sf_errors.InterfaceError, TimeoutError, ConnectionError))
+
+
+class SnowflakeRepository:
+    source: Literal["snowflake"] = "snowflake"
+
+    def __init__(
+        self,
+        settings: Settings,
+        connect: Callable[[Settings], Any] = default_connect,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.settings = settings
+        self._connect = connect
+        self._sleep = sleep
+        self.db = settings.snowflake_database
+
+    # ------------------------------------------------------------------ plumbing
+    @contextmanager
+    def _connection(self) -> Iterator[Any]:
+        missing = self.settings.snowflake_missing()
+        if missing:
+            raise DataSourceNotConfigured(
+                "Snowflake access is not configured for this backend.", details={"missing_settings": missing}
+            )
+        conn = self._connect(self.settings)
+        try:
+            yield conn
+        finally:
+            try:
+                conn.close()
+            except Exception as exc:  # noqa: BLE001 - closing must never mask the real error
+                log(logger, logging.WARNING, "close failed", error=type(exc).__name__)
+
+    def _run(
+        self, sql: str, params: dict[str, Any] | None = None, *, limit: int | None = None, label: str
+    ) -> QueryResult:
+        attempts = self.settings.transient_retries + 1
+        for attempt in range(1, attempts + 1):
+            started = time.perf_counter()
+            try:
+                with self._connection() as conn:
+                    from snowflake.connector import DictCursor
+
+                    cur = conn.cursor(DictCursor)
+                    try:
+                        cur.execute(sql, params or {}, timeout=self.settings.query_timeout_seconds)
+                        bound = limit if limit is not None else self.settings.max_rows
+                        rows = cur.fetchmany(bound + 1)
+                        columns = [d[0] for d in (cur.description or [])]
+                    finally:
+                        cur.close()
+                log(
+                    logger,
+                    logging.INFO,
+                    "query ok",
+                    query=label,
+                    rows=len(rows),
+                    ms=round((time.perf_counter() - started) * 1000),
+                )
+                return QueryResult(rows=[dict(r) for r in rows[:bound]], truncated=len(rows) > bound, columns=columns)
+            except ApiError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - classified below, never leaked
+                transient = _is_transient(exc)
+                log(
+                    logger,
+                    logging.WARNING,
+                    "query failed",
+                    query=label,
+                    attempt=attempt,
+                    error=type(exc).__name__,
+                    errno=getattr(exc, "errno", None),
+                    transient=transient,
+                )
+                if transient and attempt < attempts:
+                    self._sleep(0.5 * 2 ** (attempt - 1))
+                    continue
+                raise _classify(exc) from exc
+        raise DataSourceUnavailable("Snowflake is unavailable.")  # pragma: no cover
+
+    # ------------------------------------------------------------------ queries
+    def ping(self) -> Row:
+        res = self._run(
+            "SELECT CURRENT_ROLE() AS ROLE, CURRENT_WAREHOUSE() AS WAREHOUSE, CURRENT_VERSION() AS VERSION",
+            label="ping",
+        )
+        return res.rows[0] if res.rows else {}
+
+    def fetch_entities(self, table: EntityTable, limit: int) -> QueryResult:
+        sql = f"SELECT * FROM {table.fqn(self.db)} LIMIT %(limit)s"  # noqa: S608 - contract identifiers
+        return self._run(sql, {"limit": limit}, limit=limit, label=f"entities:{table.class_name}")
+
+    def fetch_relationships(self, limit: int) -> QueryResult:
+        sql = f"SELECT * FROM {_fqn(self.db, RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE)} LIMIT %(limit)s"  # noqa: S608
+        return self._run(sql, {"limit": limit}, limit=limit, label="relationships")
+
+    def fetch_incidents(self, flt: IncidentFilter, limit: int) -> QueryResult:
+        sql, params = build_incident_query(_fqn(self.db, "CORE", "INCIDENTS"), flt, limit)
+        return self._run(sql, params, limit=limit, label="incidents")
+
+    def incident_summary(self) -> Row:
+        sql = INCIDENT_SUMMARY_SQL.format(table=_fqn(self.db, "CORE", "INCIDENTS"))
+        res = self._run(sql, label="incident_summary")
+        return res.rows[0] if res.rows else {}
+
+    def fetch_columns(self) -> list[Row]:
+        sql = (
+            f"SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE, ORDINAL_POSITION "  # noqa: S608
+            f"FROM {_fqn(self.db, 'INFORMATION_SCHEMA', 'COLUMNS')} "
+            "WHERE TABLE_SCHEMA IN ('CORE', 'ONTOLOGY', 'GOVERNANCE') "
+            "ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION"
+        )
+        return self._run(sql, limit=2000, label="columns").rows
+
+    def fetch_registry_models(self) -> list[Row]:
+        sql = (
+            "SELECT MODEL_NAME, MODEL_REVISION, OSSIE_VERSION, YAML_SHA256, YAML_TEXT "  # noqa: S608
+            f"FROM {_fqn(self.db, GOVERNANCE_SCHEMA, REGISTRY_TABLE)} ORDER BY MODEL_NAME, MODEL_REVISION"
+        )
+        return self._run(sql, label="registry").rows
+
+    def fetch_test_log(self, batch_version: str) -> list[Row]:
+        sql = (
+            "SELECT BATCH_VERSION, TEST_ID, TEST_NAME, STATUS, DETAIL, RUN_AT "  # noqa: S608
+            f"FROM {_fqn(self.db, GOVERNANCE_SCHEMA, TEST_LOG_TABLE)} "
+            "WHERE BATCH_VERSION = %(batch)s "
+            "QUALIFY ROW_NUMBER() OVER (PARTITION BY TEST_ID ORDER BY RUN_AT DESC) = 1 ORDER BY TEST_ID"
+        )
+        return self._run(sql, {"batch": batch_version}, label="test_log").rows
+
+    def list_semantic_views(self) -> list[Row]:
+        res = self._run(f"SHOW SEMANTIC VIEWS IN DATABASE {_fqn(self.db)}", label="show_semantic_views")
+        return [{k.lower(): v for k, v in r.items()} for r in res.rows]
+
+    def describe_semantic_view(self, schema: str, name: str) -> list[Row]:
+        known = {(str(v.get("schema_name")), str(v.get("name"))) for v in self.list_semantic_views()}
+        if (schema, name) not in known:
+            raise NotFound("Semantic view not found.", details={"schema": schema, "name": name})
+        quoted = ".".join('"' + p.replace('"', '""') + '"' for p in (self.db, schema, name))
+        res = self._run(f"DESCRIBE SEMANTIC VIEW {quoted}", limit=2000, label="describe_semantic_view")
+        return [{k.lower(): v for k, v in r.items()} for r in res.rows]

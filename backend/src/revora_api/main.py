@@ -1,0 +1,131 @@
+"""FastAPI application factory."""
+
+from __future__ import annotations
+
+import logging
+import time
+import uuid
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from . import __version__
+from .api import graph, incidents, intelligence, ontology, semantic, system
+from .data.base import Repository
+from .data.fixture import FixtureRepository
+from .data.snowflake import SnowflakeRepository
+from .deps import AppContext
+from .domain.ontology import load_ontology
+from .errors import ApiError
+from .logging_setup import configure_logging, log
+from .ossie.library import ModelLibrary
+from .services.graph_service import GraphService
+from .settings import DataSource, Settings, get_settings
+
+logger = logging.getLogger("revora.api")
+
+
+def _error(
+    status: int, code: str, message: str, request: Request, details: dict[str, object] | None = None
+) -> JSONResponse:
+    rid = getattr(request.state, "request_id", None)
+    return JSONResponse(
+        status_code=status,
+        content={"error": {"code": code, "message": message, "request_id": rid, "details": details or {}}},
+        headers={"X-Request-ID": rid} if rid else None,
+    )
+
+
+def build_repository(settings: Settings) -> Repository:
+    if settings.data_source is DataSource.FIXTURE:
+        return FixtureRepository()
+    return SnowflakeRepository(settings)
+
+
+def create_app(
+    settings: Settings | None = None, repo: Repository | None = None, graph_ttl_seconds: float = 30.0
+) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+    repo = repo or build_repository(settings)
+    onto = load_ontology(settings.ontology_path)
+    app = FastAPI(
+        title="Revora API",
+        version=__version__,
+        description=(
+            "Read-only API over Revora's Snowflake data, ontology graph and Apache Ossie models. "
+            "Every data response carries provenance; fixture data is always labelled."
+        ),
+        docs_url="/docs" if settings.env.value != "production" else None,
+        redoc_url=None,
+    )
+    app.state.ctx = AppContext(
+        settings=settings,
+        repo=repo,
+        ontology=onto,
+        graphs=GraphService(repo, onto, settings, ttl_seconds=graph_ttl_seconds),
+        library=ModelLibrary(settings, repo),
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type", "X-Request-ID"],
+        allow_credentials=False,
+        expose_headers=["X-Request-ID"],
+    )
+
+    @app.middleware("http")
+    async def request_context(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        incoming = request.headers.get("x-request-id", "")
+        rid = incoming if incoming.replace("-", "").isalnum() and len(incoming) <= 64 else uuid.uuid4().hex
+        request.state.request_id = rid
+        started = time.perf_counter()
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = rid
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
+        log(
+            logger,
+            logging.INFO,
+            "request",
+            method=request.method,
+            path=request.url.path,
+            status=response.status_code,
+            ms=round((time.perf_counter() - started) * 1000),
+            request_id=rid,
+        )
+        return response
+
+    @app.exception_handler(ApiError)
+    async def api_error(request: Request, exc: ApiError) -> JSONResponse:
+        return _error(exc.status_code, exc.code, exc.message, request, exc.details)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        errs = [{"loc": list(e.get("loc", [])), "msg": e.get("msg")} for e in exc.errors()]
+        return _error(422, "VALIDATION_ERROR", "The request is invalid.", request, {"errors": errs})
+
+    @app.exception_handler(Exception)
+    async def unhandled(request: Request, exc: Exception) -> JSONResponse:
+        log(
+            logger,
+            logging.ERROR,
+            "unhandled",
+            error=type(exc).__name__,
+            request_id=getattr(request.state, "request_id", None),
+        )
+        return _error(500, "INTERNAL_ERROR", "An unexpected error occurred.", request)
+
+    for r in (system.router, ontology.router, graph.router, incidents.router, semantic.router, intelligence.router):
+        app.include_router(r)
+    return app
+
+
+def app_factory() -> FastAPI:
+    """Entry point for `uvicorn --factory revora_api.main:app_factory`."""
+    return create_app()

@@ -1,0 +1,92 @@
+@prefix rev:  <https://revora.dev/ontology#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# Revora enterprise IT-operations ontology (asserted hierarchy only).
+# The backend parses this file with rdflib and validates it structurally
+# (missing parents, inheritance cycles, property domains/ranges).
+# No OWL reasoner runs; nothing here is presented as inferred knowledge.
+
+<https://revora.dev/ontology> a owl:Ontology ;
+    rdfs:label "Revora IT Operations Ontology" ;
+    owl:versionInfo "0.1.0" .
+
+# --- Annotation properties ---------------------------------------------------
+rev:sourceTable a owl:AnnotationProperty ;
+    rdfs:comment "Snowflake table whose rows are instances of this class." .
+rev:relationshipCode a owl:AnnotationProperty ;
+    rdfs:comment "Value in ONTOLOGY.ENTITY_RELATIONSHIPS that maps to this property (case-insensitive). Unmapped codes are reported, not guessed." .
+
+# --- Classes -----------------------------------------------------------------
+rev:BusinessEntity a owl:Class ;
+    rdfs:label "Business Entity" ;
+    rdfs:comment "Root of every Revora concept." .
+
+rev:OrganizationUnit a owl:Class ;
+    rdfs:subClassOf rev:BusinessEntity ;
+    rdfs:label "Organization Unit" ;
+    rdfs:comment "A unit of the enterprise that owns or operates assets." .
+
+rev:Department a owl:Class ;
+    rdfs:subClassOf rev:OrganizationUnit ;
+    rdfs:label "Department" ;
+    rev:sourceTable "REVORA_DB.CORE.DEPARTMENTS" .
+
+rev:TechnologyAsset a owl:Class ;
+    rdfs:subClassOf rev:BusinessEntity ;
+    rdfs:label "Technology Asset" ;
+    rdfs:comment "Software or infrastructure the enterprise operates." .
+
+rev:Application a owl:Class ;
+    rdfs:subClassOf rev:TechnologyAsset ;
+    rdfs:label "Application" ;
+    rev:sourceTable "REVORA_DB.CORE.APPLICATIONS" .
+
+rev:CloudResource a owl:Class ;
+    rdfs:subClassOf rev:TechnologyAsset ;
+    rdfs:label "Cloud Resource" ;
+    rev:sourceTable "REVORA_DB.CORE.CLOUD_RESOURCES" .
+
+rev:OperationalEvent a owl:Class ;
+    rdfs:subClassOf rev:BusinessEntity ;
+    rdfs:label "Operational Event" ;
+    rdfs:comment "Something that happened to an asset." .
+
+rev:Incident a owl:Class ;
+    rdfs:subClassOf rev:OperationalEvent ;
+    rdfs:label "Incident" ;
+    rev:sourceTable "REVORA_DB.CORE.INCIDENTS" .
+
+# --- Object properties -------------------------------------------------------
+rev:affects a owl:ObjectProperty ;
+    rdfs:label "affects" ;
+    rdfs:domain rev:OperationalEvent ;
+    rdfs:range rev:TechnologyAsset ;
+    rev:relationshipCode "AFFECTS", "IMPACTS" .
+
+rev:ownedBy a owl:ObjectProperty ;
+    rdfs:label "owned by" ;
+    rdfs:domain rev:TechnologyAsset ;
+    rdfs:range rev:OrganizationUnit ;
+    owl:inverseOf rev:owns ;
+    rev:relationshipCode "OWNED_BY", "BELONGS_TO" .
+
+rev:owns a owl:ObjectProperty ;
+    rdfs:label "owns" ;
+    rdfs:domain rev:OrganizationUnit ;
+    rdfs:range rev:TechnologyAsset ;
+    rev:relationshipCode "OWNS" .
+
+rev:runsOn a owl:ObjectProperty ;
+    rdfs:label "runs on" ;
+    rdfs:domain rev:Application ;
+    rdfs:range rev:CloudResource ;
+    rev:relationshipCode "RUNS_ON", "HOSTED_ON", "USES" .
+
+rev:dependsOn a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:label "depends on" ;
+    rdfs:domain rev:TechnologyAsset ;
+    rdfs:range rev:TechnologyAsset ;
+    rev:relationshipCode "DEPENDS_ON" .

@@ -1,0 +1,423 @@
+"""Typed response contracts (these drive the OpenAPI document and the frontend types)."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+    request_id: str | None = None
+    details: dict[str, Any] = Field(default_factory=dict)
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorBody
+
+
+class Provenance(BaseModel):
+    source: Literal["snowflake", "fixture"]
+    generated_at: str
+    objects: list[str]
+    truncated: bool = False
+    notes: list[str] = Field(default_factory=list)
+
+
+class Finding(BaseModel):
+    code: str
+    severity: str
+    message: str
+    subject: str | None = None
+
+
+# ------------------------------------------------------------------ system
+class Liveness(BaseModel):
+    status: Literal["ok"]
+    service: str
+    version: str
+
+
+class Readiness(BaseModel):
+    status: Literal["ok", "unavailable", "not_configured"]
+    data_source: str
+    detail: str | None = None
+    missing_settings: list[str] = Field(default_factory=list)
+    snowflake: dict[str, Any] | None = None
+
+
+class SystemInfo(BaseModel):
+    service: str
+    version: str
+    env: str
+    data_source: str
+    snowflake_configured: bool
+    missing_settings: list[str]
+    limits: dict[str, int]
+    capabilities: dict[str, str]
+
+
+class ContractColumn(BaseModel):
+    column: str
+    status: Literal["verified", "present", "missing", "resolved"]
+
+
+class ContractTable(BaseModel):
+    table: str
+    present: bool
+    columns: list[str]
+    verified_columns: list[str]
+    missing_verified: list[str]
+    resolved: dict[str, str]
+    errors: list[str]
+
+
+class ContractReport(BaseModel):
+    data_source: str
+    tables: list[ContractTable]
+    note: str
+
+
+# ------------------------------------------------------------------ ontology
+class OntologyClassOut(BaseModel):
+    name: str
+    iri: str
+    label: str
+    comment: str | None
+    parents: list[str]
+    children: list[str]
+    ancestors: list[str]
+    descendants: list[str]
+    source_table: str | None
+    direct_instances: int | None
+    total_instances: int | None
+
+
+class OntologyPropertyOut(BaseModel):
+    name: str
+    iri: str
+    label: str
+    domain: str | None
+    range: str | None
+    inverse_of: str | None
+    transitive: bool
+    relationship_codes: list[str]
+
+
+class OntologyOut(BaseModel):
+    classes: list[OntologyClassOut]
+    properties: list[OntologyPropertyOut]
+    roots: list[str]
+    triple_count: int
+    findings: list[Finding]
+    reasoning: str
+    instance_counts_provenance: Provenance | None
+
+
+class RelationshipTypeOut(BaseModel):
+    relationship: str
+    property: str | None
+    label: str
+    count: int
+    conforming: int
+    nonconforming: int
+    evidence_kinds: list[str]
+    endpoint_classes: list[str]
+
+
+class RelationshipTypesOut(BaseModel):
+    relationship_types: list[RelationshipTypeOut]
+    provenance: Provenance
+
+
+# ------------------------------------------------------------------ graph
+class EvidenceOut(BaseModel):
+    kind: str
+    source: str
+    detail: str | None = None
+
+
+class NodeOut(BaseModel):
+    id: str
+    class_name: str
+    entity_id: str
+    label: str
+    ancestors: list[str]
+    attributes: dict[str, Any]
+    source_table: str
+    degree: int
+    hops: int | None = None
+    via: list[str] | None = None
+
+
+class EdgeOut(BaseModel):
+    id: str
+    source: str
+    target: str
+    relationship: str
+    property: str | None
+    label: str
+    evidence: list[EvidenceOut]
+    conforms: bool | None
+
+
+class GraphOut(BaseModel):
+    nodes: list[NodeOut]
+    edges: list[EdgeOut]
+    findings: list[Finding]
+    provenance: Provenance
+    truncated: bool = False
+    root: str | None = None
+
+
+class EntityDetailOut(BaseModel):
+    node: NodeOut
+    edges: list[EdgeOut]
+    neighbours: list[NodeOut]
+    provenance: Provenance
+
+
+class PathStep(BaseModel):
+    edge_id: str
+    from_: str = Field(alias="from")
+    to: str
+    forward: bool
+    statement: str
+    evidence: list[EvidenceOut]
+
+    model_config = {"populate_by_name": True}
+
+
+class PathOut(BaseModel):
+    found: bool
+    source: str
+    target: str
+    max_depth: int
+    directed: bool
+    steps: list[PathStep]
+    nodes: list[NodeOut]
+    provenance: Provenance
+
+
+# ------------------------------------------------------------------ incidents
+class IncidentOut(BaseModel):
+    incident_id: str
+    application_id: str | None
+    severity: str | None
+    status: str | None
+    opened_at: str | None
+    unresolved: bool
+
+
+class IncidentListOut(BaseModel):
+    incidents: list[IncidentOut]
+    truncated: bool
+    provenance: Provenance
+
+
+class IncidentSummaryOut(BaseModel):
+    metrics: dict[str, int]
+    definitions: dict[str, str]
+    semantic_model: str
+    computed_by: str
+    provenance: Provenance
+
+
+# ------------------------------------------------------------------ semantic
+class ValidationSummary(BaseModel):
+    status: str
+    error_count: int
+    warning_count: int
+
+
+class ModelSummaryItem(BaseModel):
+    name: str | None
+    description: str | None
+    datasets: int
+    fields: int
+    relationships: int
+    metrics: int
+    dialects: list[str]
+    has_custom_extensions: bool
+
+
+class ModelEntryOut(BaseModel):
+    id: str
+    origin: str
+    location: str
+    revision: str | None
+    sha256: str
+    ossie_version: str | None
+    models: list[ModelSummaryItem]
+    validation: ValidationSummary | None = None
+
+
+class ModelLibraryOut(BaseModel):
+    models: list[ModelEntryOut]
+    registry_status: str
+    notes: list[str]
+
+
+class ValidationOut(BaseModel):
+    status: str
+    error_count: int
+    warning_count: int
+    findings: list[dict[str, Any]]
+    details: dict[str, Any]
+    tool_version: str
+    ossie_version: str
+
+
+class ModelDetailOut(ModelEntryOut):
+    yaml: str
+    document: dict[str, Any]
+    validation_report: ValidationOut
+
+
+class ValidateRequest(BaseModel):
+    yaml: str = Field(max_length=262_144)
+
+
+class CompareRequest(BaseModel):
+    a_id: str | None = None
+    b_id: str | None = None
+    a_yaml: str | None = Field(default=None, max_length=262_144)
+    b_yaml: str | None = Field(default=None, max_length=262_144)
+    mode: Literal["version", "export"] = "version"
+
+
+class ChangeOut(BaseModel):
+    kind: str
+    object_type: str
+    path: str
+    message: str
+    a: Any = None
+    b: Any = None
+
+
+class ModelPairDiff(BaseModel):
+    a_model: str | None
+    b_model: str | None
+    changes: list[ChangeOut]
+    counts: dict[str, int]
+
+
+class CompareOut(BaseModel):
+    a: str
+    b: str
+    mode: str
+    identical_text: bool
+    pairs: list[ModelPairDiff]
+    unpaired_a: list[str]
+    unpaired_b: list[str]
+    validator: ValidationOut
+    equivalent: bool | None
+
+
+class SemanticViewOut(BaseModel):
+    database: str | None
+    schema_name: str | None
+    name: str
+    created_on: str | None
+    comment: str | None
+    protected: bool
+
+
+class SemanticViewsOut(BaseModel):
+    views: list[SemanticViewOut]
+    provenance: Provenance
+
+
+class SemanticViewDetailOut(BaseModel):
+    view: SemanticViewOut
+    objects: list[dict[str, Any]]
+    metrics: list[dict[str, Any]]
+    provenance: Provenance
+
+
+class RoundTripTest(BaseModel):
+    test_id: str
+    stage: str
+    name: str
+    status: str
+    detail: str | None
+
+
+class RoundTripOut(BaseModel):
+    batch_version: str
+    evidence_origin: str | None
+    note: str | None
+    tests: list[RoundTripTest]
+    passed: int
+    total: int
+    verdict: str
+    scope: str
+    known_incompatibilities: list[str]
+    source_model_id: str | None
+
+
+# ------------------------------------------------------------------ intelligence
+class EntityRef(BaseModel):
+    id: str
+    class_name: str
+    label: str
+    depth: int | None = None
+
+
+class InsightPath(BaseModel):
+    purpose: str
+    steps: list[PathStep]
+
+
+class InsightBase(BaseModel):
+    subject: EntityRef
+    paths: list[InsightPath]
+    calculation: list[str]
+    semantic_metric: str
+    provenance: Provenance
+
+
+class IncidentImpactOut(InsightBase):
+    facts: dict[str, Any]
+    affected_applications: list[EntityRef]
+    related_resources: list[EntityRef]
+    owning_departments: list[EntityRef]
+    dependent_applications: list[EntityRef]
+
+
+class AppIncident(EntityRef):
+    severity: str | None
+    status: str | None
+    unresolved: bool
+
+
+class AppResource(EntityRef):
+    attributes: dict[str, Any]
+
+
+class ApplicationHealthOut(InsightBase):
+    metrics: dict[str, int]
+    incidents: list[AppIncident]
+    resources: list[AppResource]
+    owning_departments: list[EntityRef]
+    depends_on: list[EntityRef]
+    dependents: list[EntityRef]
+
+
+class DeptApplication(EntityRef):
+    incidents: int
+    unresolved: int
+    unresolved_critical: int
+
+
+class CriticalResource(EntityRef):
+    reason: str
+
+
+class DepartmentExposureOut(InsightBase):
+    metrics: dict[str, int]
+    applications: list[DeptApplication]
+    resources: list[EntityRef]
+    critical_resources: list[CriticalResource]

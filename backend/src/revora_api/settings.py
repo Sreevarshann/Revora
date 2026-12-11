@@ -1,0 +1,96 @@
+"""Runtime configuration. Values come from environment variables (prefix REVORA_) or an
+ignored local .env file. Nothing secret has a default, and the fixture data source is
+refused outside development and test."""
+
+from __future__ import annotations
+
+import re
+from enum import StrEnum
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+IDENTIFIER = re.compile(r"^[A-Z_][A-Z0-9_$]*$")
+FORBIDDEN_ROLES = {"ACCOUNTADMIN", "SECURITYADMIN", "ORGADMIN", "USERADMIN"}
+
+
+class Environment(StrEnum):
+    DEVELOPMENT = "development"
+    TEST = "test"
+    PRODUCTION = "production"
+
+
+class DataSource(StrEnum):
+    SNOWFLAKE = "snowflake"
+    FIXTURE = "fixture"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="REVORA_", env_file=".env", extra="ignore")
+
+    env: Environment = Environment.DEVELOPMENT
+    data_source: DataSource = DataSource.SNOWFLAKE
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"])
+    log_level: str = "INFO"
+
+    # Snowflake (key-pair auth only; the private key file lives outside the repo)
+    snowflake_account: str | None = None
+    snowflake_user: str | None = None
+    snowflake_role: str | None = None
+    snowflake_warehouse: str = "REVORA_DEV_WH"
+    snowflake_database: str = "REVORA_DB"
+    snowflake_private_key_path: Path | None = None
+    snowflake_private_key_passphrase: SecretStr | None = None
+
+    # Limits
+    query_timeout_seconds: int = Field(default=30, ge=1, le=300)
+    login_timeout_seconds: int = Field(default=15, ge=1, le=120)
+    max_rows: int = Field(default=500, ge=1, le=5000)
+    max_graph_depth: int = Field(default=3, ge=1, le=6)
+    max_graph_nodes: int = Field(default=200, ge=1, le=2000)
+    transient_retries: int = Field(default=2, ge=0, le=5)
+
+    # Paths (source-controlled artefacts)
+    repo_root: Path = REPO_ROOT
+    ontology_path: Path = REPO_ROOT / "ontology" / "revora.ttl"
+    semantic_dir: Path = REPO_ROOT / "semantic"
+    captures_dir: Path = REPO_ROOT / "snowflake" / "captures"
+    ossie_schema_path: Path = REPO_ROOT / "vendor" / "ossie-0.1.1" / "osi-schema.json"
+
+    @field_validator("snowflake_role", "snowflake_warehouse", "snowflake_database")
+    @classmethod
+    def _identifier(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = v.upper()
+        if not IDENTIFIER.match(v):
+            raise ValueError("must be a plain unquoted Snowflake identifier")
+        if v in FORBIDDEN_ROLES:
+            raise ValueError(f"{v} is an administrative role; use a least-privilege read role")
+        return v
+
+    @model_validator(mode="after")
+    def _coherent(self) -> Settings:
+        if self.data_source is DataSource.FIXTURE and self.env is Environment.PRODUCTION:
+            raise ValueError("the fixture data source is only allowed in development and test")
+        if self.env is Environment.PRODUCTION and any("*" in o for o in self.cors_origins):
+            raise ValueError("wildcard CORS origins are not allowed in production")
+        return self
+
+    def snowflake_missing(self) -> list[str]:
+        """Names of the settings still needed to reach Snowflake (empty when complete)."""
+        needed = {
+            "REVORA_SNOWFLAKE_ACCOUNT": self.snowflake_account,
+            "REVORA_SNOWFLAKE_USER": self.snowflake_user,
+            "REVORA_SNOWFLAKE_ROLE": self.snowflake_role,
+            "REVORA_SNOWFLAKE_PRIVATE_KEY_PATH": self.snowflake_private_key_path,
+        }
+        return [k for k, v in needed.items() if not v]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

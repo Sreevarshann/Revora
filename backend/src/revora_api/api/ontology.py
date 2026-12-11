@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+from collections import Counter
+
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import PlainTextResponse
+
+from ..deps import AppContext, ctx
+from ..errors import ApiError, NotFound
+from ..schemas import (
+    OntologyClassOut,
+    OntologyOut,
+    OntologyPropertyOut,
+    RelationshipTypeOut,
+    RelationshipTypesOut,
+)
+from .convert import findings, prov
+
+router = APIRouter(prefix="/api/v1/ontology", tags=["ontology"])
+
+REASONING = (
+    "Asserted rdfs:subClassOf hierarchy parsed from ontology/revora.ttl with rdflib. Ancestors and "
+    "descendants are the transitive closure of asserted edges. No OWL reasoner is run."
+)
+
+
+def _classes(c: AppContext, counts: Counter[str] | None) -> list[OntologyClassOut]:
+    o = c.ontology
+    out = []
+    for name in sorted(o.classes):
+        k = o.classes[name]
+        desc = o.descendants(name)
+        out.append(
+            OntologyClassOut(
+                name=name,
+                iri=k.iri,
+                label=k.label,
+                comment=k.comment,
+                parents=k.parents,
+                children=o.children(name),
+                ancestors=o.ancestors(name),
+                descendants=desc,
+                source_table=k.source_table,
+                direct_instances=counts.get(name, 0) if counts is not None else None,
+                total_instances=(counts.get(name, 0) + sum(counts.get(d, 0) for d in desc))
+                if counts is not None
+                else None,
+            )
+        )
+    return out
+
+
+@router.get("", response_model=OntologyOut, summary="Ontology classes, properties and validation")
+def ontology(
+    include_counts: bool = Query(True, description="Add live instance counts from the data source"),
+    c: AppContext = Depends(ctx),
+) -> OntologyOut:
+    counts: Counter[str] | None = None
+    provenance = None
+    if include_counts:
+        try:
+            built = c.graphs.get()
+            counts = Counter(n.class_name for n in built.graph.nodes.values())
+            provenance = prov(built)
+        except ApiError:
+            counts = None  # ontology is served from Git even when the data source is down
+    o = c.ontology
+    return OntologyOut(
+        classes=_classes(c, counts),
+        properties=[OntologyPropertyOut(**p.__dict__) for p in o.properties.values()],
+        roots=o.roots(),
+        triple_count=o.triple_count,
+        findings=findings(o.findings),
+        reasoning=REASONING,
+        instance_counts_provenance=provenance,
+    )
+
+
+@router.get("/classes", response_model=list[OntologyClassOut])
+def classes(c: AppContext = Depends(ctx)) -> list[OntologyClassOut]:
+    try:
+        counts: Counter[str] | None = Counter(n.class_name for n in c.graphs.get().graph.nodes.values())
+    except ApiError:
+        counts = None
+    return _classes(c, counts)
+
+
+@router.get("/classes/{name}", response_model=OntologyClassOut)
+def one_class(name: str, c: AppContext = Depends(ctx)) -> OntologyClassOut:
+    for k in classes(c):
+        if k.name.lower() == name.lower():
+            return k
+    raise NotFound("Ontology class not found.", details={"name": name})
+
+
+@router.get(
+    "/relationships",
+    response_model=RelationshipTypesOut,
+    summary="Relationship types present in the data, mapped to ontology properties",
+)
+def relationships(c: AppContext = Depends(ctx)) -> RelationshipTypesOut:
+    built = c.graphs.get()
+    g = built.graph
+    agg: dict[str, RelationshipTypeOut] = {}
+    for e in g.edges.values():
+        key = e.property or e.relationship
+        r = agg.get(key)
+        if r is None:
+            r = agg[key] = RelationshipTypeOut(
+                relationship=e.relationship,
+                property=e.property,
+                label=e.label,
+                count=0,
+                conforming=0,
+                nonconforming=0,
+                evidence_kinds=[],
+                endpoint_classes=[],
+            )
+        r.count += 1
+        r.conforming += e.conforms is True
+        r.nonconforming += e.conforms is False
+        r.evidence_kinds = sorted(set(r.evidence_kinds) | {ev.kind for ev in e.evidence})
+        pair = f"{g.nodes[e.source].class_name} → {g.nodes[e.target].class_name}"
+        if pair not in r.endpoint_classes:
+            r.endpoint_classes.append(pair)
+    return RelationshipTypesOut(relationship_types=sorted(agg.values(), key=lambda r: -r.count), provenance=prov(built))
+
+
+@router.get("/turtle", response_class=PlainTextResponse, summary="The ontology source (Turtle)")
+def turtle(c: AppContext = Depends(ctx)) -> PlainTextResponse:
+    return PlainTextResponse(c.settings.ontology_path.read_text(encoding="utf-8"), media_type="text/turtle")

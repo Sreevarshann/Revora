@@ -1,0 +1,135 @@
+"""Data contract for the Snowflake objects Revora reads.
+
+Only CORE.INCIDENTS (5 columns) and the GOVERNANCE tables created by Revora's own
+batches are verified. For the other tables the column names are resolved at runtime
+from candidate lists against the columns Snowflake actually returns. The chosen
+mapping is reported by GET /api/v1/system/contract and is unverified until a human
+confirms it against INFORMATION_SCHEMA (batch 003, query A5).
+
+Every identifier here is a constant. No identifier is ever taken from a request.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from .errors import DataContractMismatch
+
+_IDENT = re.compile(r"^[A-Z_][A-Z0-9_]*$")
+
+
+def _fqn(*parts: str) -> str:
+    for p in parts:
+        if not _IDENT.match(p):
+            raise ValueError(f"unsafe identifier in contract: {p!r}")
+    return ".".join(parts)
+
+
+@dataclass(frozen=True)
+class EntityTable:
+    class_name: str
+    schema: str
+    table: str
+    id_columns: tuple[str, ...]
+    label_columns: tuple[str, ...]
+    verified_columns: tuple[str, ...] = ()
+
+    def fqn(self, database: str) -> str:
+        return _fqn(database, self.schema, self.table)
+
+
+ENTITY_TABLES: dict[str, EntityTable] = {
+    t.class_name: t
+    for t in (
+        EntityTable("Department", "CORE", "DEPARTMENTS", ("DEPARTMENT_ID", "ID"), ("DEPARTMENT_NAME", "NAME")),
+        EntityTable(
+            "Application",
+            "CORE",
+            "APPLICATIONS",
+            ("APPLICATION_ID", "APP_ID", "ID"),
+            ("APPLICATION_NAME", "APP_NAME", "NAME"),
+        ),
+        EntityTable(
+            "CloudResource",
+            "CORE",
+            "CLOUD_RESOURCES",
+            ("RESOURCE_ID", "CLOUD_RESOURCE_ID", "ID"),
+            ("RESOURCE_NAME", "NAME"),
+        ),
+        EntityTable(
+            "Incident",
+            "CORE",
+            "INCIDENTS",
+            ("INCIDENT_ID",),
+            ("TITLE", "INCIDENT_ID"),
+            verified_columns=("INCIDENT_ID", "APPLICATION_ID", "SEVERITY", "STATUS", "OPENED_AT"),
+        ),
+    )
+}
+
+INCIDENT_COLUMNS = ("INCIDENT_ID", "APPLICATION_ID", "SEVERITY", "STATUS", "OPENED_AT")  # verified (V01)
+RESOLVED_STATUSES = ("RESOLVED", "CLOSED")  # SERVICE_HEALTH_V2 rule
+SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+
+RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE = "ONTOLOGY", "ENTITY_RELATIONSHIPS"
+RELATIONSHIP_CANDIDATES: dict[str, tuple[str, ...]] = {
+    "source_type": ("SOURCE_ENTITY_TYPE", "SOURCE_TYPE", "FROM_ENTITY_TYPE", "FROM_TYPE", "SUBJECT_TYPE"),
+    "source_id": ("SOURCE_ENTITY_ID", "SOURCE_ID", "FROM_ENTITY_ID", "FROM_ID", "SUBJECT_ID"),
+    "relationship": ("RELATIONSHIP_TYPE", "RELATIONSHIP", "PREDICATE", "RELATION_TYPE", "RELATION"),
+    "target_type": ("TARGET_ENTITY_TYPE", "TARGET_TYPE", "TO_ENTITY_TYPE", "TO_TYPE", "OBJECT_TYPE"),
+    "target_id": ("TARGET_ENTITY_ID", "TARGET_ID", "TO_ENTITY_ID", "TO_ID", "OBJECT_ID"),
+}
+
+GOVERNANCE_SCHEMA = "GOVERNANCE"
+REGISTRY_TABLE = "OSSIE_MODEL_REGISTRY"  # created by batch 002 (verified DDL)
+TEST_LOG_TABLE = "OSSIE_RT_TEST_LOG"  # created by batch 002 (verified DDL)
+
+# Entity-type spellings accepted in relationship rows -> ontology class name.
+TYPE_ALIASES: dict[str, str] = {
+    "DEPARTMENT": "Department",
+    "DEPARTMENTS": "Department",
+    "DEPT": "Department",
+    "APPLICATION": "Application",
+    "APPLICATIONS": "Application",
+    "APP": "Application",
+    "CLOUD_RESOURCE": "CloudResource",
+    "CLOUDRESOURCE": "CloudResource",
+    "CLOUD_RESOURCES": "CloudResource",
+    "RESOURCE": "CloudResource",
+    "INCIDENT": "Incident",
+    "INCIDENTS": "Incident",
+}
+
+
+def normalize_type(value: Any) -> str | None:
+    if value is None:
+        return None
+    key = re.sub(r"[\s-]+", "_", str(value).strip()).upper()
+    return TYPE_ALIASES.get(key) or TYPE_ALIASES.get(key.replace("_", ""))
+
+
+def resolve_column(columns: Iterable[str], candidates: tuple[str, ...], *, what: str) -> str:
+    upper = {c.upper(): c for c in columns}
+    for cand in candidates:
+        if cand in upper:
+            return upper[cand]
+    raise DataContractMismatch(
+        f"Could not find a column for {what}.",
+        details={"expected_one_of": list(candidates), "available": sorted(upper)},
+    )
+
+
+def resolve_relationship_columns(columns: Iterable[str]) -> dict[str, str]:
+    cols = list(columns)
+    return {k: resolve_column(cols, v, what=f"relationship {k}") for k, v in RELATIONSHIP_CANDIDATES.items()}
+
+
+def first_present(row: Mapping[str, Any], candidates: tuple[str, ...]) -> str | None:
+    upper = {k.upper(): k for k in row}
+    for c in candidates:
+        if c in upper and row[upper[c]] not in (None, ""):
+            return upper[c]
+    return None

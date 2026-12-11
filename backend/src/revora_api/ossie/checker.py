@@ -1,0 +1,69 @@
+"""Adapter over tools/ossie_check.py so the Studio and the CLI share one validator.
+The CLI stays the source of truth; this module only calls its command functions."""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+import tempfile
+from functools import lru_cache
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+from ..settings import REPO_ROOT
+
+CHECKER_PATH = REPO_ROOT / "tools" / "ossie_check.py"
+
+
+@lru_cache(maxsize=1)
+def checker() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("revora_ossie_check", CHECKER_PATH)
+    if spec is None or spec.loader is None:  # pragma: no cover
+        raise RuntimeError("tools/ossie_check.py not found")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["revora_ossie_check"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _status(rep: Any) -> str:
+    return "fail" if rep.errors else "pass"
+
+
+def _with_file(text: str, fn: Any) -> Any:
+    with tempfile.TemporaryDirectory(prefix="revora-ossie-") as d:
+        p = Path(d) / "model.yaml"
+        p.write_text(text, encoding="utf-8")
+        return fn(str(p))
+
+
+def validate_text(text: str, schema_path: Path) -> dict[str, Any]:
+    mod = checker()
+    rep = mod.Report("validate", {"source": "studio"})
+    try:
+        _with_file(text, lambda p: mod.cmd_validate(rep, p, str(schema_path), False))
+    except mod.ToolError as exc:
+        rep.add("V001", str(exc))
+    out: dict[str, Any] = rep.to_dict(_status(rep))
+    out.pop("inputs", None)
+    return out
+
+
+def compare_texts(a: str, b: str, mode: str = "version") -> dict[str, Any]:
+    mod = checker()
+    rep = mod.Report("compare", {"a": "a", "b": "b"})
+    with tempfile.TemporaryDirectory(prefix="revora-ossie-") as d:
+        pa, pb = Path(d) / "a.yaml", Path(d) / "b.yaml"
+        pa.write_text(a, encoding="utf-8")
+        pb.write_text(b, encoding="utf-8")
+        try:
+            mod.cmd_compare(rep, str(pa), str(pb), mode)
+        except mod.ToolError as exc:
+            rep.add("C000", str(exc))
+    out: dict[str, Any] = rep.to_dict(_status(rep))
+    out.pop("inputs", None)
+    # temp paths are meaningless to clients
+    for f in out["findings"]:
+        f["message"] = f["message"].replace(str(pa), "A").replace(str(pb), "B")
+    return out

@@ -1,0 +1,138 @@
+from pathlib import Path
+
+import pytest
+
+from revora_api.domain.graph import EntityGraph, Evidence, node_id
+from revora_api.domain.ontology import load_ontology, parse_ontology
+
+TTL = Path(__file__).resolve().parents[2] / "ontology" / "revora.ttl"
+PREFIX = """@prefix rev: <https://revora.dev/ontology#> . @prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"""
+
+
+@pytest.fixture(scope="module")
+def onto():
+    return load_ontology(TTL)
+
+
+def test_project_ontology_is_valid_with_eight_classes(onto):
+    assert onto.valid, onto.findings
+    assert set(onto.classes) == {
+        "BusinessEntity",
+        "OrganizationUnit",
+        "Department",
+        "TechnologyAsset",
+        "Application",
+        "CloudResource",
+        "OperationalEvent",
+        "Incident",
+    }
+    assert onto.roots() == ["BusinessEntity"]
+
+
+def test_ancestors_descendants(onto):
+    assert onto.ancestors("Department") == ["OrganizationUnit", "BusinessEntity"]
+    assert sorted(onto.descendants("BusinessEntity")) == sorted(set(onto.classes) - {"BusinessEntity"})
+    assert onto.is_a("CloudResource", "TechnologyAsset") and not onto.is_a("Incident", "TechnologyAsset")
+
+
+def test_unknown_parent_and_cycle_are_errors():
+    o = parse_ontology(
+        PREFIX
+        + """
+rev:A a owl:Class ; rdfs:subClassOf rev:B .
+rev:B a owl:Class ; rdfs:subClassOf rev:A .
+rev:C a owl:Class ; rdfs:subClassOf rev:Missing ."""
+    )
+    codes = {f.code for f in o.findings}
+    assert {"O001", "O002"} <= codes and not o.valid
+    assert o.ancestors("A") == ["B"]  # cycle-safe
+
+
+def test_property_domain_must_be_a_class_and_codes_unique():
+    o = parse_ontology(
+        PREFIX
+        + """
+rev:A a owl:Class .
+rev:p a owl:ObjectProperty ; rdfs:domain rev:Nope ; rdfs:range rev:A ; rev:relationshipCode "X" .
+rev:q a owl:ObjectProperty ; rdfs:domain rev:A ; rdfs:range rev:A ; rev:relationshipCode "x" ."""
+    )
+    codes = [f.code for f in o.findings]
+    assert "O011" in codes and "O013" in codes
+
+
+def build(onto):
+    g = EntityGraph(onto)
+    for cls, ids in {
+        "Department": ["D1"],
+        "Application": ["A1", "A2", "A3"],
+        "CloudResource": ["R1"],
+        "Incident": ["I1"],
+    }.items():
+        idc = {
+            "Department": "DEPARTMENT_ID",
+            "Application": "APPLICATION_ID",
+            "CloudResource": "RESOURCE_ID",
+            "Incident": "INCIDENT_ID",
+        }[cls]
+        for i in ids:
+            g.add_node(cls, {idc: i, "NAME": f"{cls} {i}"}, idc, f"CORE.{cls}")
+    ev = Evidence("relationship_table", "ER")
+    g.add_edge("Application:A1", "Department:D1", "OWNED_BY", ev)
+    g.add_edge("Application:A1", "CloudResource:R1", "RUNS_ON", ev)
+    g.add_edge("Application:A2", "Application:A1", "DEPENDS_ON", ev)
+    g.add_edge("Application:A3", "Application:A2", "DEPENDS_ON", ev)
+    g.add_edge("Application:A1", "Application:A3", "DEPENDS_ON", ev)  # cycle A1→A3→A2→A1
+    g.add_edge("Incident:I1", "Application:A1", "AFFECTS", ev)
+    return g
+
+
+def test_duplicate_assertions_merge_evidence(onto):
+    g = build(onto)
+    n_before = len(g.edges)
+    e = g.add_edge("Incident:I1", "Application:A1", "IMPACTS", Evidence("foreign_key", "INCIDENTS.APPLICATION_ID"))
+    assert len(g.edges) == n_before and {x.kind for x in e.evidence} == {"relationship_table", "foreign_key"}
+
+
+def test_missing_endpoint_and_unmapped_code_and_nonconforming(onto):
+    g = build(onto)
+    assert g.add_edge("Application:A1", "Department:NOPE", "OWNED_BY", Evidence("x", "y")) is None
+    e = g.add_edge("Department:D1", "CloudResource:R1", "MONITORS", Evidence("x", "y"))
+    assert e.property is None and e.conforms is None
+    bad = g.add_edge("Department:D1", "Application:A1", "RUNS_ON", Evidence("x", "y"))
+    assert bad.conforms is False
+    assert {"G001", "G003", "G004"} <= {f.code for f in g.findings}
+
+
+def test_neighbourhood_is_depth_and_size_bounded_and_cycle_safe(onto):
+    g = build(onto)
+    r1 = g.neighborhood("Incident:I1", depth=1, max_nodes=50)
+    assert set(r1["hops"]) == {"Incident:I1", "Application:A1"}
+    r3 = g.neighborhood("Incident:I1", depth=3, max_nodes=50)
+    assert r3["hops"]["Application:A2"] == 2 and len(r3["via"]["Application:A2"]) == 2
+    small = g.neighborhood("Incident:I1", depth=5, max_nodes=3)
+    assert len(small["hops"]) == 3 and small["truncated"]
+    only_out = g.neighborhood("Application:A1", depth=1, max_nodes=50, direction="out")
+    assert "Incident:I1" not in only_out["hops"]
+
+
+def test_neighbourhood_relationship_filter(onto):
+    g = build(onto)
+    r = g.neighborhood("Application:A1", depth=2, max_nodes=50, relationships={"runsOn"})
+    assert set(r["hops"]) == {"Application:A1", "CloudResource:R1"}
+
+
+def test_shortest_path_directed_vs_undirected_and_explained(onto):
+    g = build(onto)
+    p = g.shortest_path("Incident:I1", "Department:D1", max_depth=4)
+    steps = g.explain(p, "Incident:I1")
+    assert [s["to"] for s in steps] == ["Application:A1", "Department:D1"]
+    assert "—affects→" in steps[0]["statement"]
+    assert g.shortest_path("Department:D1", "Incident:I1", max_depth=4, directed=True) is None
+    rev = g.explain(g.shortest_path("Department:D1", "Incident:I1", max_depth=4), "Department:D1")
+    assert rev[0]["forward"] is False
+    assert g.shortest_path("Incident:I1", "Department:D1", max_depth=1) is None
+
+
+def test_node_id_is_stable():
+    assert node_id("Application", 42) == "Application:42"

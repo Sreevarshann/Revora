@@ -1,0 +1,141 @@
+"""SnowflakeRepository against a fake connector (test double at the driver boundary).
+These tests prove query construction, bounding, retry and error mapping. They don't
+prove live Snowflake connectivity."""
+
+from __future__ import annotations
+
+import pytest
+from snowflake.connector import errors as sf_errors
+
+from revora_api.data.base import IncidentFilter
+from revora_api.data.snowflake import SnowflakeRepository, build_incident_query
+from revora_api.errors import DataSourceNotConfigured, DataSourcePermission, DataSourceUnavailable, NotFound
+from revora_api.settings import Settings
+
+
+class FakeCursor:
+    def __init__(self, conn):
+        self.conn = conn
+        self.description = [("A",)]
+
+    def execute(self, sql, params, timeout=None):
+        self.conn.calls.append((sql, params, timeout))
+        if self.conn.fail:
+            raise self.conn.fail.pop(0)
+        self.rows = self.conn.rows_for(sql)
+
+    def fetchmany(self, n):
+        return self.rows[:n]
+
+    def close(self):
+        pass
+
+
+class FakeConn:
+    def __init__(self, rows=None, fail=None):
+        self.calls, self.closed, self._rows, self.fail = [], 0, rows or {}, list(fail or [])
+
+    def rows_for(self, sql):
+        for key, rows in self._rows.items():
+            if key in sql:
+                return rows
+        return [{"A": 1}]
+
+    def cursor(self, _cls):
+        return FakeCursor(self)
+
+    def close(self):
+        self.closed += 1
+
+
+def configured(**kw):
+    return Settings(
+        _env_file=None,
+        snowflake_account="acct",
+        snowflake_user="svc",
+        snowflake_role="REVORA_APP_ROLE",
+        snowflake_private_key_path="/nonexistent.p8",
+        transient_retries=2,
+        max_rows=3,
+        **kw,
+    )  # type: ignore[call-arg]
+
+
+def repo_with(conn, **kw):
+    return SnowflakeRepository(configured(**kw), connect=lambda _s: conn, sleep=lambda _s: None)
+
+
+def test_not_configured_raises_before_connecting():
+    called = []
+    r = SnowflakeRepository(Settings(_env_file=None), connect=lambda s: called.append(1))  # type: ignore[call-arg]
+    with pytest.raises(DataSourceNotConfigured) as ei:
+        r.ping()
+    assert not called and "REVORA_SNOWFLAKE_ACCOUNT" in ei.value.details["missing_settings"]
+
+
+def test_incident_filters_are_bound_parameters_not_sql_text():
+    sql, params = build_incident_query(
+        "REVORA_DB.CORE.INCIDENTS", IncidentFilter("critical", "open'; DROP TABLE X; --", "A-1"), 10
+    )
+    assert "DROP" not in sql and "%(status)s" in sql and "%(severity)s" in sql
+    assert params == {"limit": 10, "severity": "CRITICAL", "status": "OPEN'; DROP TABLE X; --", "application_id": "A-1"}
+    assert sql.startswith("SELECT INCIDENT_ID, APPLICATION_ID, SEVERITY, STATUS, OPENED_AT FROM")
+
+
+def test_rows_are_bounded_and_truncation_reported():
+    conn = FakeConn(rows={"CLOUD_RESOURCES": [{"ID": i} for i in range(10)]})
+    from revora_api.contracts import ENTITY_TABLES
+
+    res = repo_with(conn).fetch_entities(ENTITY_TABLES["CloudResource"], 3)
+    assert len(res.rows) == 3 and res.truncated
+    sql, params, timeout = conn.calls[0]
+    assert params == {"limit": 3} and timeout == 30 and "REVORA_DB.CORE.CLOUD_RESOURCES" in sql
+    assert conn.closed == 1
+
+
+def test_transient_errors_are_retried_then_succeed():
+    conn = FakeConn(fail=[sf_errors.OperationalError("net"), sf_errors.OperationalError("net")])
+    assert repo_with(conn).ping() == {"A": 1}
+    assert len(conn.calls) == 3
+
+
+def test_transient_errors_exhaust_retries():
+    conn = FakeConn(fail=[sf_errors.OperationalError("x")] * 3)
+    with pytest.raises(DataSourceUnavailable):
+        repo_with(conn).ping()
+    assert len(conn.calls) == 3
+
+
+def test_programming_errors_are_not_retried_and_not_leaked():
+    conn = FakeConn(fail=[sf_errors.ProgrammingError(msg="SQL compilation error: secret detail", errno=1003)])
+    with pytest.raises(DataSourceUnavailable) as ei:
+        repo_with(conn).ping()
+    assert len(conn.calls) == 1 and "secret" not in ei.value.message
+
+
+def test_permission_errors_map_to_permission_denied():
+    conn = FakeConn(fail=[sf_errors.ProgrammingError(msg="Insufficient privileges", errno=3001)])
+    with pytest.raises(DataSourcePermission):
+        repo_with(conn).fetch_registry_models()
+
+
+def test_describe_semantic_view_requires_exact_listed_name():
+    conn = FakeConn(
+        rows={
+            "SHOW SEMANTIC VIEWS": [{"name": "SERVICE_HEALTH", "schema_name": "SEMANTICS"}],
+            "DESCRIBE": [{"object_kind": "METRIC"}],
+        }
+    )
+    r = repo_with(conn)
+    with pytest.raises(NotFound):
+        r.describe_semantic_view("SEMANTICS", 'X" ; DROP')
+    assert r.describe_semantic_view("SEMANTICS", "SERVICE_HEALTH") == [{"object_kind": "METRIC"}]
+    assert conn.calls[-1][0] == 'DESCRIBE SEMANTIC VIEW "REVORA_DB"."SEMANTICS"."SERVICE_HEALTH"'
+
+
+def test_summary_uses_the_v2_metric_expressions():
+    conn = FakeConn(rows={"TOTAL_INCIDENTS": [{"TOTAL_INCIDENTS": 5, "UNRESOLVED_INCIDENTS": 4}]})
+    repo_with(conn).incident_summary()
+    sql = conn.calls[0][0]
+    assert "SUM(CASE WHEN UPPER(STATUS) IN ('RESOLVED', 'CLOSED') THEN 0 ELSE 1 END)" in sql
+    assert "COALESCE(UPPER(STATUS), '') NOT IN ('RESOLVED', 'CLOSED')" in sql

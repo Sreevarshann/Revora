@@ -3,7 +3,10 @@ The CLI stays the source of truth; this module only calls its command functions.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
+import re
 import sys
 import tempfile
 from functools import lru_cache
@@ -14,6 +17,14 @@ from typing import Any
 from ..settings import REPO_ROOT
 
 CHECKER_PATH = REPO_ROOT / "tools" / "ossie_check.py"
+# Temp files the checker reads are an implementation detail; never show their paths to clients.
+_TEMP_PATH = re.compile(r"\S*revora-ossie-[^/\s]+/(\w+)\.yaml")
+
+
+def _scrub(out: dict[str, Any]) -> dict[str, Any]:
+    for f in out["findings"]:
+        f["message"] = _TEMP_PATH.sub(lambda m: m.group(1), f["message"])
+    return out
 
 
 @lru_cache(maxsize=1)
@@ -42,12 +53,13 @@ def validate_text(text: str, schema_path: Path) -> dict[str, Any]:
     mod = checker()
     rep = mod.Report("validate", {"source": "studio"})
     try:
-        _with_file(text, lambda p: mod.cmd_validate(rep, p, str(schema_path), False))
+        with contextlib.redirect_stdout(io.StringIO()):
+            _with_file(text, lambda p: mod.cmd_validate(rep, p, str(schema_path), False))
     except mod.ToolError as exc:
         rep.add("V001", str(exc))
     out: dict[str, Any] = rep.to_dict(_status(rep))
     out.pop("inputs", None)
-    return out
+    return _scrub(out)
 
 
 def compare_texts(a: str, b: str, mode: str = "version") -> dict[str, Any]:
@@ -58,12 +70,11 @@ def compare_texts(a: str, b: str, mode: str = "version") -> dict[str, Any]:
         pa.write_text(a, encoding="utf-8")
         pb.write_text(b, encoding="utf-8")
         try:
-            mod.cmd_compare(rep, str(pa), str(pb), mode)
+            # the CLI prints a table; the API returns the same data as JSON
+            with contextlib.redirect_stdout(io.StringIO()):
+                mod.cmd_compare(rep, str(pa), str(pb), mode)
         except mod.ToolError as exc:
             rep.add("C000", str(exc))
     out: dict[str, Any] = rep.to_dict(_status(rep))
     out.pop("inputs", None)
-    # temp paths are meaningless to clients
-    for f in out["findings"]:
-        f["message"] = f["message"].replace(str(pa), "A").replace(str(pb), "B")
-    return out
+    return _scrub(out)

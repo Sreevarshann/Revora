@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     max_graph_depth: int = Field(default=3, ge=1, le=6)
     max_graph_nodes: int = Field(default=200, ge=1, le=2000)
     transient_retries: int = Field(default=2, ge=0, le=5)
+    # Two 256 KiB YAML documents (compare) plus JSON escaping overhead.
+    max_request_bytes: int = Field(default=1_100_000, ge=1024, le=10_000_000)
 
     # Paths (source-controlled artefacts)
     repo_root: Path = REPO_ROOT

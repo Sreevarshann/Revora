@@ -3025,6 +3025,7 @@
       "schema": {
        "anyOf": [
         {
+         "maxLength": 100,
          "type": "string"
         },
         {
@@ -3243,6 +3244,7 @@
       "name": "from",
       "required": true,
       "schema": {
+       "maxLength": 200,
        "title": "From",
        "type": "string"
       }
@@ -3252,6 +3254,7 @@
       "name": "to",
       "required": true,
       "schema": {
+       "maxLength": 200,
        "title": "To",
        "type": "string"
       }

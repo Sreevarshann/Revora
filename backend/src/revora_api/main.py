@@ -20,6 +20,7 @@ from .data.snowflake import SnowflakeRepository
 from .deps import AppContext
 from .domain.ontology import load_ontology
 from .errors import ApiError
+from .limits import BodyLimitMiddleware
 from .logging_setup import configure_logging, log
 from .ossie.library import ModelLibrary
 from .services.bridge import MappingService
@@ -81,6 +82,9 @@ def create_app(
         allow_credentials=False,
         expose_headers=["X-Request-ID"],
     )
+
+    # Added last so it runs first: oversized bodies are refused before anything reads them.
+    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_request_bytes)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:

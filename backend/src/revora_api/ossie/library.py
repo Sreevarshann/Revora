@@ -13,6 +13,7 @@ from ..data.base import Repository
 from ..errors import BadRequest, NotFound
 from ..settings import Settings
 from .checker import validate_text
+from .guards import dicts
 
 
 @dataclass
@@ -41,21 +42,21 @@ def parse(text: str) -> dict[str, Any]:
 def dialects_of(expr: Any) -> dict[str, str]:
     if isinstance(expr, dict):
         return {
-            str(d.get("dialect")): str(d.get("expression")) for d in expr.get("dialects") or [] if isinstance(d, dict)
+            str(d.get("dialect")): str(d.get("expression")) for d in dicts(expr.get("dialects")) if isinstance(d, dict)
         }
     return {}
 
 
 def summarize(doc: dict[str, Any]) -> dict[str, Any]:
-    models = [m for m in doc.get("semantic_model") or [] if isinstance(m, dict)]
+    models = dicts(doc.get("semantic_model"))
     out = []
     for m in models:
-        ds = [d for d in m.get("datasets") or [] if isinstance(d, dict)]
+        ds = [d for d in dicts(m.get("datasets")) if isinstance(d, dict)]
         dia: set[str] = set()
         for d in ds:
-            for f in d.get("fields") or []:
+            for f in dicts(d.get("fields")):
                 dia |= set(dialects_of(f.get("expression")))
-        for met in m.get("metrics") or []:
+        for met in dicts(m.get("metrics")):
             dia |= set(dialects_of(met.get("expression")))
         ext = bool(m.get("custom_extensions")) or any(d.get("custom_extensions") for d in ds)
         out.append(
@@ -63,9 +64,9 @@ def summarize(doc: dict[str, Any]) -> dict[str, Any]:
                 "name": m.get("name"),
                 "description": m.get("description"),
                 "datasets": len(ds),
-                "fields": sum(len(d.get("fields") or []) for d in ds),
-                "relationships": len(m.get("relationships") or []),
-                "metrics": len(m.get("metrics") or []),
+                "fields": sum(len(dicts(d.get("fields"))) for d in ds),
+                "relationships": len(dicts(m.get("relationships"))),
+                "metrics": len(dicts(m.get("metrics"))),
                 "dialects": sorted(dia),
                 "has_custom_extensions": ext,
             }

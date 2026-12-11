@@ -90,6 +90,20 @@ class Report:
                 "findings": [asdict(f) for f in self.findings], "details": self.details}
 
 
+# Untrusted documents can put any type anywhere. The schema check reports wrong types;
+# these guards keep the lint and comparison from crashing on them.
+def dicts(x: Any) -> list[dict]:
+    return [i for i in x if isinstance(i, dict)] if isinstance(x, list) else []
+
+
+def strs(x: Any) -> list[str]:
+    return [i for i in x if isinstance(i, str)] if isinstance(x, list) else []
+
+
+def keylists(x: Any) -> list[list[str]]:
+    return [strs(u) for u in x if isinstance(u, list)] if isinstance(x, list) else []
+
+
 # ----------------------------------------------------------------------- helpers
 def load_yaml(path: str) -> dict:
     try:
@@ -112,7 +126,7 @@ def read_text(path: str) -> str:
 def dialects(expr: Any) -> dict[str, str]:
     if not isinstance(expr, dict):
         return {}
-    return {d.get("dialect"): d.get("expression", "") for d in expr.get("dialects") or [] if isinstance(d, dict)}
+    return {d.get("dialect"): d.get("expression", "") for d in dicts(expr.get("dialects")) if isinstance(d, dict)}
 
 
 def models(doc: dict) -> list[dict]:
@@ -171,7 +185,7 @@ def cmd_validate(rep: Report, path: str, schema_path: str | None, no_schema: boo
         fields_by_ds: dict[str, set[str]] = {}
         all_field_names: set[str] = set()
 
-        for di, ds in enumerate(m.get("datasets") or []):
+        for di, ds in enumerate(dicts(m.get("datasets"))):
             dname = str(ds.get("name", f"#{di}"))
             dpath = f"{base}/datasets/{di}"
             if dname in datasets:
@@ -185,7 +199,7 @@ def cmd_validate(rep: Report, path: str, schema_path: str | None, no_schema: boo
                 rep.add("V012", f"dataset '{dname}' source {src!r} is not a database.schema.table identifier",
                         f"{dpath}/source", severity="warning")
             names: set[str] = set()
-            for fi, f in enumerate(ds.get("fields") or []):
+            for fi, f in enumerate(dicts(ds.get("fields"))):
                 fname = str(f.get("name"))
                 if fname in names:
                     rep.add("V013", f"duplicate field '{dname}.{fname}'", f"{dpath}/fields/{fi}")
@@ -195,23 +209,23 @@ def cmd_validate(rep: Report, path: str, schema_path: str | None, no_schema: boo
                                     "(Snowflake import silently skips it)", f"{dpath}/fields/{fi}")
             fields_by_ds[dname] = names
             all_field_names |= {n.upper() for n in names}
-            for pk in ds.get("primary_key") or []:
+            for pk in strs(ds.get("primary_key")):
                 if pk not in names:
                     rep.add("V014", f"primary_key '{dname}.{pk}' is not a declared field", f"{dpath}/primary_key")
-            for uk in ds.get("unique_keys") or []:
+            for uk in keylists(ds.get("unique_keys")):
                 for col in uk:
                     if col not in names:
                         rep.add("V014", f"unique key column '{dname}.{col}' is not a declared field", f"{dpath}/unique_keys")
 
         rel_names: set[str] = set()
-        for ri, r in enumerate(m.get("relationships") or []):
+        for ri, r in enumerate(dicts(m.get("relationships"))):
             rpath = f"{base}/relationships/{ri}"
             rname = str(r.get("name"))
             if rname in rel_names:
                 rep.add("V024", f"duplicate relationship '{rname}'", rpath)
             rel_names.add(rname)
             fr, to = r.get("from"), r.get("to")
-            fc, tc = r.get("from_columns") or [], r.get("to_columns") or []
+            fc, tc = strs(r.get("from_columns")), strs(r.get("to_columns"))
             for side, cols in ((fr, fc), (to, tc)):
                 if side not in datasets:
                     rep.add("V020", f"relationship '{rname}' references unknown dataset '{side}'", rpath)
@@ -222,15 +236,15 @@ def cmd_validate(rep: Report, path: str, schema_path: str | None, no_schema: boo
             if len(fc) != len(tc):
                 rep.add("V023", f"relationship '{rname}' has {len(fc)} from_columns but {len(tc)} to_columns", rpath)
             if to in datasets:
-                keys = [list(datasets[to].get("primary_key") or [])] + [list(u) for u in datasets[to].get("unique_keys") or []]
+                keys = [list(strs(datasets[to].get("primary_key")))] + [list(u) for u in keylists(datasets[to].get("unique_keys"))]
                 if sorted(tc) not in [sorted(k) for k in keys if k]:
                     rep.add("V022", f"relationship '{rname}': to_columns {tc} are not the primary/unique key of '{to}' "
                                     "(the 'one' side must be keyed)", rpath)
 
-        metric_names = [str(x.get("name")) for x in m.get("metrics") or []]
+        metric_names = [str(x.get("name")) for x in dicts(m.get("metrics"))]
         upper_metrics = {n.upper() for n in metric_names}
         seen: set[str] = set()
-        for xi, met in enumerate(m.get("metrics") or []):
+        for xi, met in enumerate(dicts(m.get("metrics"))):
             xname = str(met.get("name"))
             xpath = f"{base}/metrics/{xi}"
             if xname.upper() in seen:
@@ -336,7 +350,7 @@ def cmd_simulate(rep: Report, yaml_path: str, sql_path: str, expect: str | None)
     db = sqlite3.connect(":memory:")
     got: dict[str, Any] = {}
     for m in models(doc):
-        for ds in m.get("datasets") or []:
+        for ds in dicts(m.get("datasets")):
             table = str(ds["source"]).split(".")[-1]
             seed = re.search(r"MERGE INTO\s+\S*" + re.escape(table) + r"\b.*?FROM VALUES\s*(.*?)\)\s*s\b", sql, re.S | re.I)
             ddl = re.search(r"CREATE TABLE IF NOT EXISTS\s+\S*" + re.escape(table) + r"\s*\((.*?)\)\s*COMMENT", sql, re.S | re.I)
@@ -346,7 +360,7 @@ def cmd_simulate(rep: Report, yaml_path: str, sql_path: str, expect: str | None)
             cols = [ln.strip().split()[0] for ln in ddl.group(1).strip().split("\n")]
             db.execute(f"CREATE TABLE {ds['name']} ({', '.join(cols)})")
             db.execute(f"INSERT INTO {ds['name']} VALUES {seed.group(1).strip()}")
-        for met in m.get("metrics") or []:
+        for met in dicts(m.get("metrics")):
             expr = dialects(met.get("expression")).get("ANSI_SQL")
             if not expr:
                 rep.add("M002", f"metric {met.get('name')} has no ANSI_SQL expression to simulate", severity="warning")
@@ -407,9 +421,9 @@ def cmd_compare(rep: Report, a_path: str, b_path: str, mode: str) -> None:
         if mb is None:
             rep.add("C001", f"model {name} missing from {b_path}")
             continue
-        native_b = {str(x.get("name")).upper(): x for x in mb.get("metrics") or []}
-        ext_scopes = [mb.get("custom_extensions")] + [ds.get("custom_extensions") for ds in mb.get("datasets") or []]
-        for met in ma.get("metrics") or []:
+        native_b = {str(x.get("name")).upper(): x for x in dicts(mb.get("metrics"))}
+        ext_scopes = [mb.get("custom_extensions")] + [ds.get("custom_extensions") for ds in dicts(mb.get("datasets"))]
+        for met in dicts(ma.get("metrics")):
             mn = str(met.get("name")).upper()
             want = norm_expr(snowflake_expr(met.get("expression")))
             if mn in native_b:
@@ -434,14 +448,14 @@ def cmd_compare(rep: Report, a_path: str, b_path: str, mode: str) -> None:
                 rep.add("C012", f"{name}.{mn}: missing")
                 changes.append(f"metric {mn} removed")
             metric_rows.append({"model": name, "metric": mn, "status": status})
-        added = set(native_b) - {str(x.get("name")).upper() for x in ma.get("metrics") or []}
+        added = set(native_b) - {str(x.get("name")).upper() for x in dicts(ma.get("metrics"))}
         for mn in sorted(added):
             changes.append(f"metric {mn} added")
             metric_rows.append({"model": name, "metric": mn, "status": "ADDED"})
 
         def ds_map(m: dict) -> dict[str, set[str]]:
-            return {str(d.get("name")).upper(): {str(f.get("name")).upper() for f in d.get("fields") or []}
-                    for d in m.get("datasets") or []}
+            return {str(d.get("name")).upper(): {str(f.get("name")).upper() for f in dicts(d.get("fields"))}
+                    for d in dicts(m.get("datasets"))}
         da, db_ = ds_map(ma), ds_map(mb)
         for ds in sorted(set(da) | set(db_)):
             if ds not in db_:
@@ -457,17 +471,17 @@ def cmd_compare(rep: Report, a_path: str, b_path: str, mode: str) -> None:
                 if db_[ds] - da[ds]:
                     changes.append(f"{ds} fields added {sorted(db_[ds] - da[ds])}")
                 sev = "error" if mode == "export" else "warning"
-                dsa = next(d for d in ma.get("datasets") or [] if str(d.get("name")).upper() == ds)
-                dsb = next(d for d in mb.get("datasets") or [] if str(d.get("name")).upper() == ds)
-                pka = sorted(c.upper() for c in dsa.get("primary_key") or [])
-                pkb = sorted(c.upper() for c in dsb.get("primary_key") or [])
+                dsa = next(d for d in dicts(ma.get("datasets")) if str(d.get("name")).upper() == ds)
+                dsb = next(d for d in dicts(mb.get("datasets")) if str(d.get("name")).upper() == ds)
+                pka = sorted(c.upper() for c in strs(dsa.get("primary_key")))
+                pkb = sorted(c.upper() for c in strs(dsb.get("primary_key")))
                 if pka != pkb:
                     rep.add("C023", f"{name}.{ds}: primary key {pka} -> {pkb}", severity=sev)
                     changes.append(f"{ds} primary key changed")
 
                 def roles(d: dict) -> dict[str, str]:
                     out = {}
-                    for f in d.get("fields") or []:
+                    for f in dicts(d.get("fields")):
                         dim = f.get("dimension")
                         out[str(f.get("name")).upper()] = ("fact" if dim is None else
                                                            "time_dimension" if (dim or {}).get("is_time") else "dimension")
@@ -480,8 +494,8 @@ def cmd_compare(rep: Report, a_path: str, b_path: str, mode: str) -> None:
 
         def rel_set(m: dict) -> set[tuple]:
             return {(str(r.get("from")).upper(), str(r.get("to")).upper(),
-                     tuple(c.upper() for c in r.get("from_columns") or []),
-                     tuple(c.upper() for c in r.get("to_columns") or [])) for r in m.get("relationships") or []}
+                     tuple(c.upper() for c in strs(r.get("from_columns"))),
+                     tuple(c.upper() for c in strs(r.get("to_columns")))) for r in dicts(m.get("relationships"))}
         ra, rb = rel_set(ma), rel_set(mb)
         for r in sorted(ra - rb):
             rep.add("C030", f"{name}: relationship {r[0]}->{r[1]} {list(r[2])}->{list(r[3])} missing in {b_path}",

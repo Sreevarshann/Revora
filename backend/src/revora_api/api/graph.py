@@ -12,8 +12,19 @@ from .convert import edge_out, findings, node_out, prov
 router = APIRouter(prefix="/api/v1/graph", tags=["graph"])
 
 
+MAX_LIST_PARAM = 1000  # characters; the ontology has a handful of classes and relationship types
+MAX_LIST_ITEMS = 50
+
+
 def _split(v: str | None) -> set[str] | None:
-    return {x.strip() for x in v.split(",") if x.strip()} if v else None
+    if not v:
+        return None
+    if len(v) > MAX_LIST_PARAM:
+        raise BadRequest("Filter list is too long.", details={"max_length": MAX_LIST_PARAM})
+    items = {x.strip() for x in v.split(",") if x.strip()}
+    if len(items) > MAX_LIST_ITEMS:
+        raise BadRequest("Too many filter values.", details={"max_items": MAX_LIST_ITEMS})
+    return items
 
 
 def _expand_classes(c: AppContext, names: set[str] | None) -> set[str] | None:
@@ -61,7 +72,7 @@ def graph(
 @router.get("/entities", response_model=list[NodeOut], summary="Search entities by label or id")
 def entities(
     q: str | None = Query(None, max_length=100),
-    class_name: str | None = None,
+    class_name: str | None = Query(None, max_length=100),
     limit: int = Query(25, ge=1, le=200),
     c: AppContext = Depends(ctx),
 ) -> list[NodeOut]:
@@ -131,8 +142,8 @@ def neighborhood(
 
 @router.get("/path", response_model=PathOut, summary="Shortest explained path between two entities")
 def path(
-    source: str = Query(..., alias="from"),
-    target: str = Query(..., alias="to"),
+    source: str = Query(..., alias="from", max_length=200),
+    target: str = Query(..., alias="to", max_length=200),
     max_depth: int = Query(4, ge=1, le=6),
     directed: bool = False,
     c: AppContext = Depends(ctx),

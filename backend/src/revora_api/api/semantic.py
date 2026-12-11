@@ -6,11 +6,13 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from ..deps import AppContext, ctx
-from ..errors import BadRequest, DataSourceNotConfigured
+from ..errors import BadRequest, DataSourceNotConfigured, NotFound
 from ..ossie import roundtrip
 from ..ossie.checker import compare_texts, validate_text
 from ..ossie.diff import diff_models, pair_models, summarize_changes
+from ..ossie.guards import dicts
 from ..ossie.library import parse
+from ..ossie.untrusted import check_untrusted_yaml
 from ..schemas import (
     CompareOut,
     CompareRequest,
@@ -72,6 +74,7 @@ def model(model_id: str, c: AppContext = Depends(ctx)) -> ModelDetailOut:
     summary="Validate Ossie YAML against the pinned 0.1.1 schema and Revora lint (no execution)",
 )
 def validate(body: ValidateRequest, c: AppContext = Depends(ctx)) -> ValidationOut:
+    check_untrusted_yaml(body.yaml)
     return ValidationOut(**validate_text(body.yaml, c.settings.ossie_schema_path))
 
 
@@ -80,6 +83,7 @@ def _text(c: AppContext, model_id: str | None, text: str | None, side: str) -> t
         raise BadRequest(f"Provide exactly one of {side}_id or {side}_yaml.")
     if model_id:
         return model_id, c.library.get(model_id).text
+    check_untrusted_yaml(str(text), field=f"{side}_yaml")
     return f"{side}:inline", str(text)
 
 
@@ -108,10 +112,10 @@ def compare(body: CompareRequest, c: AppContext = Depends(ctx)) -> CompareOut:
         identical_text=a_text == b_text,
         pairs=out_pairs,  # type: ignore[arg-type]
         unpaired_a=sorted(
-            str(m.get("name")) for m in a_doc.get("semantic_model") or [] if str(m.get("name")) not in paired_a
+            str(m.get("name")) for m in dicts(a_doc.get("semantic_model")) if str(m.get("name")) not in paired_a
         ),
         unpaired_b=sorted(
-            str(m.get("name")) for m in b_doc.get("semantic_model") or [] if str(m.get("name")) not in paired_b
+            str(m.get("name")) for m in dicts(b_doc.get("semantic_model")) if str(m.get("name")) not in paired_b
         ),
         validator=ValidationOut(**validator),
         equivalent=validator.get("details", {}).get("equivalent"),
@@ -161,8 +165,11 @@ def view(schema: str, name: str, c: AppContext = Depends(ctx)) -> SemanticViewDe
     _require_snowflake(c)
     rows = c.repo.describe_semantic_view(schema, name)
     listing = next(
-        r for r in c.repo.list_semantic_views() if str(r.get("schema_name")) == schema and str(r.get("name")) == name
+        (r for r in c.repo.list_semantic_views() if str(r.get("schema_name")) == schema and str(r.get("name")) == name),
+        None,
     )
+    if listing is None:
+        raise NotFound("Semantic view not found.", details={"schema": schema, "name": name})
     metrics = [r for r in rows if str(r.get("object_kind", "")).upper() in ("METRIC", "DERIVED_METRIC")]
     return SemanticViewDetailOut(
         view=_view(listing),

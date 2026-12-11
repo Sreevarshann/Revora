@@ -4,7 +4,7 @@
  * the backend holds Snowflake access, and the browser never receives it.
  */
 export const BACKEND_URL = (process.env.REVORA_API_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
-export const MAX_BODY_BYTES = 300_000;
+export const MAX_BODY_BYTES = 1_100_000; // matches the backend cap (two 256 KiB YAML documents + JSON escaping)
 export const TIMEOUT_MS = 35_000;
 
 const ALLOWED = [/^health(\/ready)?$/, /^api\/v1\/[^?#]+$/];

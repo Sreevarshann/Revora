@@ -19,6 +19,7 @@ import re
 from typing import Any
 
 from .checker import checker
+from .guards import dicts, strs
 from .library import dialects_of
 
 KNOWN_MODEL_KEYS = {"name", "description", "datasets", "relationships", "metrics", "custom_extensions", "ai_context"}
@@ -40,7 +41,7 @@ def _norm(expr: str) -> str:
 
 
 def _by_name(items: Any) -> dict[str, dict[str, Any]]:
-    return {str(i.get("name")).lower(): i for i in items or [] if isinstance(i, dict) and i.get("name")}
+    return {str(i.get("name")).lower(): i for i in dicts(items) if i.get("name")}
 
 
 def _change(kind: str, object_type: str, path: str, message: str, a: Any = None, b: Any = None) -> dict[str, Any]:
@@ -70,7 +71,7 @@ def _role(field: dict[str, Any]) -> str:
 
 
 def _in_extensions(model: dict[str, Any], metric: str) -> bool:
-    blobs = [model.get("custom_extensions")] + [d.get("custom_extensions") for d in model.get("datasets") or []]
+    blobs = [model.get("custom_extensions")] + [d.get("custom_extensions") for d in dicts(model.get("datasets"))]
     needle = re.compile(rf"\b{re.escape(metric)}\b", re.IGNORECASE)
     return any(b and needle.search(json.dumps(b, default=str)) for b in blobs)
 
@@ -91,8 +92,8 @@ def diff_models(a: dict[str, Any], b: dict[str, Any]) -> list[dict[str, Any]]:
             out.append(_change("semantic", "dataset", n, "source changed", x.get("source"), y.get("source")))
         elif x.get("source") != y.get("source"):
             out.append(_change("formatting", "dataset", n, "source spelling changed", x.get("source"), y.get("source")))
-        pka = [str(k).lower() for k in x.get("primary_key") or []]
-        pkb = [str(k).lower() for k in y.get("primary_key") or []]
+        pka = [str(k).lower() for k in strs(x.get("primary_key"))]
+        pkb = [str(k).lower() for k in strs(y.get("primary_key"))]
         if pka != pkb:
             out.append(_change("semantic", "primary_key", n, "primary key changed", pka, pkb))
         fa, fb = _by_name(x.get("fields")), _by_name(y.get("fields"))
@@ -148,8 +149,8 @@ def _keys(object_type: str, x: dict[str, Any], y: dict[str, Any], known: set[str
 
 
 def pair_models(a_doc: dict[str, Any], b_doc: dict[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    am = [m for m in a_doc.get("semantic_model") or [] if isinstance(m, dict)]
-    bm = [m for m in b_doc.get("semantic_model") or [] if isinstance(m, dict)]
+    am = [m for m in dicts(a_doc.get("semantic_model"))]
+    bm = [m for m in dicts(b_doc.get("semantic_model"))]
     by_b = {str(m.get("name")).lower(): m for m in bm}
     pairs = [(m, by_b[str(m.get("name")).lower()]) for m in am if str(m.get("name")).lower() in by_b]
     if not pairs and len(am) == 1 and len(bm) == 1:  # an export may rename the model

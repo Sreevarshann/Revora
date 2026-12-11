@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 
 import { BACKEND_URL, MAX_BODY_BYTES, TIMEOUT_MS, allowedPath, errorResponse } from "@/lib/api/proxy";
 
+const tooLarge = () => errorResponse(413, "PAYLOAD_TOO_LARGE", "Request body is too large.");
+
 async function forward(request: NextRequest, segments: string[], method: "GET" | "POST"): Promise<Response> {
   const path = allowedPath(segments);
   if (!path) return errorResponse(404, "NOT_FOUND", "Unknown API path.");
@@ -11,8 +13,12 @@ async function forward(request: NextRequest, segments: string[], method: "GET" |
   if (rid) headers["X-Request-ID"] = rid;
   let body: string | undefined;
   if (method === "POST") {
-    body = await request.text();
-    if (body.length > MAX_BODY_BYTES) return errorResponse(413, "PAYLOAD_TOO_LARGE", "Request body is too large.");
+    // Refuse on the declared size before reading; then count real bytes, not UTF-16 units.
+    const declared = Number(request.headers.get("content-length") ?? "0");
+    if (!Number.isFinite(declared) || declared > MAX_BODY_BYTES) return tooLarge();
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > MAX_BODY_BYTES) return tooLarge();
+    body = new TextDecoder().decode(bytes);
     headers["Content-Type"] = "application/json";
   }
   try {

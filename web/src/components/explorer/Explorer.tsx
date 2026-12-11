@@ -8,7 +8,7 @@ import type { NodeOut } from "@/lib/api/types";
 import { alertText, applyMode, GRAPH_MODES, incidentAlerts, MODE_COPY, type GraphMode } from "@/lib/graph/modes";
 import { initialState, neighbourhoodOf, pathNodeIds, reducer, visibleGraph } from "@/lib/graph/state";
 import { visualFor } from "@/lib/graph/visual";
-import { DESKTOP_QUERY, useMedia } from "@/lib/ui/useMedia";
+import { DESKTOP_QUERY, PHONE_QUERY, useMedia } from "@/lib/ui/useMedia";
 import { rovingKeyDown } from "@/lib/ui/roving";
 import { cx } from "../ui/cx";
 
@@ -16,6 +16,7 @@ import { Button, Chip, EmptyState, LoadingBlock } from "../ui/primitives";
 import { ErrorState, ProvenanceBar } from "../ui/states";
 import { EntitySearch } from "./EntitySearch";
 import { GraphCanvas } from "./GraphCanvas";
+import { HierarchyOutline } from "./HierarchyOutline";
 import { EdgeInspector, NodeInspector, PathPanel } from "./Inspector";
 import { ClassTree, RelationshipFilter } from "./OntologySidebar";
 
@@ -38,6 +39,9 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
     return saved && (GRAPH_MODES as string[]).includes(saved) ? (saved as GraphMode) : "simple";
   });
   const wide = useMedia(DESKTOP_QUERY);
+  const phone = useMedia(PHONE_QUERY, false);
+  // Phones show Simple mode as a readable outline unless the user asks for the diagram.
+  const [phoneDiagram, setPhoneDiagram] = useState(false);
 
   const setMode = (m: GraphMode) => {
     setModeState(m);
@@ -230,6 +234,11 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
           <div className="flex flex-wrap items-center gap-1.5">
             {busy && <span role="status" className="text-[12px] text-muted">Traversing…</span>}
             <span className="hidden sm:contents"><Chip>{nodes.length} entities · {edges.length} links</Chip></span>
+            {phone && mode === "simple" && view === "graph" && (
+              <Button variant="ghost" ariaPressed={phoneDiagram} onClick={() => setPhoneDiagram((d) => !d)}>
+                Diagram
+              </Button>
+            )}
             <Button variant="ghost" ariaLabel="Show graph" ariaPressed={view === "graph"} onClick={() => setView("graph")}><LayoutGrid size={14} /></Button>
             <Button variant="ghost" ariaLabel="Show as list" ariaPressed={view === "list"} onClick={() => setView("list")}><List size={14} /></Button>
             <Button onClick={() => dispatch({ type: "reset", graph })}><RotateCcw size={13} aria-hidden /> Reset</Button>
@@ -244,6 +253,9 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             <div className="p-6"><EmptyState title="Nothing to show" icon={<Network size={22} />}>
               Every class or relationship is filtered out, or the data source returned no entities.
             </EmptyState></div>
+          ) : view === "graph" && phone && mode === "simple" && !phoneDiagram ? (
+            <HierarchyOutline nodes={nodes} edges={edges} alerts={alerts} selected={state.selectedNode}
+              onSelect={(id) => dispatch({ type: "select-node", id })} />
           ) : view === "graph" ? (
             <GraphCanvas nodes={nodes} edges={edges} selectedNode={state.selectedNode} selectedEdge={state.selectedEdge}
               highlight={highlight} pathNodes={pathNodes} pathEdges={pathEdges} expanded={expanded}

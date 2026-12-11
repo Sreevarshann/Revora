@@ -16,3 +16,4 @@ export function useMedia(query: string, serverValue = true): boolean {
 }
 
 export const DESKTOP_QUERY = "(min-width: 1024px)";
+export const PHONE_QUERY = "(max-width: 639px)";

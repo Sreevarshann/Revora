@@ -172,11 +172,13 @@ Evidence levels: **Verified locally** means automated tests and/or a manual brow
 | F. Ossie Studio (library, inspector, compare, round-trip lab; import disabled) | Done | Verified locally against fixture data and committed YAML; round-trip evidence comes from the transcribed Snowflake capture | `c383710`, `a67cb79` |
 | G. Explainable intelligence (incident impact, application health, department exposure) | Done on fixture | Verified locally on fixture data. Metric SQL mirrors the V2 definitions; it has not run against Snowflake | `c383710`, `a67cb79` |
 | H. Tests and security | Done | 61 backend + 25 Ossie checker + 29 web tests; pip-audit and npm audit report no known vulnerabilities; proxy allow-list tested | all |
-| I. Developer experience (Makefile, CI, OpenAPI drift check) | Done locally | `make check` passes. **CI has never run on GitHub** because there is no remote | `43c0425` |
+| I. Developer experience (Makefile, CI, OpenAPI drift check) | Done locally | `make check` passes; GitHub Actions CI (backend, web, gitleaks secrets scan) is green on `main` | `43c0425`, `1cd2c91` |
 
 | SHACL validation (`ontology/shapes.ttl`, pySHACL, `/api/v1/ontology/shacl`, System page and Explorer inspector) | Done on fixture | Verified locally: 13 backend SHACL tests (each shape fires and does not over-fire), 3 web tests incl. axe, browser check of System → Explorer link. The fixture has one planted violation (A-FERRO, no owner). Not yet run on Snowflake data | `feat(ontology): validate the entity graph with SHACL shapes` |
 
 | R2RML mapping and Model Bridge (`ontology/mappings.r2rml.ttl`, `/api/v1/ontology/bridge`, `/bridge` page) | Done | Verified locally: applying the mapping to the fixture rows yields exactly the backend's RDF view (106 triples); 6 mutation tests show each check (R001–R008) fires; bridge served from Git even with Snowflake unconfigured; web test incl. axe; browser check. 5 columns verified in Snowflake, 12 are contract candidates. Not executed against Snowflake | `feat(ontology): add R2RML mapping and model bridge` |
 
-**Not started:** Cortex Search, Cortex Agents, MCP, deployment.
+| Frontend revamp, Gates 1–2 (tokens, product mark, grouped shell with rail and accessible drawer, command palette, overflow fixes, Explorer full screen and phone sheet) | Partial | Verified locally: 42 web tests incl. axe on the shell; 0 px overflow across 9 routes × 6 widths; canvas widths measured. 51/800 checkpoints done. Remaining gates are listed in `docs/FRONTEND_AUDIT.md` | `a3a6466`, `c588f82` |
+
+**Not started:** Cortex Search, Cortex Agents, MCP, deployment. The engineering milestones M0–M16 are tracked in `docs/ENGINEERING_STATE.md`.
 

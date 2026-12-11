@@ -69,3 +69,29 @@ Revora is a precision instrument for meaning. The interface keeps the porcelain 
 - Perpetual animation.
 - Uppercase blocks of dense text.
 - Fake metrics, logos or quotes.
+
+## Progress after Gates 1–2 (2026-12-11, commits `a3a6466`, `c588f82`)
+
+These figures were measured in the local preview (fixture backend, Chromium) with the same iframe `scrollWidth` audit as the baseline. The screenshots are in `docs/screenshots/after/`.
+
+| Baseline defect | Status | Evidence |
+|---|---|---|
+| 1. Phone overflow | **Fixed** | 9 routes × 320/360/390/768/1024/1440: 0 px horizontal overflow (was up to 441 px on Round-trip) |
+| 2. Mobile Explorer | **Mostly fixed** | Canvas 390×639; the minimap is hidden on phones; the inspector is a minimisable bottom sheet. *Open:* the selected node isn't re-centred above the sheet |
+| 3. Drawer focus | **Fixed** | `inert` when closed, `aria-modal`, focus trap, Escape returns focus to the menu button (unit-tested) |
+| 4. Small targets | **Partly fixed** | Menu, search, close and nav rows are 44 px on phones. *Open:* the Explorer toolbar buttons and inspector actions are still 32 px |
+| 5. Narrow canvas | **Fixed at ≥1280** | Canvas 704 px @1280, 864 @1440, 1084 @1920; full screen gives 1120×821 @1440. *Open:* 448 px @1024 unless the rail is collapsed |
+| 6. Graph labels | **Partly fixed** | All 10–10.5 px text raised to 11 px. *Open:* edge labels still overlap where edges bundle |
+| 7. Generic identity | **Partly fixed** | New product mark, grouped navigation. *Open:* the Overview hierarchy and its entry into the graph |
+| 8. Path colour | **Fixed** | Dedicated `--path` / `--canvas-path` magenta, separate from verified teal |
+| 9. Global search | **Fixed** | Command palette (⌘K / Ctrl+K / "/"), searching pages plus live entity search |
+| 10. Shortcut help and nav descriptions | **Partly fixed** | Grouped nav with descriptions; shortcut footer in the palette. *Open:* a dedicated help surface on phones |
+| 11. Motion | **Partly fixed** | Motion tokens; nav indicator, drawer, dialog and sheet transitions; reduced-motion respected |
+| 12. Safe areas | **Implemented, not device-verified** | `env(safe-area-inset-*)` on the header, drawer, sheet and main |
+
+### Still incomplete from the redesign (to be picked up after the engineering milestones)
+- Gate 2 leftovers: re-centre the selection above the phone sheet; de-collide edge labels; an on-demand legend; 44 px toolbar targets on touch.
+- Gate 3: Studio / Compare / Round-trip / Intelligence visual pass, and an Overview hierarchy redesign.
+- Gate 4: dark-mode screenshot pass, 200% zoom check, a contrast audit with colour-contrast enabled in axe, and a motion review page.
+- Gate 5: a full before/after screenshot set at all 8 widths, and performance measurements (LCP/INP, bundle size).
+- Tracker ledger: 51 DONE, 2 DOING, 747 TODO of 800 (`docs/FRONTEND_REVAMP_TRACKER.md`).

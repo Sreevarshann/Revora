@@ -158,7 +158,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   const filters = (
     <>
         <div>
-          <h1 className="font-display text-[18px] font-semibold text-ink">Ontology Explorer</h1>
+          <p className="font-display text-[18px] font-semibold text-ink">Ontology Explorer</p>
           <p className="mt-0.5 text-[12px] text-muted">Entities from CORE tables, joined by asserted relationships.</p>
         </div>
         <EntitySearch onPick={(n) => (state.nodes[n.id] ? dispatch({ type: "select-node", id: n.id }) : focus(n.id))} />
@@ -199,6 +199,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
       </aside>
       {/* Centre: canvas or accessible list */}
       <section className="relative flex min-h-0 flex-col" aria-label="Entity graph">
+        <h1 className="sr-only">Ontology Explorer</h1>
         {filtersOpen && (
           <div className={cx("absolute inset-y-0 left-0 z-20 w-[280px] max-w-[85%] space-y-5 overflow-y-auto border-r border-hairline bg-panel p-4 shadow-elev-3", !full && "2xl:hidden")}
             role="dialog" aria-label="Explorer filters">

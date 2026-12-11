@@ -84,7 +84,13 @@ def create_app(
         ontology=onto,
         graphs=GraphService(repo, onto, settings, ttl_seconds=graph_ttl_seconds),
         library=ModelLibrary(settings, repo),
-        shacl=ShaclService(settings.shapes_path, onto),
+        shacl=ShaclService(
+            settings.shapes_path,
+            onto,
+            max_triples=settings.shacl_max_triples,
+            max_results=settings.shacl_max_results,
+            deadline_seconds=settings.shacl_deadline_seconds,
+        ),
         mapping=MappingService(settings.mappings_path, onto),
         reasoner=ReasonerService(
             onto, max_facts=settings.max_inferred_facts, deadline_seconds=settings.reasoner_deadline_seconds

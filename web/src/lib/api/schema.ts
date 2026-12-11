@@ -1465,6 +1465,13 @@ export interface components {
             results: components["schemas"]["ShaclResultOut"][];
             /** Shapes Source */
             shapes_source: string;
+            /**
+             * Total Results
+             * @description Results before the response cap; counts above always cover all of them
+             */
+            total_results: number;
+            /** Truncated */
+            truncated: boolean;
             /** Violations */
             violations: number;
             /** Warnings */

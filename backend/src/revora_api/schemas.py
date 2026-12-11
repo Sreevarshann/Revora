@@ -450,6 +450,8 @@ class ShaclReportOut(BaseModel):
     violations: int
     warnings: int
     results: list[ShaclResultOut]
+    total_results: int = Field(description="Results before the response cap; counts above always cover all of them")
+    truncated: bool
     focus_nodes: int
     data_triples: int
     node_shapes: int

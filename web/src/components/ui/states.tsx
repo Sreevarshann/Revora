@@ -33,6 +33,8 @@ const HELP: Record<string, { title: string; body: ReactNode; icon: ReactNode }> 
     icon: <ShieldAlert size={20} />,
   },
   PAYLOAD_TOO_LARGE: { title: "That document is too large", body: "Submitted models are limited to 256 KiB each.", icon: <AlertTriangle size={20} /> },
+  SHACL_TIMEOUT: { title: "Validation is still running", body: "SHACL validation took longer than its time limit. Try again shortly.", icon: <CloudOff size={20} /> },
+  SHACL_LIMIT_EXCEEDED: { title: "Too large to validate here", body: "The graph exceeds the SHACL size limit, so validation was not run.", icon: <AlertTriangle size={20} /> },
   BACKEND_TIMEOUT: { title: "The backend timed out", body: "The request took too long and was abandoned.", icon: <CloudOff size={20} /> },
 };
 

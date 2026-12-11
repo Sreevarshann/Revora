@@ -137,3 +137,153 @@ def test_api_reports_the_planted_fixture_violation(client):
 def test_api_serves_the_shapes_source(client):
     r = client.get("/api/v1/ontology/shapes")
     assert r.status_code == 200 and "rsh:ApplicationOwner" in r.text
+
+
+# ------------------------------------------------------------------ M4: bounds and static checks
+import threading  # noqa: E402
+from pathlib import Path  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+from revora_api.domain.shacl import GraphTooLarge, lint_shapes  # noqa: E402
+from revora_api.errors import ApiError  # noqa: E402
+from revora_api.services.shacl_service import ShaclService  # noqa: E402
+
+PFX = "@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix rev: <https://revora.dev/ontology#> .\n"
+
+
+def lint_codes(ttl: str, onto: Ontology) -> set[str]:
+    return {f.code for f in lint_shapes(Graph().parse(data=PFX + ttl, format="turtle"), onto)}
+
+
+def test_project_shapes_pass_static_checks(onto, shapes):
+    assert lint_shapes(shapes, onto) == []
+
+
+@pytest.mark.parametrize(
+    ("ttl", "code"),
+    [
+        ("rev:S a sh:NodeShape ; sh:targetClass rev:Spaceship .", "S001"),
+        ("rev:S a sh:NodeShape ; sh:targetClass rev:Application ; sh:property [ sh:class rev:Nope ] .", "S001"),
+        ("rev:S a sh:NodeShape ; sh:targetClass rev:Application ; sh:property [ sh:path rev:colour ] .", "S002"),
+        (
+            "rev:S a sh:NodeShape ; sh:targetClass rev:Application ; "
+            "sh:property [ sh:path [ sh:inversePath rev:madeUp ] ] .",
+            "S002",
+        ),
+        (
+            "rev:S a sh:NodeShape ; sh:targetClass rev:Application ; "
+            "sh:property [ sh:path ( rev:ownedBy rev:bogus ) ] .",
+            "S002",
+        ),
+        ('rev:S a sh:NodeShape ; sh:targetClass rev:Application ; sh:sparql [ sh:select "SELECT ?this {}" ] .', "S003"),
+        ("rev:S a sh:NodeShape ; sh:target [ a sh:SPARQLTarget ] .", "S003"),
+        ("rev:S sh:targetClass rev:Application .", "S004"),
+    ],
+    ids=[
+        "unknown-target",
+        "unknown-sh-class",
+        "unknown-path",
+        "inverse-path",
+        "sequence-path",
+        "sparql",
+        "af-target",
+        "no-node-shape",
+    ],
+)
+def test_shape_lint_rejects(onto, ttl, code):
+    assert code in lint_codes(ttl, onto)
+
+
+def test_complex_paths_over_known_predicates_are_accepted(onto):
+    ttl = (
+        "rev:S a sh:NodeShape ; sh:targetClass rev:Application ; "
+        "sh:property [ sh:path [ sh:alternativePath ( rev:ownedBy [ sh:inversePath rev:owns ] ) ] ] ; "
+        "sh:property [ sh:path [ sh:zeroOrMorePath rev:dependsOn ] ] ."
+    )
+    assert lint_codes(ttl, onto) == set()
+
+
+def test_triple_cap_refuses_before_running(onto, shapes):
+    assert onto.rdf is not None
+    with pytest.raises(GraphTooLarge) as exc:
+        validate_entity_graph(base(onto), shapes, onto.rdf, max_triples=5)
+    assert exc.value.limit == 5 and exc.value.triples > 5
+
+
+def test_result_cap_keeps_counts_over_all_results(onto, shapes):
+    assert onto.rdf is not None
+    g = base(onto, {"SEVERITY": "apocalyptic", "STATUS": "?", "OPENED_AT": "yesterday"})
+    full = validate_entity_graph(g, shapes, onto.rdf)
+    capped = validate_entity_graph(g, shapes, onto.rdf, max_results=1)
+    assert full.total_results >= 2 and not full.truncated
+    assert len(capped.results) == 1 and capped.truncated
+    assert (capped.violations, capped.warnings, capped.total_results) == (
+        full.violations,
+        full.warnings,
+        len(full.results),
+    )
+
+
+def built_for(onto: Ontology) -> Any:
+    return SimpleNamespace(graph=base(onto))
+
+
+def shapes_path() -> Path:
+    return Settings(env="test", data_source="fixture", _env_file=None).shapes_path  # type: ignore[call-arg]
+
+
+def test_service_refuses_shapes_that_fail_static_checks(onto, tmp_path):
+    bad = tmp_path / "shapes.ttl"
+    bad.write_text(PFX + "rev:S a sh:NodeShape ; sh:targetClass rev:Spaceship .")
+    with pytest.raises(ApiError) as exc:
+        ShaclService(bad, onto).report(built_for(onto))
+    assert exc.value.code == "SHACL_SHAPES_INVALID" and "S001" in str(exc.value.details)
+
+
+def test_service_maps_the_triple_cap_to_503(onto):
+    with pytest.raises(ApiError) as exc:
+        ShaclService(shapes_path(), onto, max_triples=10).report(built_for(onto))
+    assert exc.value.status_code == 503 and exc.value.code == "SHACL_LIMIT_EXCEEDED"
+    assert exc.value.details["max_triples"] == 10
+
+
+def test_slow_validation_times_out_then_the_same_run_is_reused(onto):
+    release, calls = threading.Event(), []
+
+    def slow(*args: Any, **kwargs: Any) -> ShaclReport:
+        calls.append(1)
+        release.wait(5)
+        return ShaclReport(conforms=True)
+
+    svc = ShaclService(shapes_path(), onto, deadline_seconds=0.05, validator=slow)
+    built = built_for(onto)
+    for _ in range(3):  # three impatient callers: one run, not three
+        with pytest.raises(ApiError) as exc:
+            svc.report(built)
+        assert exc.value.code == "SHACL_TIMEOUT"
+    release.set()
+    svc.deadline_seconds = 5
+    assert svc.report(built).conforms
+    assert svc.report(built).conforms  # cached
+    assert len(calls) == 1
+
+
+def test_a_failed_run_is_not_cached(onto):
+    calls = []
+
+    def flaky(*args: Any, **kwargs: Any) -> ShaclReport:
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("boom")
+        return ShaclReport(conforms=True)
+
+    svc = ShaclService(shapes_path(), onto, validator=flaky)
+    built = built_for(onto)
+    with pytest.raises(RuntimeError):
+        svc.report(built)
+    assert svc.report(built).conforms and len(calls) == 2
+
+
+def test_api_reports_totals_and_truncation(client):
+    body = client.get("/api/v1/ontology/shacl").json()
+    assert body["total_results"] == len(body["results"]) and body["truncated"] is False

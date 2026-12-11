@@ -156,9 +156,11 @@ def shacl(c: AppContext = Depends(ctx)) -> ShaclReportOut:
     report = c.shacl.report(built)
     return ShaclReportOut(
         conforms=report.conforms,
-        violations=sum(r.severity == "violation" for r in report.results),
-        warnings=sum(r.severity == "warning" for r in report.results),
+        violations=report.violations,
+        warnings=report.warnings,
         results=[ShaclResultOut(**r.__dict__) for r in report.results],
+        total_results=report.total_results,
+        truncated=report.truncated,
         focus_nodes=report.focus_nodes,
         data_triples=report.data_triples,
         node_shapes=report.shapes,

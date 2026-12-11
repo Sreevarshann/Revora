@@ -2828,6 +2828,15 @@
       "title": "Shapes Source",
       "type": "string"
      },
+     "total_results": {
+      "description": "Results before the response cap; counts above always cover all of them",
+      "title": "Total Results",
+      "type": "integer"
+     },
+     "truncated": {
+      "title": "Truncated",
+      "type": "boolean"
+     },
      "violations": {
       "title": "Violations",
       "type": "integer"
@@ -2842,6 +2851,8 @@
      "violations",
      "warnings",
      "results",
+     "total_results",
+     "truncated",
      "focus_nodes",
      "data_triples",
      "node_shapes",

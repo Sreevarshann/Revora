@@ -55,7 +55,7 @@ The starting estimate for this directive was **~50% overall**.
 1. **Live Snowflake verification (needs your approval and a privilege decision).** Resolve V02,
    create a read-only service user, then run the contract check, the repositories and
    `/data/quality` against real tables.
-2. **Identity and sign-in.** Choose an IdP and implement BFF Authorization Code + PKCE, then
-   enable branch protection on `main`.
+2. **Identity and sign-in.** Choose an IdP and implement BFF Authorization Code + PKCE. (Branch
+   protection on `main` was enabled on 2026-12-11.)
 3. **The queued UI missions.** First the UI clarity redesign (wiring Studio to proposals and
    adding quality and dry-run views), then Mission 4, the end-to-end journeys A–J.

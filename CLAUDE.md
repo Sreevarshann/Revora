@@ -19,3 +19,12 @@ Read `PROJECT_STATE.md` first. It holds the verified status and the open decisio
 7. No fabricated dates, no empty commits, no rewriting unrelated history.
 8. Commit only verified, meaningful work. Push only to the authorized Revora repository.
 9. Don't modify other repositories or global Git config unnecessarily.
+
+## Branch workflow (mandatory)
+`main` is protected: the `backend`, `web`, `secrets` and `e2e` CI checks must pass on an up-to-date branch, every change lands through a pull request, admins are included, and force pushes and deletion are blocked. Never disable or bypass these rules.
+1. Create a short-lived feature branch (`feat/…`, `fix/…`, `test/…`, `docs/…`, `ci/…`) for each coherent task.
+2. Implement with short, frequent progress comments; one meaningful Conventional Commit per independently testable change.
+3. Run the relevant tests before each commit.
+4. Push the feature branch and open a pull request against `main`.
+5. Wait for the required CI checks; merge only when every requirement is satisfied.
+6. Delete the merged feature branch, locally and on GitHub.

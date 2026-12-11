@@ -134,7 +134,7 @@ Each fix is its own commit and was verified on the staged tree (`next typegen`, 
 ## 6. CI gate
 
 - The `e2e` job runs on every push and pull request. Its first run (commit `ab83474`, GitHub Actions run 48807878521) passed, alongside the backend, web and secrets jobs, using the runner's preinstalled Chrome.
-- Branch protection is **not** enabled on `main` (confirmed earlier through the GitHub API). Until the owner enables it, CI reports but cannot block a merge.
+- Branch protection is enabled on `main` (2026-12-11, read back through the GitHub API). The four CI jobs are required status checks, and changes land only through pull requests.
 
 ## 7. Release checklist
 
@@ -145,7 +145,7 @@ Each fix is its own commit and was verified on the staged tree (`next typegen`, 
 | Accessibility: axe clean in both themes, keyboard flows, phone readability | Done (automated); **human screen-reader pass outstanding** |
 | Dependency audits | Done (pip-audit, npm audit: 0 known) |
 | Secrets scan | Runs in CI (gitleaks, full history) |
-| Branch protection on `main` | **Not enabled.** Owner's decision |
+| Branch protection on `main` | Done (required checks, PRs, no force push or deletion) |
 | Live Snowflake read path verified with a service user | **Not done.** Needs credentials and owner approval |
 | Production auth (OIDC IdP chosen and configured) | **Not done** |
 | Persistent proposal storage | **Not done** (in memory by design for now) |

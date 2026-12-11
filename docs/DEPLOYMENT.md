@@ -41,4 +41,4 @@ Secrets come from the platform's secret store, never from the image or Git.
 6. **Persistence.** Ossie proposals live in memory (`docs/OSSIE_PROPOSALS.md`).
 7. **Snowflake.** A dedicated service user with a read-only role. Live verification is still
    outstanding (`PROJECT_STATE.md`).
-8. **Branch protection** on `main` is not enabled (verified through the GitHub API on 2026-12-11).
+8. **Branch protection** on `main`: Enabled on 2026-12-11: the `backend`, `web`, `secrets` and `e2e` checks must pass on an up-to-date branch, changes land through pull requests, admins are included, conversations must be resolved, and force pushes and deletion are blocked.

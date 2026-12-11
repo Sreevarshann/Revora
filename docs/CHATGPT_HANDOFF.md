@@ -32,14 +32,13 @@ The public repository is https://github.com/Sreevarshann/Revora, on branch `main
 **What is not done:**
 - **Live Snowflake.** The Ossie round trip was verified 11/11, but the V2 rehearsal is blocked by a role privilege. No service user exists, so the application has never queried real Snowflake tables.
 - **Sign-in.** There is no browser sign-in because no identity provider has been chosen.
-- **Branch protection** on `main` is off.
 - **Container images** have been written but not built.
 - **Deployment.** Nothing is deployed.
 - **UI work.** The UI clarity redesign and the end-to-end test mission are still queued.
 
 **Next three priorities:**
 1. Verify live Snowflake, with the owner's approval. Fix the V02 privilege, create a read-only service user, then run the contract, quality and repository checks against real tables.
-2. Choose an identity provider, implement BFF sign-in with Authorization Code + PKCE, and enable branch protection.
+2. Choose an identity provider, implement BFF sign-in with Authorization Code + PKCE.
 3. Run the queued UI clarity redesign (wire Studio to proposals; add quality and dry-run views), then the end-to-end user journeys A–J.
 
 All data is synthetic. No employer's confidential material was used.

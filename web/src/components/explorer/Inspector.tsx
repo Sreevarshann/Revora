@@ -166,7 +166,7 @@ export function NodeInspector({ node, expanded, onExpand, onCollapse, onFocus, o
         <span aria-hidden className="mt-1 text-[16px] text-muted">{v.glyph}</span>
         <div className="min-w-0 flex-1">
           <p className="text-[12px] text-muted">{v.label}</p>
-          <h2 className="font-display text-[19px] font-semibold leading-snug text-ink">{node.label}</h2>
+          <h2 id="inspector-heading" tabIndex={-1} className="rounded-[4px] font-display text-[19px] font-semibold leading-snug text-ink">{node.label}</h2>
           {d && <div className="mt-1.5"><OpenIncidentChip detail={d} /></div>}
         </div>
         <button type="button" onClick={onClose} aria-label="Close details" className="rounded p-1 text-muted hover:bg-recessed hover:text-ink">

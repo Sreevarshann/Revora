@@ -38,6 +38,8 @@ export interface GraphCanvasProps {
   pathEdges: Set<string>;
   expanded: Set<string>;
   onSelectNode: (id: string | null) => void;
+  /** Keyboard activation (Enter/Space): select and move focus into the details panel. */
+  onActivateNode?: (id: string) => void;
   onSelectEdge: (id: string | null) => void;
   onExpand: (id: string) => void;
   fitKey: string; // changes when the visible set changes structurally
@@ -158,7 +160,7 @@ export function GraphCanvas(props: GraphCanvasProps) {
         if (!id || id.startsWith("lane:")) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          props.onSelectNode(id);
+          (props.onActivateNode ?? props.onSelectNode)(id);
         } else if (e.key.toLowerCase() === "e") {
           props.onExpand(id);
         }

@@ -54,6 +54,36 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [full]);
   const abortRef = useRef<AbortController | null>(null);
+  // Keyboard flow: Enter on a node moves focus to the details heading; Escape there returns it.
+  const returnFocusTo = useRef<string | null>(null);
+  const [focusDetails, setFocusDetails] = useState(0);
+  useEffect(() => {
+    if (!focusDetails) return;
+    const t = setTimeout(() => document.getElementById("inspector-heading")?.focus(), 30);
+    return () => clearTimeout(t);
+  }, [focusDetails]);
+  const activateNode = (id: string) => {
+    returnFocusTo.current = id;
+    dispatch({ type: "select-node", id });
+    setFocusDetails((n) => n + 1);
+  };
+  const [restoreFocus, setRestoreFocus] = useState<string | null>(null);
+  // Runs after the commit that closed the details, so the focused button is already gone.
+  useEffect(() => {
+    if (!restoreFocus || state.selectedNode || state.selectedEdge) return;
+    // A timer, not requestAnimationFrame: rAF is paused for pages that aren't painting.
+    const t = setTimeout(() => {
+      document.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(restoreFocus)}"]`)?.focus();
+      setRestoreFocus(null);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [restoreFocus, state.selectedNode, state.selectedEdge]);
+  const closeDetails = () => {
+    const back = returnFocusTo.current ?? state.selectedNode;
+    dispatch({ type: "select-node", id: null });
+    returnFocusTo.current = null;
+    setRestoreFocus(back);
+  };
 
   useEffect(() => {
     if (graphQ.data) dispatch({ type: "load", graph: graphQ.data });
@@ -217,7 +247,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             <GraphCanvas nodes={nodes} edges={edges} selectedNode={state.selectedNode} selectedEdge={state.selectedEdge}
               highlight={highlight} pathNodes={pathNodes} pathEdges={pathEdges} expanded={expanded}
               onSelectNode={(id) => dispatch({ type: "select-node", id })} onSelectEdge={(id) => dispatch({ type: "select-edge", id })}
-              onExpand={expand} fitKey={`${fitKey}|${full}`} compact={!wide} mode={mode} alerts={alerts} />
+              onActivateNode={activateNode} onExpand={expand} fitKey={`${fitKey}|${full}`} compact={!wide} mode={mode} alerts={alerts} />
           ) : (
             <div className="h-full overflow-auto p-3">
               <table className="w-full text-left text-[13px]">
@@ -253,6 +283,12 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
       {(wide || hasDetail) && (
       <aside
         aria-label="Inspector"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !e.defaultPrevented && (state.selectedNode || state.selectedEdge)) {
+            e.preventDefault();
+            closeDetails();
+          }
+        }}
         className={cx(
           "overflow-y-auto bg-panel",
           wide
@@ -277,7 +313,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             onExpand={() => expand(selected.id)} onCollapse={() => dispatch({ type: "collapse", id: selected.id })}
             onFocus={() => focus(selected.id)} onSelectNode={(id) => (state.nodes[id] ? dispatch({ type: "select-node", id }) : focus(id))}
             onSelectEdge={(id) => dispatch({ type: "select-edge", id })} onFindPath={(t) => findPath(selected.id, t)}
-            onClose={() => dispatch({ type: "select-node", id: null })} />
+            onClose={closeDetails} />
         ) : selectedEdge ? (
           <EdgeInspector edge={selectedEdge} nodes={state.nodes} properties={ontoQ.data?.properties ?? []}
             onSelectNode={(id) => dispatch({ type: "select-node", id })} onClose={() => dispatch({ type: "select-edge", id: null })} />

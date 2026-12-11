@@ -1,0 +1,159 @@
+# Revora — Project State
+
+_Last updated: 2026-12-10 · Phase 2 in progress (round trip verified 11/11; V2 rehearsal blocked at V02 by a role privilege; app development started)_
+
+## Verified local environment (macOS 26.6.2, arm64)
+| Tool | Status |
+|---|---|
+| Node.js | v24.13.0 ✅ |
+| npm | 11.6.2 ✅ · pnpm ❌ · yarn ❌ |
+| Bun | 1.4.3 ✅ |
+| Python | 3.13.9 (Anaconda) ✅ |
+| uv | 0.13.1 ✅ (will manage the backend env; Anaconda is left untouched) |
+| git | 2.39.5 ✅ (global identity set) |
+| GitHub CLI | 2.103.3 ✅ (logged in) |
+| Docker | 29.9.2 CLI ✅ · daemon not responding (Docker Desktop likely not running) |
+| psql | 16.11 ✅ |
+| Snowflake CLI (`snow`) / SnowSQL | ❌ not installed |
+| Vercel CLI | ❌ not installed |
+| Java | ❌ not installed (not needed) |
+| Python libs | pydantic ✅ · fastapi, rdflib, pyshacl, snowflake-connector ❌ (installed per-project in Phase 2) |
+| Snowflake config on disk | none (`~/.snowflake` absent) |
+
+## Workspace
+- `~/Revora` (`~/revora` resolves to the same folder; the filesystem is case-insensitive). It was empty before Phase 1.
+- Git repository initialised in `~/Revora` on 2026-12-10, after you authorised it in the sprint brief. No GitHub remote exists yet: there is no Revora repo under the logged-in account, and creating one needs your explicit approval. Commits are local only.
+- No other repositories (including `~/casaloop`) were read or modified.
+- Commit attribution audit: user-level Claude Code settings already disable attribution (`attribution.commit/pr = ""`, `includeCoAuthoredBy = false`). No global git hooks path, commit template or init template is set. The same settings are also pinned in `.claude/settings.json`, and the rules are recorded in `CLAUDE.md`. To do at `git init`: add a `commit-msg` hook that rejects AI co-author or attribution trailers.
+
+## Snowflake — verified state (you created this manually in Snowsight; reported 2026-12-10)
+_The account locator is deliberately kept out of this file because the repo may become public. Region and version are enough for engineering decisions._
+
+| Item | Verified value |
+|---|---|
+| Region | `AWS_US_WEST_2` |
+| Snowflake version | 10.44.101 |
+| Dev warehouse | `REVORA_DEV_WH`: X-Small, AUTO_SUSPEND 60 s, resource monitor `REVORA_DEV_MONITOR` (you reported this) |
+| Database | `REVORA_DB` |
+| Schemas | `RAW`, `CORE`, `ONTOLOGY`, `SEMANTICS`, `INTELLIGENCE`, `GOVERNANCE`, `QUALITY` |
+
+**Seed data (small hand-built set):**
+| Object | Rows |
+|---|---|
+| `CORE.DEPARTMENTS` | 4 |
+| `CORE.APPLICATIONS` | 5 |
+| `CORE.CLOUD_RESOURCES` | 6 |
+| `CORE.INCIDENTS` | 5 |
+| `ONTOLOGY.ENTITY_RELATIONSHIPS` | 16 |
+
+**Semantic View and Apache Ossie milestones:**
+1. ✅ `SEMANTICS.SERVICE_HEALTH` created. Its metrics are queryable: 5 total incidents, 4 unresolved. **This is the protected reference view, and Revora scripts never replace or drop it.**
+2. ✅ `SYSTEM$READ_OSSIE_YAML_FROM_SEMANTIC_VIEW` export works, and the output declares Ossie/OSI **0.1.1**.
+3. ✅ `SYSTEM$CREATE_SEMANTIC_VIEW_FROM_OSSIE_YAML` import into `SERVICE_HEALTH_OSSIE_TEST` succeeds.
+4. ❌ **Open defect:** metrics on the imported view **can't be queried**. `DESCRIBE SEMANTIC VIEW` shows the original metric expressions stored inside an OSI/Snowflake *custom extension* rather than recreated as native metrics. Export → re-import is therefore **lossy for metrics** as things stand. Investigation is in Step 002.
+5. ⏳ The DDL and exported YAML of `SERVICE_HEALTH` aren't in Git yet. Batch 002 captures them.
+
+**Not yet set up or verified:** account budget (AI/serverless spend), least-privilege app role, service user, Cortex AI enablement, Business Ontology visibility.
+
+## Account capability matrix
+| Capability | Docs status | In our account? |
+|---|---|---|
+| Semantic Views | GA | ✅ created and queried |
+| Ossie import/export procedures | Preview (all accounts), Ossie 0.1.1 only | ✅ verified: model-level metrics survive export → import as native DERIVED_METRICs (batch 002, 11/11). ⚠️ Table-scoped metrics still become extensions |
+| Business Ontology (Horizon) | Preview, phased rollout | ⏳ |
+| Cortex Search | Available | ⏳ |
+| Cortex Agents | GA | ⏳ |
+| Managed MCP server | GA | ⏳ |
+| Cortex AI enabled on trial | Disabled by default on self-service trials | ⏳ |
+| Cross-region inference setting | — | ⏳ |
+| Edition / region / trial balance / end date | — | ⏳ |
+
+## Decisions made
+1. Ossie definitions target the **0.1.1** released spec (the only version Snowflake imports). The 0.3 draft is tracked, not adopted.
+2. OWL/SHACL and Ossie/Semantic Views are separate layers joined by a checked R2RML mapping.
+3. Business Ontology is optional. Nothing depends on it.
+4. Phases 2–3 need no Cortex AI credits.
+
+5. `SEMANTICS.SERVICE_HEALTH` is the immutable reference. Ossie experiments go into separately named views and never reuse its name, because the import procedure *replaces* any view with the same name.
+6. All Revora SQL scripts are idempotent: `CREATE ... IF NOT EXISTS`, `MERGE` for seeds, and no `CREATE OR REPLACE` on existing objects.
+7. Schema names follow what you created (`SEMANTICS`, `INTELLIGENCE`, ...). `ARCHITECTURE.md` has been updated to match.
+
+## Open decisions for you
+1. Run SQL batch 002 and report the results.
+2. Whether to enable AI features on the trial (requires adding a payment method; this is your decision only).
+3. Approve the architecture, then `git init` locally. A GitHub repo comes later, on your instruction.
+4. License (MIT / Apache-2.0) before publishing.
+
+## Step 002 — Ossie metric round-trip: status by evidence level
+**Implemented locally**
+- Corrected model `semantic/fixtures/ossie_rt_fixture.ossie.yaml`: Ossie 0.1.1, model-level metrics `total_incidents`, `unresolved_incidents`, `critical_incidents` (P1), `other_incidents` (not P1).
+- Batch `snowflake/batches/002_ossie_metric_roundtrip.sql`, revision **002-r2**: 11 gated tests (T00–T10), a model registry, a test log, and a separate read-only capture section.
+- `tools/ossie_check.py` **v0.3.0** (Step 003): `validate`, `embed-check`, `sql-safety`, `simulate`, `compare` (`--mode export|version`), `diff` (alias), `results`.
+  - Coded findings and `--json-out` reports.
+  - Exit codes: 0 = pass, 1 = findings, 2 = tool or input error.
+  - New lint rules: duplicate names, relationship keys must be the target's primary/unique key, no aggregate-of-metric, metric/field name collision.
+  - Extension-only detection matches a real metric object inside extension data, not just the name in text.
+  - SERVICE_HEALTH and SERVICE_HEALTH_OSSIE_TEST can never be import targets.
+- `tests/test_ossie_check.py`: 23 stdlib unittest cases.
+- `snowflake/captures/README.md`: exact files to save from each Snowsight run, plus the commands that evaluate them.
+- `docs/PRODUCT_EXPLORER_STUDIO.md` §4: implementation plan (security model, backend layout, API contract, inheritance, milestones M1–M7).
+- Official Ossie 0.1.1 JSON Schema vendored and pinned: `vendor/ossie-0.1.1/` (commit `faf58105…`, SHA-256 recorded).
+- Docs: `docs/OSSIE_ROUNDTRIP.md` (root cause, audit, residual risks) and `docs/SERVICE_HEALTH_V2_MIGRATION.md` (strategy only).
+
+**Locally validated (2026-12-10)**
+- The fixture passes the **official 0.1.1 JSON Schema** plus Revora lint.
+- The YAML embedded in the SQL is byte-identical to Git (expected registry SHA-256 `a75b8310…ece8f`).
+- SQL safety: no destructive, account or security DDL; no writes to SEMANTICS, CORE or ONTOLOGY; imports only into QUALITY with allow-listed names.
+- Simulation (SQLite over the seed rows): 5 / 4 / 2 / 3, consistent with the five synthetic incidents.
+- `python3 -m unittest tests/test_ossie_check.py`: **23/23 OK** (2026-12-10).
+- Negative tests are rejected correctly: dataset-level metrics (by the schema), import into SEMANTICS, a disallowed model name, GRANT, writes to CORE, DELETE, a wrong expected value.
+
+**Successfully executed in Snowflake**
+- You did these manually: the environment, schemas and seed data, `SEMANTICS.SERVICE_HEALTH` (5 total / 4 unresolved), an Ossie export (0.1.1), and an Ossie import into `SERVICE_HEALTH_OSSIE_TEST`.
+- Batch 002 (002-r2) was run by you. Evidence: `snowflake/captures/002/reported_results.md`.
+
+| Test | What it checks | Status |
+|---|---|---|
+| T00 | SERVICE_HEALTH baseline `created_on` | ✅ PASS |
+| T01 | Fixture rows (5/4/2/3, no orphans) | ✅ PASS |
+| T02 | Gen-1 import (sha256 `a75b8310…ece8f` = Git model) | ✅ PASS |
+| T03 | Gen-1: 4 native `DERIVED_METRIC`s | ✅ PASS |
+| T04 | Gen-1 metrics queryable | ✅ PASS |
+| T05 | Gen-1 values 5/4/2/3 | ✅ PASS |
+| T06 | Gen-1 export (Ossie 0.1.1) | ✅ PASS |
+| T07 | Gen-2 import from the export | ✅ PASS |
+| T08 | Gen-2: 4 native `DERIVED_METRIC`s preserved | ✅ PASS |
+| T09 | Gen-2 values 5/4/2/3 | ✅ PASS |
+| T10 | SERVICE_HEALTH `created_on` unchanged | ✅ PASS |
+
+**Verdict: ROUND-TRIP VERIFIED (11/11) for the tested fixture.** Evidence: `snowflake/captures/002/test_log_summary.md` (your report) and `reports/local/batch002_results.report.json`. Scope: two datasets, one relationship, four COUNT/SUM model-level metrics. This is **not** a claim that every Ossie feature is lossless (see `docs/OSSIE_ROUNDTRIP.md`).
+
+**Not yet verified**
+- Expression-level fidelity of the gen-1 export text with `compare --mode export` (needs `gen1_export.yaml`, batch 003 A4). Behavioural fidelity is already proven by T08/T09.
+- The `CORE.INCIDENTS` STATUS vocabulary and the exact resolved rule. Batch 003 V01 asserts it.
+
+**Verified informational result:** derived metrics work with a dimension across the relationship (Section 6: Helix 2/1, Orbit 2/2, Quill 1/1, matching the expected values).
+
+**Blocked or unsupported**
+- **Unsupported by design:** table-scoped metrics in portable Ossie 0.1.1 (no dataset-level metrics). Snowflake exports them as extensions and doesn't rebuild them on import. This is why `SERVICE_HEALTH_OSSIE_TEST` can't be queried.
+- **Prepared, awaiting your execution:** `SERVICE_HEALTH_V2` (`semantic/service_health_v2.ossie.yaml`, batch 003). Promotion to SEMANTICS is gated in SQL on Batch 002 = 11/11 PASS.
+
+> The Apache Ossie round-trip is **not** described as functional until T08 and T09 (generation 2) pass in Snowflake.
+
+## Batch 003 (003-r1): partial run, reported by you on 2026-12-10
+| Item | Result |
+|---|---|
+| Section B (registry MERGE) | ✅ PASS (1 row inserted) |
+| V00 protected-view baseline | ✅ PASS |
+| V01 source data contract | ✅ PASS |
+| V02 rehearsal import into `QUALITY` | ❌ **ERROR**: role `SYSADMIN` lacks the privilege to create a semantic view in `REVORA_DB.QUALITY` |
+| V03–V05 | not run (they would report BLOCKED) |
+| Section D | not authorised, not run |
+
+**SERVICE_HEALTH_V2 is NOT verified.** The expected values (5/4/1/2/1/1/1/2) are source-data counts, not V2 results.
+The fix is a privilege decision for you, not something to work around: either run V02 as the role that owns `QUALITY`, or grant `CREATE SEMANTIC VIEW` on schema `REVORA_DB.QUALITY` to the role you use. V02 can be rerun on its own; it only appends log rows and replaces Revora's own rehearsal view.
+
+## Next step
+**You, in Snowsight (when ready):** decide the role or privilege for `QUALITY` (above), then rerun V02 → V05 from `snowflake/batches/003_service_health_v2.sql` and send the return strings. Section D remains a separate, deliberate step.
+
+**Application development:** under way locally (backend, ontology graph, frontend, Ossie Studio). Progress and evidence levels are tracked in the "Application milestones" section below and in `docs/OVERNIGHT_HANDOFF.md`.

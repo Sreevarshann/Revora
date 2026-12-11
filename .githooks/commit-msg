@@ -1,0 +1,10 @@
+#!/bin/sh
+# Rejects AI co-author trailers and tool-attribution text in commit messages.
+msg_file="$1"
+if grep -Eiq '^co-authored-by:.*(claude|anthropic|openai|codex|copilot|chatgpt|noreply@anthropic)' "$msg_file" \
+   || grep -Eiq '(generated (by|with)|created with) (claude|codex|chatgpt|copilot|ai)' "$msg_file" \
+   || grep -q '🤖' "$msg_file"; then
+  echo "commit-msg: AI attribution text is not allowed in Revora commits (see CLAUDE.md)." >&2
+  exit 1
+fi
+exit 0

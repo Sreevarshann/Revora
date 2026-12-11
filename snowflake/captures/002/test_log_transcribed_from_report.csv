@@ -1,0 +1,12 @@
+BATCH_VERSION,TEST_ID,TEST_NAME,STATUS,DETAIL
+002-r2,T00,Protected view baseline,PASS,Original SERVICE_HEALTH baseline recorded (operator report)
+002-r2,T01,Fixture creation,PASS,Synthetic fixture integrity passed (operator report)
+002-r2,T02,Initial import,PASS,First Ossie model import succeeded; sha256=a75b831005c5e762b0668465e3cddf891884ed95a29da4969d7c387f952ece8f (operator report)
+002-r2,T03,Native metric discovery (gen 1),PASS,Four native DERIVED_METRIC definitions found (operator report)
+002-r2,T04,Metric query (gen 1),PASS,All four imported metrics queryable (operator report)
+002-r2,T05,Numeric validation (gen 1),PASS,expected 5/4/2/3 got 5/4/2/3 (operator report)
+002-r2,T06,Export (gen 1),PASS,Ossie 0.1.1 export succeeded (operator report)
+002-r2,T07,Second import,PASS,Second-generation import succeeded (operator report)
+002-r2,T08,Native metric discovery (gen 2),PASS,All four native DERIVED_METRIC definitions preserved (operator report)
+002-r2,T09,Query + numeric validation (gen 2),PASS,expected 5/4/2/3 got 5/4/2/3 (operator report)
+002-r2,T10,Protected view preserved,PASS,Original SERVICE_HEALTH creation timestamp unchanged (operator report)

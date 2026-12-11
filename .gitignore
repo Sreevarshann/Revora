@@ -1,0 +1,36 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.p8
+*.pem
+*.key
+connections.toml
+config.toml
+.snowflake/
+.vercel/
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# --- OS / editor ---
+.DS_Store
+.idea/
+.vscode/
+
+# --- Locally generated reports (machine-specific paths) ---
+reports/local/
+
+# --- Claude Code local settings ---
+.claude/settings.local.json

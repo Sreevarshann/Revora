@@ -2,7 +2,7 @@
 
 Revora is an ontology and semantic-intelligence platform for enterprise IT operations. It connects a formal **RDF/OWL/SHACL** knowledge model to governed **Snowflake Semantic Views** through **Apache Ossie** portable semantic definitions. It answers operational questions with **evidence-backed AI**: Cortex Agents and Cortex Search, exposed over MCP.
 
-> Status: **Phase 2, data, ontology and semantics.** Snowflake foundation is live; nothing is deployed yet. See [PROJECT_STATE.md](PROJECT_STATE.md).
+> Status: **Phase 2–3.** The Snowflake foundation is live, and the local FastAPI backend and Next.js workspace run end to end against a labelled synthetic fixture. Live Snowflake integration is not yet verified, and nothing is deployed. See [PROJECT_STATE.md](PROJECT_STATE.md).
 
 ## What it demonstrates
 - **Ontology engineering:** an OWL 2 model of IT operations, SHACL constraints, and W3C R2RML mappings onto Snowflake tables.
@@ -10,7 +10,7 @@ Revora is an ontology and semantic-intelligence platform for enterprise IT opera
 - **Snowflake engineering:** Semantic Views, Cortex Search, Cortex Agents, a managed MCP server, least-privilege roles, and cost safeguards.
 - **Full stack:** a Next.js + TypeScript frontend (Vercel) and a FastAPI orchestration backend.
 
-## Repository layout (planned)
+## Repository layout
 ```
 ARCHITECTURE.md          system design
 PROJECT_STATE.md         verified status, decisions, open questions
@@ -18,12 +18,26 @@ docs/                    design system, roadmap, research notes (with sources)
 snowflake/discovery/     read-only discovery SQL
 snowflake/batches/       numbered, idempotent SQL batches you run in Snowsight
 tools/ossie_check.py     Ossie lint, SQL safety, embed and round-trip diff checks
-data/                    (Phase 2) deterministic synthetic data generator
-ontology/                (Phase 2) revora.ttl, shapes.ttl, mappings.r2rml.ttl
+ontology/revora.ttl      OWL class hierarchy and relationship vocabulary (shapes and R2RML: planned)
 semantic/                Apache Ossie 0.1.1 YAML (fixtures/ + production models)
-backend/                 (Phase 3) FastAPI
-frontend/                (Phase 3) Next.js
+backend/                 FastAPI (read-only Snowflake repositories, ontology engine, Ossie studio API)
+web/                     Next.js workspace (Explorer, Ossie Studio, intelligence, system pages)
+.github/workflows/ci.yml credential-free CI
 ```
+
+## Local development
+Requires uv and Node.js 24.
+
+```bash
+make setup             # uv sync + npm ci
+make backend-fixture   # API on 127.0.0.1:8000, labelled synthetic fixture, no Snowflake
+make web               # UI on http://127.0.0.1:3000 (proxies /api/revora/* to the API)
+make check             # lint, typecheck, tests, Ossie checks, OpenAPI drift, web build
+```
+
+To use Snowflake, copy `backend/.env.example` to `backend/.env`, fill in the key-pair settings for a
+least-privilege role, and run `make backend`. The fixture source is refused when `REVORA_ENV=production`.
+Live integration tests are opt-in: `REVORA_SNOWFLAKE_IT=1 uv run pytest tests/test_snowflake_live.py`.
 
 ## Data
 All data is **synthetic** and produced by a seeded generator. Revora contains no data, schemas, code, prompts or architecture from any employer.

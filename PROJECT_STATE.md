@@ -79,9 +79,9 @@ _The account locator is deliberately kept out of this file because the repo may 
 7. Schema names follow what you created (`SEMANTICS`, `INTELLIGENCE`, ...). `ARCHITECTURE.md` has been updated to match.
 
 ## Open decisions for you
-1. Run SQL batch 002 and report the results.
+1. ~~Run SQL batch 002~~ done (11/11). **Batch 003 V02 privilege**: see below.
 2. Whether to enable AI features on the trial (requires adding a payment method; this is your decision only).
-3. Approve the architecture, then `git init` locally. A GitHub repo comes later, on your instruction.
+3. ~~`git init` locally~~ done. **Create the GitHub repository** (name, private or public) and authorise the first push. Nothing has been pushed.
 4. License (MIT / Apache-2.0) before publishing.
 
 ## Step 002 — Ossie metric round-trip: status by evidence level
@@ -157,3 +157,22 @@ The fix is a privilege decision for you, not something to work around: either ru
 **You, in Snowsight (when ready):** decide the role or privilege for `QUALITY` (above), then rerun V02 → V05 from `snowflake/batches/003_service_health_v2.sql` and send the return strings. Section D remains a separate, deliberate step.
 
 **Application development:** under way locally (backend, ontology graph, frontend, Ossie Studio). Progress and evidence levels are tracked in the "Application milestones" section below and in `docs/OVERNIGHT_HANDOFF.md`.
+
+## Application milestones (sprint of 2026-12-10)
+Evidence levels: **Verified locally** means automated tests and/or a manual browser check ran on this machine. **Implemented, not verified against Snowflake** means the code exists and is tested with fakes or fixtures only.
+
+| Milestone | State | Evidence | Commit |
+|---|---|---|---|
+| Git foundation and commit-msg hook | Done | Verified locally (hook rejects AI attribution) | `c1f74d4` |
+| A. FastAPI backend (health, errors, request ids, security headers, CORS, settings validation) | Done | Verified locally: pytest 61 passed / 3 skipped (live tests opt-in); ruff, mypy --strict clean | `c383710`, `ac4fd19` |
+| B. Read-only Snowflake repositories | Implemented | Unit-tested with a fake connector only. **Not verified against Snowflake**: no service user or credentials are configured | `c383710` |
+| C. Ontology engine (hierarchy, cycles, validation, traversal, explained paths) | Done | Verified locally (unit and API tests). No reasoner, asserted hierarchy only | `c383710` |
+| D. Next.js shell (Porcelain & Ink, light and dark, skip link, mobile nav) | Done | Verified locally: build, tsc, eslint, axe on Overview, browser check at 1440×900 | `a67cb79` |
+| E. Ontology Explorer | Done | Verified locally: reducer, layout and component tests; browser check (select, expand, focus, path, filters) | `a67cb79` |
+| F. Ossie Studio (library, inspector, compare, round-trip lab; import disabled) | Done | Verified locally against fixture data and committed YAML; round-trip evidence comes from the transcribed Snowflake capture | `c383710`, `a67cb79` |
+| G. Explainable intelligence (incident impact, application health, department exposure) | Done on fixture | Verified locally on fixture data. Metric SQL mirrors the V2 definitions; it has not run against Snowflake | `c383710`, `a67cb79` |
+| H. Tests and security | Done | 61 backend + 25 Ossie checker + 29 web tests; pip-audit and npm audit report no known vulnerabilities; proxy allow-list tested | all |
+| I. Developer experience (Makefile, CI, OpenAPI drift check) | Done locally | `make check` passes. **CI has never run on GitHub** because there is no remote | `43c0425` |
+
+**Not started:** SHACL shapes and R2RML mappings, Cortex Search, Cortex Agents, MCP, deployment.
+

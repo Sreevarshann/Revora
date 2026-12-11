@@ -142,3 +142,14 @@ These are planning estimates, not measurements. We replace them with real number
 5. A weekly check of `METERING_DAILY_HISTORY` + `CORTEX_*_USAGE_HISTORY` (query saved in `snowflake/ops/usage.sql`).
 6. No `CREATE OR REPLACE` on large tables in loops. The data is generated once and loaded once.
 7. **Trial AI gate:** AI features are disabled by default on self-service trials, and turning them on requires adding a payment method. That decision is yours alone. Until then, Phases 2–3 (data, ontology, Ossie, Semantic View, graph UI) still work, because they don't need Cortex AI.
+
+## 10. Implementation notes (2026-12-10 sprint)
+What was built, and where it differs from the proposal above:
+- **Backend:** FastAPI with one `Repository` protocol and two implementations: `SnowflakeRepository` (read-only SELECT/SHOW/DESCRIBE, key-pair auth, statement timeout, bounded row fetch, retry only on transient errors) and `FixtureRepository` (labelled synthetic data for development and tests, refused in production). Column names that weren't verified in Snowflake are resolved from candidate lists and reported by `/api/v1/system/contract`, so a mismatch shows up as a clear error, not wrong data.
+- **Ontology engine:** rdflib parses `ontology/revora.ttl`. The engine validates the asserted hierarchy (unknown parents, cycles, duplicate relationship codes, domain/range references), and instance edges are checked against domain and range. **No OWL reasoner runs:** the only inference is the asserted `rdfs:subClassOf` closure, and the UI says so. SHACL and R2RML from §3 are still planned.
+- **Graph:** relationship rows and the `INCIDENTS.APPLICATION_ID` foreign key become typed edges carrying evidence (source table, relationship code, mapped property). Traversal is a bounded BFS neighbourhood and an explained shortest path with depth and node limits.
+- **Graph rendering: React Flow instead of Sigma.js.** At Revora's current scale (tens to hundreds of nodes), DOM-rendered nodes give keyboard focus, screen-reader labels and Testing Library coverage for free. A deterministic banded layout replaces force layout so screenshots and tests are stable. Revisit this (Sigma.js/WebGL) if a view needs more than about 2,000 nodes.
+- **Frontend:** Next.js 16 App Router. The browser calls only the same-origin proxy `/api/revora/*`, which forwards an allow-list to the backend. TypeScript types are generated from the backend's OpenAPI, and CI fails on drift.
+- **Ossie Studio:** reuses `tools/ossie_check.py` for validation and expression normalisation. Comparison classifies changes as formatting, semantic, portability, metric loss, vendor or unknown. Import into Snowflake is deliberately disabled in the UI; imports go through reviewed SQL batches in Snowsight.
+- **AI layer (§4–5):** not started. Intelligence views are deterministic and explainable (graph paths plus SQL-defined metrics); no LLM is called.
+

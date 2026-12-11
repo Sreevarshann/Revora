@@ -9,10 +9,14 @@ from pyshacl import __version__ as PYSHACL_VERSION
 from ..auth.model import Role
 from ..auth.policy import require
 from ..deps import AppContext, ctx
+from ..domain.reasoner import RULES, TYPE, Fact
 from ..errors import ApiError, NotFound
 from ..schemas import (
     BridgeClassOut,
     BridgeOut,
+    InconsistencyOut,
+    InferenceOut,
+    InferencesOut,
     OntologyClassOut,
     OntologyOut,
     OntologyPropertyOut,
@@ -199,3 +203,82 @@ def bridge(c: AppContext = Depends(ctx)) -> BridgeOut:
 @router.get("/mappings", response_class=PlainTextResponse, summary="The R2RML mapping source (Turtle)")
 def mappings(c: AppContext = Depends(ctx)) -> PlainTextResponse:
     return PlainTextResponse(c.settings.mappings_path.read_text(encoding="utf-8"), media_type="text/turtle")
+
+
+REASONING_PROFILE = (
+    "Bounded forward chaining with OWL 2 RL/RDF rules cax-sco, prp-dom, prp-rng, prp-inv1, prp-inv2, prp-trp, "
+    "plus the cax-dw consistency check. No cardinality, property chains, equality or existential reasoning: "
+    "this is not OWL 2 DL. Inferred facts are never merged into the asserted graph."
+)
+
+
+def _matches(f: Fact, entity: str | None) -> bool:
+    return entity is None or f[0] == entity or (f[1] != TYPE and f[2] == entity)
+
+
+@router.get(
+    "/inferences",
+    response_model=InferencesOut,
+    summary="Facts inferred from the ontology axioms, each with its rule and proof",
+)
+def inferences(
+    entity: str | None = Query(None, max_length=200, description="Only inferences about this entity id"),
+    rule: str | None = Query(None, description="Only this rule id"),
+    include_types: bool = Query(True, description="Include inferred class memberships"),
+    limit: int = Query(100, ge=1, le=500),
+    c: AppContext = Depends(ctx),
+) -> InferencesOut:
+    built = c.graphs.get()
+    if entity is not None and entity not in built.graph.nodes:
+        raise NotFound("Entity not found.", details={"id": entity})
+    if rule is not None and rule not in RULES:
+        raise NotFound("Unknown rule.", details={"rule": rule, "known": sorted(RULES)})
+    r = c.reasoner.result(built)
+    matching = [
+        (f, d)
+        for f, d in sorted(r.inferred.items())
+        if _matches(f, entity) and (rule is None or d.rule == rule) and (include_types or f[1] != TYPE)
+    ]
+    items = [
+        InferenceOut(
+            subject=f[0],
+            predicate=f[1],
+            object=f[2],
+            rule=d.rule,
+            rule_description=RULES[d.rule],
+            premises=[list(p) for p in d.premises],
+            asserted_basis=[list(x) for x in r.asserted_leaves(f)],
+            explanation=r.explain(f),
+        )
+        for f, d in matching[:limit]
+    ]
+    issues = [
+        InconsistencyOut(
+            rule=i.rule,
+            subject=i.subject,
+            classes=list(i.classes),
+            message=f"{i.subject} is inferred to be both {i.classes[0]} and {i.classes[1]}, which are disjoint.",
+            explanation=[r.explain(p) for p in i.premises],
+        )
+        for i in r.inconsistencies
+        if entity is None or i.subject == entity
+    ]
+    return InferencesOut(
+        profile=REASONING_PROFILE,
+        rules=RULES,
+        asserted_facts=len(r.asserted),
+        inferred_facts=len(r.inferred),
+        schema_axioms_used=len(r.schema),
+        by_rule=dict(sorted(Counter(d.rule for d in r.inferred.values()).items())),
+        inconsistencies=issues,
+        complete=r.complete,
+        stopped_by=r.stopped_by,
+        rounds=r.rounds,
+        duration_ms=r.duration_ms,
+        limits=r.limits,
+        entity=entity,
+        total_matching=len(matching),
+        items=items,
+        truncated=len(matching) > limit,
+        provenance=prov(built),
+    )

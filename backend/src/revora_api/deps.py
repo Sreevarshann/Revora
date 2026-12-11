@@ -11,6 +11,7 @@ from .domain.ontology import Ontology
 from .ossie.library import ModelLibrary
 from .services.bridge import MappingService
 from .services.graph_service import GraphService
+from .services.reasoner_service import ReasonerService
 from .services.shacl_service import ShaclService
 from .settings import Settings
 
@@ -24,6 +25,7 @@ class AppContext:
     library: ModelLibrary
     shacl: ShaclService
     mapping: MappingService
+    reasoner: ReasonerService
 
 
 def ctx(request: Request) -> AppContext:

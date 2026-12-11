@@ -1,8 +1,9 @@
 """Ontology model built from ontology/revora.ttl with rdflib.
 
-This module reads the *asserted* class hierarchy and object properties and checks
-them structurally. It doesn't run an OWL reasoner. Ancestors and descendants are
-the transitive closure of asserted rdfs:subClassOf edges, and are labelled that way.
+This module reads the *asserted* axioms (class hierarchy, object properties, inverses,
+transitivity, disjointness) and checks them structurally. Ancestors and descendants are the
+transitive closure of asserted rdfs:subClassOf edges. Inference over data lives in
+`reasoner.py`, so structural validation and logical inference stay separate.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from rdflib import OWL, RDF, RDFS, Graph, Literal, Namespace, URIRef
+from rdflib.collection import Collection
 
 REV = Namespace("https://revora.dev/ontology#")
 
@@ -35,6 +37,7 @@ class OntologyProperty:
     inverse_of: str | None
     transitive: bool
     relationship_codes: list[str]
+    inferred_only: bool = False  # rev:inferredOnly: produced by the reasoner, never by a source table
 
 
 @dataclass
@@ -52,6 +55,19 @@ class Ontology:
     findings: list[Finding] = field(default_factory=list)
     triple_count: int = 0
     rdf: Graph | None = field(default=None, repr=False, compare=False)  # parsed source, for SHACL
+    disjoint: list[tuple[str, str]] = field(default_factory=list)  # unordered pairs, sorted
+    version: str | None = None
+    version_iri: str | None = None
+
+    def disjoint_with(self, a: str, b: str) -> bool:
+        """True if a and b (or any of their asserted superclasses) are declared disjoint."""
+        aa = {a, *self.ancestors(a)}
+        bb = {b, *self.ancestors(b)}
+        return any((x, y) in self._disjoint_set for x in aa for y in bb)
+
+    @property
+    def _disjoint_set(self) -> set[tuple[str, str]]:
+        return {(x, y) for x, y in self.disjoint} | {(y, x) for x, y in self.disjoint}
 
     # ---------------------------------------------------------------- hierarchy
     def children(self, name: str) -> list[str]:
@@ -147,8 +163,30 @@ def parse_ontology(text: str, *, fmt: str = "turtle") -> Ontology:
             inverse_of=_local(inv) if inv else None,
             transitive=(s, RDF.type, OWL.TransitiveProperty) in g,
             relationship_codes=sorted(str(o).strip().upper() for o in g.objects(s, REV.relationshipCode)),
+            inferred_only=any(str(o).lower() == "true" for o in g.objects(s, REV.inferredOnly)),
         )
-    onto = Ontology(classes=classes, properties=props, triple_count=len(g), rdf=g)
+    pairs: set[tuple[str, str]] = set()
+    for a, b in g.subject_objects(OWL.disjointWith):
+        if isinstance(a, URIRef) and isinstance(b, URIRef):
+            pairs.add(tuple(sorted((_local(a), _local(b)))))  # type: ignore[arg-type]
+    for node in g.subjects(RDF.type, OWL.AllDisjointClasses):
+        for lst in g.objects(node, OWL.members):
+            members = [_local(m) for m in Collection(g, lst) if isinstance(m, URIRef)]
+            for i, x in enumerate(members):
+                for y in members[i + 1 :]:
+                    pairs.add(tuple(sorted((x, y))))  # type: ignore[arg-type]
+    head = next(iter(g.subjects(RDF.type, OWL.Ontology)), None)
+    version = _text(g, head, OWL.versionInfo) if isinstance(head, URIRef) else None
+    viri = next((str(o) for o in g.objects(head, OWL.versionIRI)), None) if head is not None else None
+    onto = Ontology(
+        classes=classes,
+        properties=props,
+        triple_count=len(g),
+        rdf=g,
+        disjoint=sorted(pairs),
+        version=version,
+        version_iri=viri,
+    )
     onto.findings = validate(onto)
     return onto
 
@@ -211,6 +249,38 @@ def validate(onto: Ontology) -> list[Finding]:
                     )
                 )
             seen_codes[code] = prop.name
+    for prop in onto.properties.values():
+        inv = onto.properties.get(prop.inverse_of or "")
+        if inv and (inv.domain, inv.range) != (prop.range, prop.domain):
+            out.append(
+                Finding(
+                    "O014",
+                    "error",
+                    f"{prop.name} ({prop.domain}→{prop.range}) is declared inverse of {inv.name} "
+                    f"({inv.domain}→{inv.range}); an inverse must swap domain and range",
+                    prop.name,
+                )
+            )
+        if prop.transitive and prop.domain != prop.range:
+            out.append(
+                Finding(
+                    "O015",
+                    "error",
+                    f"transitive property {prop.name} has domain {prop.domain} but range {prop.range}; "
+                    "chaining it would type entities wrongly",
+                    prop.name,
+                )
+            )
+    for a, b in onto.disjoint:
+        for x, y in ((a, b), (b, a)):
+            if x in onto.classes and y in onto.ancestors(x):
+                out.append(Finding("O016", "error", f"{x} is a subclass of {y} but declared disjoint with it", x))
+        for named in (a, b):
+            if named not in onto.classes:
+                out.append(Finding("O017", "error", f"disjointness axiom names unknown class {named}", named))
+    for c in onto.classes.values():
+        if not c.iri.startswith(str(REV)):
+            out.append(Finding("O018", "warning", f"class {c.name} is outside the Revora namespace ({c.iri})", c.name))
     if not onto.classes:
         out.append(Finding("O000", "error", "ontology declares no classes"))
     return out

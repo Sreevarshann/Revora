@@ -166,7 +166,7 @@ Evidence levels: **Verified locally** means automated tests and/or a manual brow
 | Git foundation and commit-msg hook | Done | Verified locally (hook rejects AI attribution) | `c1f74d4` |
 | A. FastAPI backend (health, errors, request ids, security headers, CORS, settings validation) | Done | Verified locally: pytest 61 passed / 3 skipped (live tests opt-in); ruff, mypy --strict clean | `c383710`, `ac4fd19` |
 | B. Read-only Snowflake repositories | Implemented | Unit-tested with a fake connector only. **Not verified against Snowflake**: no service user or credentials are configured | `c383710` |
-| C. Ontology engine (hierarchy, cycles, validation, traversal, explained paths) | Done | Verified locally (unit and API tests). No reasoner, asserted hierarchy only | `c383710` |
+| C. Ontology engine (hierarchy, cycles, validation, traversal, explained paths) | Done | Verified locally (unit and API tests). Since M3: ontology v0.2.0 with disjointness and inverses, plus a bounded OWL 2 RL *subset* reasoner (not OWL 2 DL) with explanations, at `/api/v1/ontology/inferences`; see `docs/ONTOLOGY_REASONING.md`. Fixture only | `c383710`, M3 commit |
 | D. Next.js shell (Porcelain & Ink, light and dark, skip link, mobile nav) | Done | Verified locally: build, tsc, eslint, axe on Overview, browser check at 1440×900 | `a67cb79` |
 | E. Ontology Explorer | Done | Verified locally: reducer, layout and component tests; browser check (select, expand, focus, path, filters) | `a67cb79` |
 | F. Ossie Studio (library, inspector, compare, round-trip lab; import disabled) | Done | Verified locally against fixture data and committed YAML; round-trip evidence comes from the transcribed Snowflake capture | `c383710`, `a67cb79` |

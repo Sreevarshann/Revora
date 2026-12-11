@@ -3,19 +3,30 @@
 @prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Revora enterprise IT-operations ontology (asserted hierarchy only).
-# The backend parses this file with rdflib and validates it structurally
-# (missing parents, inheritance cycles, property domains/ranges).
-# No OWL reasoner runs; nothing here is presented as inferred knowledge.
+# Revora enterprise IT-operations ontology.
+# The backend parses this file with rdflib and validates it structurally (missing parents,
+# inheritance cycles, domains/ranges, inverses, disjointness). A bounded rule reasoner
+# (backend/src/revora_api/domain/reasoner.py) derives class memberships, inverse and transitive
+# relationships from these axioms. It implements the rule subset documented in
+# docs/ONTOLOGY_REASONING.md, not full OWL 2 DL. Inferred facts are always kept and shown apart
+# from asserted ones.
 
 <https://revora.dev/ontology> a owl:Ontology ;
     rdfs:label "Revora IT Operations Ontology" ;
-    owl:versionInfo "0.1.0" .
+    owl:versionInfo "0.2.0" ;
+    owl:versionIRI <https://revora.dev/ontology/0.2.0> ;
+    owl:priorVersion <https://revora.dev/ontology/0.1.0> ;
+    dcterms:title "Revora IT Operations Ontology" ;
+    dcterms:description "Departments own technology assets; applications run on cloud resources and depend on other assets; incidents affect assets. Synthetic portfolio data only." ;
+    dcterms:license "All rights reserved (no license chosen yet)" .
 
 # --- Annotation properties ---------------------------------------------------
 rev:sourceTable a owl:AnnotationProperty ;
     rdfs:comment "Snowflake table whose rows are instances of this class." .
+rev:inferredOnly a owl:AnnotationProperty ;
+    rdfs:comment "true when no source table asserts this property; values come only from the reasoner." .
 rev:relationshipCode a owl:AnnotationProperty ;
     rdfs:comment "Value in ONTOLOGY.ENTITY_RELATIONSHIPS that maps to this property (case-insensitive). Unmapped codes are reported, not guessed." .
 
@@ -59,12 +70,29 @@ rev:Incident a owl:Class ;
     rdfs:label "Incident" ;
     rev:sourceTable "REVORA_DB.CORE.INCIDENTS" .
 
+# --- Disjointness -------------------------------------------------------------
+# An organisation unit, a technology asset and an operational event are different kinds of
+# thing, and nothing in the source tables is two of them at once. The four leaf classes are
+# disjoint too (an application is never a cloud resource in this model).
+[] a owl:AllDisjointClasses ;
+    owl:members ( rev:OrganizationUnit rev:TechnologyAsset rev:OperationalEvent ) .
+[] a owl:AllDisjointClasses ;
+    owl:members ( rev:Department rev:Application rev:CloudResource rev:Incident ) .
+
 # --- Object properties -------------------------------------------------------
 rev:affects a owl:ObjectProperty ;
     rdfs:label "affects" ;
     rdfs:domain rev:OperationalEvent ;
     rdfs:range rev:TechnologyAsset ;
     rev:relationshipCode "AFFECTS", "IMPACTS" .
+
+rev:affectedBy a owl:ObjectProperty ;
+    rdfs:label "affected by" ;
+    rdfs:comment "Inverse of affects. Never asserted by the source tables; only inferred." ;
+    rev:inferredOnly true ;
+    rdfs:domain rev:TechnologyAsset ;
+    rdfs:range rev:OperationalEvent ;
+    owl:inverseOf rev:affects .
 
 rev:ownedBy a owl:ObjectProperty ;
     rdfs:label "owned by" ;

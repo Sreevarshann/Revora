@@ -242,6 +242,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ontology/inferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Facts inferred from the ontology axioms, each with its rule and proof */
+        get: operations["inferences_api_v1_ontology_inferences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ontology/mappings": {
         parameters: {
             query?: never;
@@ -986,6 +1003,90 @@ export interface components {
             provenance: components["schemas"]["Provenance"];
             /** Semantic Model */
             semantic_model: string;
+        };
+        /** InconsistencyOut */
+        InconsistencyOut: {
+            /** Classes */
+            classes: string[];
+            /** Explanation */
+            explanation: {
+                [key: string]: unknown;
+            }[];
+            /** Message */
+            message: string;
+            /** Rule */
+            rule: string;
+            /** Subject */
+            subject: string;
+        };
+        /** InferenceOut */
+        InferenceOut: {
+            /**
+             * Asserted Basis
+             * @description The asserted data facts this inference ultimately rests on
+             */
+            asserted_basis: string[][];
+            /**
+             * Explanation
+             * @description Proof tree from this fact down to asserted facts
+             */
+            explanation: {
+                [key: string]: unknown;
+            };
+            /** Object */
+            object: string;
+            /** Predicate */
+            predicate: string;
+            /** Premises */
+            premises: string[][];
+            /** Rule */
+            rule: string;
+            /** Rule Description */
+            rule_description: string;
+            /** Subject */
+            subject: string;
+        };
+        /** InferencesOut */
+        InferencesOut: {
+            /** Asserted Facts */
+            asserted_facts: number;
+            /** By Rule */
+            by_rule: {
+                [key: string]: number;
+            };
+            /** Complete */
+            complete: boolean;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Entity */
+            entity: string | null;
+            /** Inconsistencies */
+            inconsistencies: components["schemas"]["InconsistencyOut"][];
+            /** Inferred Facts */
+            inferred_facts: number;
+            /** Items */
+            items: components["schemas"]["InferenceOut"][];
+            /** Limits */
+            limits: {
+                [key: string]: number;
+            };
+            /** Profile */
+            profile: string;
+            provenance: components["schemas"]["Provenance"];
+            /** Rounds */
+            rounds: number;
+            /** Rules */
+            rules: {
+                [key: string]: string;
+            };
+            /** Schema Axioms Used */
+            schema_axioms_used: number;
+            /** Stopped By */
+            stopped_by: string | null;
+            /** Total Matching */
+            total_matching: number;
+            /** Truncated */
+            truncated: boolean;
         };
         /** InsightPath */
         InsightPath: {
@@ -1909,6 +2010,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OntologyClassOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inferences_api_v1_ontology_inferences_get: {
+        parameters: {
+            query?: {
+                /** @description Only inferences about this entity id */
+                entity?: string | null;
+                /** @description Only this rule id */
+                rule?: string | null;
+                /** @description Include inferred class memberships */
+                include_types?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InferencesOut"];
                 };
             };
             /** @description Validation Error */

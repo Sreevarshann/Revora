@@ -262,8 +262,8 @@ def validate_mapping(maps: list[TriplesMapSpec], onto: Ontology) -> MappingRepor
                 err("R007", f"class {name} has rev:sourceTable {k.source_table} but no TriplesMap", name)
             elif mapped != k.source_table.upper():
                 err("R007", f"class {name} maps table {mapped}, ontology says {k.source_table}", name)
-    for p in onto.properties:
-        if p not in mapped_props:
+    for p, spec in onto.properties.items():
+        if p not in mapped_props and not spec.inferred_only:
             err("R008", f"object property {p} is not produced by any TriplesMap", p, severity="warning")
     return MappingReport(maps=maps, findings=findings, columns=columns)
 

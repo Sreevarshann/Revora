@@ -26,6 +26,7 @@ from .logging_setup import configure_logging, log
 from .ossie.library import ModelLibrary
 from .services.bridge import MappingService
 from .services.graph_service import GraphService
+from .services.reasoner_service import ReasonerService
 from .services.shacl_service import ShaclService
 from .settings import DataSource, Settings, get_settings
 
@@ -85,6 +86,9 @@ def create_app(
         library=ModelLibrary(settings, repo),
         shacl=ShaclService(settings.shapes_path, onto),
         mapping=MappingService(settings.mappings_path, onto),
+        reasoner=ReasonerService(
+            onto, max_facts=settings.max_inferred_facts, deadline_seconds=settings.reasoner_deadline_seconds
+        ),
     )
     app.state.authenticator = authenticator or build_authenticator(settings)
     app.add_middleware(

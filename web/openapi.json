@@ -1385,6 +1385,230 @@
     "title": "IncidentSummaryOut",
     "type": "object"
    },
+   "InconsistencyOut": {
+    "properties": {
+     "classes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Classes",
+      "type": "array"
+     },
+     "explanation": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Explanation",
+      "type": "array"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "rule": {
+      "title": "Rule",
+      "type": "string"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rule",
+     "subject",
+     "classes",
+     "message",
+     "explanation"
+    ],
+    "title": "InconsistencyOut",
+    "type": "object"
+   },
+   "InferenceOut": {
+    "properties": {
+     "asserted_basis": {
+      "description": "The asserted data facts this inference ultimately rests on",
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Asserted Basis",
+      "type": "array"
+     },
+     "explanation": {
+      "additionalProperties": true,
+      "description": "Proof tree from this fact down to asserted facts",
+      "title": "Explanation",
+      "type": "object"
+     },
+     "object": {
+      "title": "Object",
+      "type": "string"
+     },
+     "predicate": {
+      "title": "Predicate",
+      "type": "string"
+     },
+     "premises": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Premises",
+      "type": "array"
+     },
+     "rule": {
+      "title": "Rule",
+      "type": "string"
+     },
+     "rule_description": {
+      "title": "Rule Description",
+      "type": "string"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     }
+    },
+    "required": [
+     "subject",
+     "predicate",
+     "object",
+     "rule",
+     "rule_description",
+     "premises",
+     "asserted_basis",
+     "explanation"
+    ],
+    "title": "InferenceOut",
+    "type": "object"
+   },
+   "InferencesOut": {
+    "properties": {
+     "asserted_facts": {
+      "title": "Asserted Facts",
+      "type": "integer"
+     },
+     "by_rule": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "By Rule",
+      "type": "object"
+     },
+     "complete": {
+      "title": "Complete",
+      "type": "boolean"
+     },
+     "duration_ms": {
+      "title": "Duration Ms",
+      "type": "number"
+     },
+     "entity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity"
+     },
+     "inconsistencies": {
+      "items": {
+       "$ref": "#/components/schemas/InconsistencyOut"
+      },
+      "title": "Inconsistencies",
+      "type": "array"
+     },
+     "inferred_facts": {
+      "title": "Inferred Facts",
+      "type": "integer"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/InferenceOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "limits": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Limits",
+      "type": "object"
+     },
+     "profile": {
+      "title": "Profile",
+      "type": "string"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/Provenance"
+     },
+     "rounds": {
+      "title": "Rounds",
+      "type": "integer"
+     },
+     "rules": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Rules",
+      "type": "object"
+     },
+     "schema_axioms_used": {
+      "title": "Schema Axioms Used",
+      "type": "integer"
+     },
+     "stopped_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stopped By"
+     },
+     "total_matching": {
+      "title": "Total Matching",
+      "type": "integer"
+     },
+     "truncated": {
+      "title": "Truncated",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "profile",
+     "rules",
+     "asserted_facts",
+     "inferred_facts",
+     "schema_axioms_used",
+     "by_rule",
+     "inconsistencies",
+     "complete",
+     "stopped_by",
+     "rounds",
+     "duration_ms",
+     "limits",
+     "entity",
+     "total_matching",
+     "items",
+     "truncated",
+     "provenance"
+    ],
+    "title": "InferencesOut",
+    "type": "object"
+   },
    "InsightPath": {
     "properties": {
      "purpose": {
@@ -3758,6 +3982,100 @@
      }
     },
     "summary": "One Class",
+    "tags": [
+     "ontology"
+    ]
+   }
+  },
+  "/api/v1/ontology/inferences": {
+   "get": {
+    "operationId": "inferences_api_v1_ontology_inferences_get",
+    "parameters": [
+     {
+      "description": "Only inferences about this entity id",
+      "in": "query",
+      "name": "entity",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only inferences about this entity id",
+       "title": "Entity"
+      }
+     },
+     {
+      "description": "Only this rule id",
+      "in": "query",
+      "name": "rule",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only this rule id",
+       "title": "Rule"
+      }
+     },
+     {
+      "description": "Include inferred class memberships",
+      "in": "query",
+      "name": "include_types",
+      "required": false,
+      "schema": {
+       "default": true,
+       "description": "Include inferred class memberships",
+       "title": "Include Types",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InferencesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Facts inferred from the ontology axioms, each with its rule and proof",
     "tags": [
      "ontology"
     ]

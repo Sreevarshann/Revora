@@ -515,3 +515,42 @@ class BridgeOut(BaseModel):
     classes: list[BridgeClassOut]
     findings: list[Finding]
     method: str
+
+
+class InferenceOut(BaseModel):
+    subject: str
+    predicate: str
+    object: str
+    rule: str
+    rule_description: str
+    premises: list[list[str]]
+    asserted_basis: list[list[str]] = Field(description="The asserted data facts this inference ultimately rests on")
+    explanation: dict[str, Any] = Field(description="Proof tree from this fact down to asserted facts")
+
+
+class InconsistencyOut(BaseModel):
+    rule: str
+    subject: str
+    classes: list[str]
+    message: str
+    explanation: list[dict[str, Any]]
+
+
+class InferencesOut(BaseModel):
+    profile: str
+    rules: dict[str, str]
+    asserted_facts: int
+    inferred_facts: int
+    schema_axioms_used: int
+    by_rule: dict[str, int]
+    inconsistencies: list[InconsistencyOut]
+    complete: bool
+    stopped_by: str | None
+    rounds: int
+    duration_ms: float
+    limits: dict[str, float]
+    entity: str | None
+    total_matching: int
+    items: list[InferenceOut]
+    truncated: bool
+    provenance: Provenance

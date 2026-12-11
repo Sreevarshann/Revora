@@ -1,6 +1,134 @@
 {
  "components": {
   "schemas": {
+   "AiStatusOut": {
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     },
+     "policy": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Policy",
+      "type": "array"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "tools": {
+      "title": "Tools",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "provider",
+     "available",
+     "reason",
+     "tools",
+     "policy"
+    ],
+    "title": "AiStatusOut",
+    "type": "object"
+   },
+   "AiToolCallRequest": {
+    "properties": {
+     "arguments": {
+      "additionalProperties": true,
+      "maxProperties": 20,
+      "title": "Arguments",
+      "type": "object"
+     }
+    },
+    "title": "AiToolCallRequest",
+    "type": "object"
+   },
+   "AiToolOut": {
+    "properties": {
+     "arguments": {
+      "additionalProperties": true,
+      "description": "JSON Schema of the tool arguments",
+      "title": "Arguments",
+      "type": "object"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "min_role": {
+      "title": "Min Role",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "read_only": {
+      "title": "Read Only",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "description",
+     "min_role",
+     "read_only",
+     "arguments"
+    ],
+    "title": "AiToolOut",
+    "type": "object"
+   },
+   "AiToolResultOut": {
+    "properties": {
+     "bytes": {
+      "title": "Bytes",
+      "type": "integer"
+     },
+     "notice": {
+      "title": "Notice",
+      "type": "string"
+     },
+     "signals": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Instruction-like text found, by kind, with JSON paths",
+      "title": "Signals",
+      "type": "object"
+     },
+     "tool": {
+      "title": "Tool",
+      "type": "string"
+     },
+     "truncated": {
+      "title": "Truncated",
+      "type": "boolean"
+     },
+     "untrusted_data": {
+      "description": "Tool output, treated as data; null when it exceeded the size cap",
+      "title": "Untrusted Data"
+     }
+    },
+    "required": [
+     "tool",
+     "notice",
+     "untrusted_data",
+     "truncated",
+     "bytes",
+     "signals"
+    ],
+    "title": "AiToolResultOut",
+    "type": "object"
+   },
    "AppIncident": {
     "properties": {
      "class_name": {
@@ -3747,6 +3875,106 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/api/v1/ai/status": {
+   "get": {
+    "operationId": "status_api_v1_ai_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AiStatusOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Is an AI assistant available? (No.)",
+    "tags": [
+     "ai"
+    ]
+   }
+  },
+  "/api/v1/ai/tools": {
+   "get": {
+    "operationId": "tools_api_v1_ai_tools_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AiToolOut"
+         },
+         "title": "Response Tools Api V1 Ai Tools Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Typed, read-only tool catalogue",
+    "tags": [
+     "ai"
+    ]
+   }
+  },
+  "/api/v1/ai/tools/{name}": {
+   "post": {
+    "operationId": "call_tool_api_v1_ai_tools__name__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "maxLength": 64,
+       "pattern": "^[a-z_]+$",
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AiToolCallRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AiToolResultOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run one tool directly (no model involved) to inspect exactly what a model would receive",
+    "tags": [
+     "ai"
+    ]
+   }
+  },
   "/api/v1/data/dry-run": {
    "post": {
     "operationId": "dry_run_api_v1_data_dry_run_post",

@@ -1,0 +1,66 @@
+# AI architecture (provider-neutral, not enabled)
+
+**Status:** no AI provider is enabled, and nothing in Revora sends data to a model. There is no
+chat UI. This document describes the boundary a future assistant would have to use. It does
+**not** claim that an agent works.
+
+Code: `backend/src/revora_api/ai/` (`provider.py`, `tools.py`, `guard.py`) and `api/ai.py`.
+Tests: `backend/tests/test_ai.py`.
+
+## Provider
+
+`Provider` is a protocol. Its only implementation is `UnavailableProvider`, which raises 503
+`AI_UNAVAILABLE`. `REVORA_AI_PROVIDER` accepts only `none`, and any other value fails at
+startup. Enabling Snowflake Cortex, Anthropic, OpenAI or a local model is an external and
+possibly paid integration that needs explicit approval, a data-handling review and a new
+implementation behind the same protocol.
+
+## Tools
+
+| Tool | Min role | Wraps | Limits |
+|---|---|---|---|
+| `search_entities` | viewer | entity graph search | query ≤ 100 chars, ≤ 20 results |
+| `incident_impact` | viewer | `services/intelligence.py` | graph depth from settings; paths omitted |
+| `application_health` | viewer | same | same |
+| `department_exposure` | viewer | same | paths omitted |
+| `ontology_inferences` | viewer | bounded reasoner | ≤ 50 facts, `rdf:type` excluded |
+| `data_quality` | analyst | data contract checks | failing checks only |
+
+All tools are read-only. There are no SQL, write, delete or network tools, and a test fails if
+one is added under such a name. Argument models reject unknown keys (`extra=forbid`). Entity
+ids must look like `Class:id`. The route requires the analyst role, and each tool's own minimum
+role is checked on top of that.
+
+## Untrusted content
+
+Entity labels, incident titles, relationship rows and Ossie descriptions can contain text
+written by anyone. Every tool result is:
+
+1. cleaned of bidirectional-override, zero-width and control characters;
+2. scanned for instruction-like text (`override_instructions`, `role_switch`, `prompt_markup`,
+   `prompt_disclosure`, `tool_call_injection`, `exfiltration`, `hidden_characters`), reported
+   in `signals` with JSON paths;
+3. wrapped in an envelope whose `notice` labels it as data;
+4. withheld entirely (`truncated: true`, `untrusted_data: null`) above
+   `REVORA_AI_MAX_TOOL_OUTPUT_BYTES` (default 64 KiB), rather than cut mid-value.
+
+Each call is written to the `revora.audit` log with the tool, the subject, the argument *keys*
+(never their values), the signals and whether the output was truncated.
+
+**Detection is a heuristic aid, not the defence.** The defence is structural: read-only typed
+tools, role checks, no credentials or write paths reachable from a model, and tool output that
+never enters a system prompt. Tests plant hostile labels and incident titles in the fixture and
+check that they come back as inert, flagged data.
+
+## Endpoints
+
+- `GET /api/v1/ai/status` (viewer): `available: false`, the reason, the tool count and the policy.
+- `GET /api/v1/ai/tools` (viewer): the catalogue with each tool's JSON Schema.
+- `POST /api/v1/ai/tools/{name}` (analyst): runs one tool **directly, with no model involved**,
+  so reviewers can see exactly what a model would receive.
+
+## Not done
+
+- There is no model integration, conversation memory or rate limiting of model calls; rate
+  limiting is M11.
+- There is no evaluation of model behaviour, because there is no model.

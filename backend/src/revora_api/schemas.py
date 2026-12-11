@@ -650,3 +650,32 @@ class DryRunOut(BaseModel):
     reference_source: str | None = Field(description="Where existence checks got their ids; null if unavailable")
     written: Literal[False] = Field(description="Always false: a dry run never writes")
     notes: list[str]
+
+
+class AiStatusOut(BaseModel):
+    provider: str
+    available: bool
+    reason: str
+    tools: int
+    policy: list[str]
+
+
+class AiToolOut(BaseModel):
+    name: str
+    description: str
+    min_role: str
+    read_only: bool
+    arguments: dict[str, Any] = Field(description="JSON Schema of the tool arguments")
+
+
+class AiToolCallRequest(BaseModel):
+    arguments: dict[str, Any] = Field(default_factory=dict, max_length=20)
+
+
+class AiToolResultOut(BaseModel):
+    tool: str
+    notice: str
+    untrusted_data: Any = Field(description="Tool output, treated as data; null when it exceeded the size cap")
+    truncated: bool
+    bytes: int
+    signals: dict[str, list[str]] = Field(description="Instruction-like text found, by kind, with JSON paths")

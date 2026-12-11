@@ -2,50 +2,21 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends
 
 from ..auth.model import Role
 from ..auth.policy import require
-from ..contracts import ENTITY_TABLES, RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE
+from ..contracts import ENTITY_TABLES
 from ..deps import AppContext, ctx
 from ..domain.ingest import parse_batch
 from ..domain.quality import CHECKS, TABLE_CLASS, QualityReport, check_tables, entity_ids
 from ..errors import ApiError
-from ..schemas import DryRunOut, DryRunRequest, Provenance, QualityCheckOut, QualityOut
+from ..schemas import DryRunOut, DryRunRequest, QualityCheckOut, QualityOut
+from ..services.tables import load_tables
 
 router = APIRouter(prefix="/api/v1/data", tags=["data"], dependencies=[Depends(require(Role.VIEWER))])
-
-
-def _load(c: AppContext) -> tuple[dict[str, list[dict[str, Any]]], Provenance]:
-    limit = c.settings.quality_max_rows
-    db = c.settings.snowflake_database
-    tables: dict[str, list[dict[str, Any]]] = {}
-    objects, truncated = [], False
-    for t in ENTITY_TABLES.values():
-        res = c.repo.fetch_entities(t, limit)
-        tables[t.table] = res.rows
-        objects.append(t.fqn(db))
-        truncated |= res.truncated
-    rel = c.repo.fetch_relationships(limit)
-    tables[RELATIONSHIPS_TABLE] = rel.rows
-    objects.append(f"{db}.{RELATIONSHIPS_SCHEMA}.{RELATIONSHIPS_TABLE}")
-    truncated |= rel.truncated
-    notes = (
-        ["LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."] if c.repo.source == "fixture" else []
-    )
-    if truncated:
-        notes.append(f"At least one table has more than {limit} rows; only the first {limit} were checked.")
-    prov = Provenance(
-        source=c.repo.source,
-        generated_at=datetime.now(UTC).isoformat(timespec="seconds"),
-        objects=objects,
-        truncated=truncated,
-        notes=notes,
-    )
-    return tables, prov
 
 
 def _checks(report: QualityReport) -> list[QualityCheckOut]:
@@ -66,7 +37,7 @@ def _checks(report: QualityReport) -> list[QualityCheckOut]:
 
 @router.get("/quality", response_model=QualityOut, summary="Run the executable data contract over the current source")
 def quality(c: AppContext = Depends(ctx)) -> QualityOut:
-    tables, prov = _load(c)
+    tables, prov = load_tables(c)
     report = check_tables(tables, c.ontology)
     return QualityOut(
         passed=report.errors == 0,
@@ -91,7 +62,7 @@ def dry_run(body: DryRunRequest, c: AppContext = Depends(ctx)) -> DryRunOut:
     reference: dict[str, set[str]] | None = None
     ref_source: str | None = None
     try:
-        current, prov = _load(c)
+        current, prov = load_tables(c)
         ref_source = prov.source
         reference = {TABLE_CLASS[t]: entity_ids(t, r) for t, r in current.items() if t in TABLE_CLASS}
         if prov.source == "fixture":

@@ -1,0 +1,155 @@
+"""Typed, read-only tool registry for a future assistant (M9).
+
+Every tool:
+- wraps an existing deterministic service (no new data access path, no SQL text, no writes);
+- validates its arguments with a Pydantic model that forbids extra keys;
+- declares a minimum role, checked on every call in addition to the route's role;
+- has small, fixed row limits.
+
+These are the only things a model could ever ask Revora to do. Adding a tool that writes, or
+that reaches outside Revora, needs a separate review.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..auth.model import Role
+from ..deps import AppContext
+from ..domain.quality import check_tables
+from ..domain.reasoner import TYPE
+from ..services import intelligence as intel
+from ..services.tables import load_tables
+
+ENTITY_ID = Field(min_length=3, max_length=200, pattern=r"^[A-Za-z]+:[^\s]{1,190}$")
+
+
+class Args(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class SearchArgs(Args):
+    query: str = Field(min_length=1, max_length=100)
+    class_name: str | None = Field(default=None, max_length=50, pattern=r"^[A-Za-z]+$")
+    limit: int = Field(default=10, ge=1, le=20)
+
+
+class EntityArgs(Args):
+    entity_id: str = ENTITY_ID
+
+
+class InferenceArgs(Args):
+    entity_id: str = ENTITY_ID
+    limit: int = Field(default=20, ge=1, le=50)
+
+
+class NoArgs(Args):
+    pass
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    description: str
+    args: type[Args]
+    min_role: Role
+    run: Callable[[AppContext, Any], Any]
+
+
+def _search(c: AppContext, a: SearchArgs) -> list[dict[str, Any]]:
+    g = c.graphs.get().graph
+    needle = a.query.strip().lower()
+    hits = [
+        n
+        for n in g.nodes.values()
+        if (a.class_name is None or n.class_name == a.class_name)
+        and (needle in n.label.lower() or needle in n.entity_id.lower())
+    ]
+    hits.sort(key=lambda n: (not n.label.lower().startswith(needle), n.label.lower(), n.id))
+    return [{"id": n.id, "class_name": n.class_name, "label": n.label} for n in hits[: a.limit]]
+
+
+def _insight(fn: Callable[..., dict[str, Any]], depth: bool) -> Callable[[AppContext, EntityArgs], dict[str, Any]]:
+    def run(c: AppContext, a: EntityArgs) -> dict[str, Any]:
+        g = c.graphs.get().graph
+        out = fn(g, a.entity_id, c.settings.max_graph_depth) if depth else fn(g, a.entity_id)
+        out.pop("paths", None)  # keep tool output small; the UI shows full paths
+        return out
+
+    return run
+
+
+def _inferences(c: AppContext, a: InferenceArgs) -> dict[str, Any]:
+    built = c.graphs.get()
+    r = c.reasoner.result(built)
+    items = [
+        {"subject": f[0], "predicate": f[1], "object": f[2], "rule": d.rule}
+        for f, d in sorted(r.inferred.items())
+        if a.entity_id in (f[0], f[2]) and f[1] != TYPE
+    ]
+    return {"complete": r.complete, "items": items[: a.limit], "total": len(items)}
+
+
+def _quality(c: AppContext, a: NoArgs) -> dict[str, Any]:
+    tables, prov = load_tables(c)
+    report = check_tables(tables, c.ontology)
+    return {
+        "errors": report.errors,
+        "warnings": report.warnings,
+        "failing": [{"code": x.code, "table": x.table, "failed": x.failed} for x in report.checks if x.failed],
+        "source": prov.source,
+    }
+
+
+TOOLS: dict[str, Tool] = {
+    t.name: t
+    for t in (
+        Tool("search_entities", "Find entities by label or id.", SearchArgs, Role.VIEWER, _search),
+        Tool(
+            "incident_impact",
+            "Applications, resources, departments and dependents affected by an incident.",
+            EntityArgs,
+            Role.VIEWER,
+            _insight(intel.incident_impact, depth=True),
+        ),
+        Tool(
+            "application_health",
+            "Incident counts, owners, resources and dependencies of an application.",
+            EntityArgs,
+            Role.VIEWER,
+            _insight(intel.application_health, depth=True),
+        ),
+        Tool(
+            "department_exposure",
+            "Owned applications, their incidents and critical resources for a department.",
+            EntityArgs,
+            Role.VIEWER,
+            _insight(intel.department_exposure, depth=False),
+        ),
+        Tool(
+            "ontology_inferences",
+            "Facts the bounded OWL 2 RL subset reasoner inferred about an entity.",
+            InferenceArgs,
+            Role.VIEWER,
+            _inferences,
+        ),
+        Tool("data_quality", "Failing data-contract checks on the configured source.", NoArgs, Role.ANALYST, _quality),
+    )
+}
+
+
+def describe() -> list[dict[str, Any]]:
+    return [
+        {
+            "name": t.name,
+            "description": t.description,
+            "min_role": t.min_role.label,
+            "read_only": True,
+            "arguments": t.args.model_json_schema(),
+        }
+        for t in TOOLS.values()
+    ]

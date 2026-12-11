@@ -184,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {rail ? (
                 <div className="mx-auto mb-1.5 h-px w-6 bg-hairline" aria-hidden />
               ) : (
-                <p className="mb-1 px-2 text-[11.5px] font-medium text-faint">{g.label}</p>
+                <p className="mb-1 px-2 text-[11.5px] font-medium text-muted">{g.label}</p>
               )}
               <ul className="space-y-0.5">
                 {g.items.map(({ href, label, icon: Icon, hint }) => {
@@ -233,7 +233,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {rail ? <ChevronsRight size={16} aria-hidden /> : <><ChevronsLeft size={16} aria-hidden /> Collapse</>}
           </button>
         )}
-        {!rail && <p className="mt-2 px-2.5 text-[11.5px] leading-snug text-faint">Synthetic IT-operations data · read-only workspace</p>}
+        {!rail && <p className="mt-2 px-2.5 text-[11.5px] leading-snug text-muted">Synthetic IT-operations data · read-only workspace</p>}
       </aside>
       {open && !desktop && (
         <div aria-hidden className="rv-fade fixed inset-0 z-30 bg-overlay" onClick={closeDrawer} />

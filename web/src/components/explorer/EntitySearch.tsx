@@ -56,7 +56,7 @@ export function EntitySearch({ onPick, placeholder = "Search entities…", label
           else if (e.key === "Enter" && results[active]) { e.preventDefault(); pick(results[active]); }
           else if (e.key === "Escape") setOpen(false);
         }}
-        className="h-8 w-full rounded-[6px] border border-hairline bg-panel pl-8 pr-3 text-[13px] text-ink placeholder:text-faint"
+        className="h-8 w-full rounded-[6px] border border-hairline bg-panel pl-8 pr-3 text-[13px] text-ink placeholder:text-muted"
       />
       {open && q && (
         <ul id={listId} role="listbox" aria-label="Matching entities"

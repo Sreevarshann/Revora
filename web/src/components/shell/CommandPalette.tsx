@@ -144,7 +144,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
               setText(e.target.value);
               setActive(0);
             }}
-            className="rv-bare-focus h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-faint"
+            className="rv-bare-focus h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-muted"
           />
           <button type="button" onClick={onClose} className="rounded border border-hairline px-1.5 py-0.5 font-mono text-[11.5px] text-muted hover:text-ink">
             Esc
@@ -156,7 +156,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             return (
               <li key={item.key} role="presentation">
                 {startsGroup && (
-                  <p role="presentation" className="px-2.5 pb-1 pt-2 text-[11.5px] font-medium text-faint">
+                  <p role="presentation" className="px-2.5 pb-1 pt-2 text-[11.5px] font-medium text-muted">
                     {item.kind === "entity" ? "Entities" : "Pages"}
                   </p>
                 )}

@@ -64,7 +64,7 @@ export function SystemPage() {
                     <td className="py-1.5 pr-3">{t.present ? <Chip tone="verified">yes</Chip> : <Chip tone="danger">no</Chip>}</td>
                     <td className="py-1.5 pr-3 font-mono text-[11.5px] text-body">{Object.entries(t.resolved).map(([k, v]) => `${k}=${v}`).join(" · ") || "–"}
                       {t.verified_columns.length > 0 && <p className="mt-0.5 font-sans text-verified">verified: {t.verified_columns.join(", ")}</p>}</td>
-                    <td className="py-1.5 text-warning">{[...t.errors, ...t.missing_verified.map((m) => `missing verified column ${m}`)].join("; ") || <span className="text-faint">none</span>}</td>
+                    <td className="py-1.5 text-warning">{[...t.errors, ...t.missing_verified.map((m) => `missing verified column ${m}`)].join("; ") || <span className="text-muted">none</span>}</td>
                   </tr>
                 ))}
               </tbody>

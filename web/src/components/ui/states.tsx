@@ -57,7 +57,7 @@ export function ErrorState({ error, onRetry, compact }: { error: unknown; onRetr
               {missing.map((m) => <li key={m}><Chip>{m}</Chip></li>)}
             </ul>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-faint">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-muted">
             {e && <span className="font-mono">{e.code}</span>}
             {e?.requestId && <span className="font-mono">request {e.requestId.slice(0, 12)}</span>}
             {onRetry && (

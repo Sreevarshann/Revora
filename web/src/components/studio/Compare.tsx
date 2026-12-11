@@ -21,7 +21,7 @@ const KINDS: { kind: string; label: string; tone: "danger" | "warning" | "accent
 ];
 
 function Value({ v }: { v: unknown }) {
-  if (v === null || v === undefined) return <span className="text-faint">–</span>;
+  if (v === null || v === undefined) return <span className="text-muted">–</span>;
   return <code className="break-all font-mono text-[11.5px] text-ink">{typeof v === "string" ? v : JSON.stringify(v)}</code>;
 }
 

@@ -18,7 +18,7 @@ const STAGES: { key: string; title: string; body: string }[] = [
 
 function Icon({ status }: { status: string }) {
   if (status === "PASS") return <CheckCircle2 size={16} className="text-verified" aria-label="pass" />;
-  if (status === "MISSING") return <Circle size={16} className="text-faint" aria-label="missing" />;
+  if (status === "MISSING") return <Circle size={16} className="text-muted" aria-label="missing" />;
   return <XCircle size={16} className="text-danger" aria-label={status.toLowerCase()} />;
 }
 
@@ -68,7 +68,7 @@ export function RoundTripLab() {
                     <td className="py-1.5 pr-3 font-mono">{t.test_id}</td>
                     <td className="py-1.5 pr-3 text-ink">{t.name}</td>
                     <td className="py-1.5 pr-3"><Chip tone={t.status === "PASS" ? "verified" : t.status === "MISSING" ? "neutral" : "danger"}>{t.status}</Chip></td>
-                    <td className="py-1.5 text-body">{t.detail ?? <span className="text-faint">–</span>}</td>
+                    <td className="py-1.5 text-body">{t.detail ?? <span className="text-muted">–</span>}</td>
                   </tr>
                 ))}
               </tbody>

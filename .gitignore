@@ -36,3 +36,6 @@ reports/local/
 # --- Claude Code local settings ---
 .claude/settings.local.json
 .claude/launch.json
+
+# CI-generated SBOMs
+*.cdx.json

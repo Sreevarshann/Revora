@@ -1,6 +1,9 @@
 # Revora CI. Runs without Snowflake credentials: the backend uses the labelled
 # fixture data source and fake connectors, and live Snowflake tests stay skipped
 # unless REVORA_SNOWFLAKE_IT=1 (never set here).
+#
+# Hardening (M14): third-party actions are pinned to full commit SHAs (version in the comment),
+# checkout does not persist credentials, every job has a timeout, and SBOMs are uploaded.
 name: ci
 
 on:
@@ -13,23 +16,26 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --locked --all-extras
       - name: Lint
-        run: uv run ruff check src tests && uv run ruff format --check src tests
+        run: uv run ruff check src tests scripts && uv run ruff format --check src tests scripts
       - name: Type check
         run: uv run mypy
       - name: Tests
@@ -42,17 +48,27 @@ jobs:
       - name: OpenAPI drift
         working-directory: .
         run: make openapi-drift
-      - name: Dependency audit
+      - name: Dependency audit (with all extras installed)
         run: uv run pip-audit --progress-spinner off
+      - name: SBOM (CycloneDX)
+        run: uvx --from "cyclonedx-bom==9.0.2" cyclonedx-py environment --output-format JSON --output-file sbom-backend.cdx.json .venv
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-backend
+          path: backend/sbom-backend.cdx.json
+          retention-days: 30
 
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -64,15 +80,24 @@ jobs:
       - run: npm run build
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high
+      - name: SBOM (CycloneDX)
+        run: npm sbom --sbom-format cyclonedx --omit dev > sbom-web.cdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-web
+          path: web/sbom-web.cdx.json
+          retention-days: 30
 
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       GITLEAKS_VERSION: "8.24.3"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Install gitleaks (checksum-verified release)
         run: |
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"

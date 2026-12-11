@@ -38,7 +38,7 @@ test-web:
 	cd web && npx vitest run
 
 lint:
-	cd backend && uv run ruff check src tests && uv run ruff format --check src tests
+	cd backend && uv run ruff check src tests scripts && uv run ruff format --check src tests scripts
 	cd web && npx eslint src
 
 typecheck:

@@ -21,7 +21,7 @@ The threat analysis is in [THREAT_MODEL.md](THREAT_MODEL.md).
 | F-03 | Medium | No backend request-body limit. A 5 MB body is fully read and parsed (API4:2023) | Probe: 5 MB → 422 after a full read | **Fixed in M1** |
 | F-04 | Medium | The web app sends no security headers (CSP, frame-ancestors, nosniff, referrer, permissions) | `next.config.ts` | **Fixed in M1** (with `'unsafe-inline'` scripts, see residuals) |
 | F-05 | Medium | No rate limiting (API4:2023) | Route inventory | App-level fixed in M11 (per-client and per-subject token buckets, 429 + Retry-After; required in production). Per process only, and the client key is the proxy IP behind the web proxy. Gateway or shared-store limits → M15 |
-| F-06 | Medium | CI actions referenced by tag, not SHA; checkout persists the token; no job timeouts | `ci.yml` | → M14 |
+| F-06 | Medium | CI actions referenced by tag, not SHA; checkout persists the token; no job timeouts | `ci.yml` | Fixed in M14: actions pinned to commit SHAs, `persist-credentials: false`, job timeouts, CycloneDX SBOMs. Branch protection is **not** enabled (GitHub API: "Branch not protected", 0 rulesets on 2026-12-11) and is the owner's decision |
 | F-07 | Low | YAML anchors, aliases and unbounded nesting are accepted in untrusted YAML. Not currently exploitable (10⁵ expansions in 0.03 s), so this is defence in depth | Timing probe | **Fixed in M1** |
 | F-08 | Low | `/validate` findings disclose the server temp path | Probe: `cannot read YAML /var/folders/…/model.yaml` | **Fixed in M1** |
 | F-09 | Low | The proxy reads the whole body, then compares character length (not bytes) with the cap | `route.ts` | **Fixed in M1** |

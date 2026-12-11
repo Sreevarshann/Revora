@@ -198,6 +198,7 @@ class PathOut(BaseModel):
     directed: bool
     steps: list[PathStep]
     nodes: list[NodeOut]
+    edges: list[EdgeOut]
     provenance: Provenance
 
 

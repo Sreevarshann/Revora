@@ -71,7 +71,7 @@ def test_incident_summary_matches_fixture_and_states_its_method(client):
     s = client.get("/api/v1/incidents/summary").json()
     assert s["metrics"]["total_incidents"] == 6 and s["metrics"]["unresolved_incidents"] == 4
     assert s["metrics"]["unresolved_critical_incidents"] == 2
-    assert "not yet created" in s["computed_by"]
+    assert "fixture" in s["computed_by"] and "not" in s["computed_by"]
 
 
 def test_incident_filters_validate(client):

@@ -154,5 +154,6 @@ def path(
         directed=directed,
         steps=[PathStep.model_validate(s) for s in steps],
         nodes=[node_out(g, g.nodes[i]) for i in ids] if p is not None else [],
+        edges=[edge_out(g.edges[e]) for e in p] if p is not None else [],
         provenance=prov(built),
     )

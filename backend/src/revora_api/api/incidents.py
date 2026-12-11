@@ -74,9 +74,12 @@ def summary(c: AppContext = Depends(ctx)) -> IncidentSummaryOut:
         },
         semantic_model="semantic/service_health_v2.ossie.yaml (SERVICE_HEALTH_V2)",
         computed_by=(
-            "Direct read-only SQL on CORE.INCIDENTS using the SERVICE_HEALTH_V2 metric expressions. "
-            "The V2 semantic view is not yet created in Snowflake (batch 003 V02 is blocked), so "
-            "these numbers don't come from the semantic view."
+            "Evaluated in Python over the local development fixture with the same definitions. This is not "
+            "Snowflake data."
+            if c.repo.source == "fixture"
+            else "Direct read-only SQL on CORE.INCIDENTS using the SERVICE_HEALTH_V2 metric expressions. The V2 "
+            "semantic view is not yet created in Snowflake (batch 003 V02 is blocked), so these numbers don't come "
+            "from the semantic view."
         ),
         provenance=_prov(c),
     )

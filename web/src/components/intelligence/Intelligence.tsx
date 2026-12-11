@@ -28,9 +28,16 @@ function RefList({ items, empty }: { items: EntityRef[]; empty: string }) {
   );
 }
 
-export function EvidenceRail({ paths, calculation, metric }: { paths: InsightPath[]; calculation: string[]; metric: string }) {
+export function EvidenceRail({ paths, calculation, metric, gaps = [] }: { paths: InsightPath[]; calculation: string[]; metric: string; gaps?: string[] }) {
   return (
     <aside className="space-y-4" aria-label="Evidence">
+      {gaps.length > 0 && (
+        <Panel title="Missing inputs" meta={`${gaps.length}`}>
+          <ul className="list-disc space-y-1.5 pl-4 text-[12.5px] text-body">
+            {gaps.map((g) => <li key={g}>{g}</li>)}
+          </ul>
+        </Panel>
+      )}
       <Panel title="How this was calculated">
         <ol className="list-decimal space-y-1.5 pl-4 text-[12.5px] text-body">
           {calculation.map((c) => <li key={c}>{c}</li>)}
@@ -176,7 +183,7 @@ function Insight({ id }: { id: string }) {
         <ProvenanceBar provenance={d.provenance} compact />
         {body}
       </div>
-      <EvidenceRail paths={d.paths} calculation={d.calculation} metric={d.semantic_metric} />
+      <EvidenceRail paths={d.paths} calculation={d.calculation} metric={d.semantic_metric} gaps={d.data_gaps} />
     </div>
   );
 }

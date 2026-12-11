@@ -691,6 +691,11 @@ export interface components {
         ApplicationHealthOut: {
             /** Calculation */
             calculation: string[];
+            /**
+             * Data Gaps
+             * @description Missing inputs and how they were treated; never silently scored
+             */
+            data_gaps?: string[];
             /** Dependents */
             dependents: components["schemas"]["EntityRef"][];
             /** Depends On */
@@ -934,6 +939,11 @@ export interface components {
             calculation: string[];
             /** Critical Resources */
             critical_resources: components["schemas"]["CriticalResource"][];
+            /**
+             * Data Gaps
+             * @description Missing inputs and how they were treated; never silently scored
+             */
+            data_gaps?: string[];
             /** Metrics */
             metrics: {
                 [key: string]: number;
@@ -1105,6 +1115,11 @@ export interface components {
             affected_applications: components["schemas"]["EntityRef"][];
             /** Calculation */
             calculation: string[];
+            /**
+             * Data Gaps
+             * @description Missing inputs and how they were treated; never silently scored
+             */
+            data_gaps?: string[];
             /** Dependent Applications */
             dependent_applications: components["schemas"]["EntityRef"][];
             /** Facts */

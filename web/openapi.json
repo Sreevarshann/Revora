@@ -113,6 +113,14 @@
       "title": "Calculation",
       "type": "array"
      },
+     "data_gaps": {
+      "description": "Missing inputs and how they were treated; never silently scored",
+      "items": {
+       "type": "string"
+      },
+      "title": "Data Gaps",
+      "type": "array"
+     },
      "dependents": {
       "items": {
        "$ref": "#/components/schemas/EntityRef"
@@ -827,6 +835,14 @@
       "title": "Critical Resources",
       "type": "array"
      },
+     "data_gaps": {
+      "description": "Missing inputs and how they were treated; never silently scored",
+      "items": {
+       "type": "string"
+      },
+      "title": "Data Gaps",
+      "type": "array"
+     },
      "metrics": {
       "additionalProperties": {
        "type": "integer"
@@ -1323,6 +1339,14 @@
        "type": "string"
       },
       "title": "Calculation",
+      "type": "array"
+     },
+     "data_gaps": {
+      "description": "Missing inputs and how they were treated; never silently scored",
+      "items": {
+       "type": "string"
+      },
+      "title": "Data Gaps",
       "type": "array"
      },
      "dependent_applications": {

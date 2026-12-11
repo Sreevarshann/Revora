@@ -432,6 +432,9 @@ class InsightBase(BaseModel):
     paths: list[InsightPath]
     calculation: list[str]
     semantic_metric: str
+    data_gaps: list[str] = Field(
+        default_factory=list, description="Missing inputs and how they were treated; never silently scored"
+    )
     provenance: Provenance
 
 

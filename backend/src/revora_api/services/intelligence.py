@@ -1,6 +1,16 @@
 """Deterministic, explainable insights over the entity graph. Every insight lists its
 source entities, the relationship paths used, the calculation and the semantic metric
-definition it mirrors. Nothing here is AI-generated."""
+definition it mirrors. Nothing here is AI-generated.
+
+Counting rules (M8):
+- An entity is counted once, however many edges reach it. `ownedBy` and its inverse `owns` are
+  the same fact from two directions, and the same applies to an incident linked by both the
+  INCIDENTS foreign key and a relationship row. Every edge still appears as a path.
+- Entity lists are sorted by id, so the output does not depend on row order.
+- Missing inputs are listed in `data_gaps`, never silently scored. A missing STATUS counts as
+  unresolved, because that is the SERVICE_HEALTH_V2 definition, and the gap says so. A missing
+  SEVERITY is never counted as critical.
+"""
 
 from __future__ import annotations
 
@@ -40,12 +50,40 @@ def _linked(g: EntityGraph, nid: str, prop: str, direction: str) -> list[tuple[s
     return out
 
 
+def _once(pairs: list[tuple[str, Node]]) -> list[tuple[str, Node]]:
+    """One entry per neighbour (the smallest edge id wins, so row order never matters), sorted by id."""
+    seen: dict[str, tuple[str, Node]] = {}
+    for eid, n in pairs:
+        if n.id not in seen or eid < seen[n.id][0]:
+            seen[n.id] = (eid, n)
+    return [seen[k] for k in sorted(seen)]
+
+
 def _owners(g: EntityGraph, app_id: str) -> list[tuple[str, Node]]:
-    return _linked(g, app_id, "ownedBy", "out") + _linked(g, app_id, "owns", "in")
+    return _once(_linked(g, app_id, "ownedBy", "out") + _linked(g, app_id, "owns", "in"))
 
 
 def _owned(g: EntityGraph, dept_id: str) -> list[tuple[str, Node]]:
-    return _linked(g, dept_id, "ownedBy", "in") + _linked(g, dept_id, "owns", "out")
+    return _once(_linked(g, dept_id, "ownedBy", "in") + _linked(g, dept_id, "owns", "out"))
+
+
+def _incident_gaps(incidents: list[Node]) -> list[str]:
+    gaps = []
+    for n in sorted(incidents, key=lambda x: x.id):
+        if not str(n.attributes.get("STATUS") or "").strip():
+            gaps.append(f"{n.label}: STATUS is missing, so it counts as unresolved (SERVICE_HEALTH_V2 rule).")
+        if not str(n.attributes.get("SEVERITY") or "").strip():
+            gaps.append(f"{n.label}: SEVERITY is missing, so it is never counted as critical.")
+    return gaps
+
+
+def _dedupe(items: list[dict[str, Any]], *, keep_min: str | None = None) -> list[dict[str, Any]]:
+    best: dict[str, dict[str, Any]] = {}
+    for it in items:
+        cur = best.get(it["id"])
+        if cur is None or (keep_min and it[keep_min] < cur[keep_min]):
+            best[it["id"]] = it
+    return [best[k] for k in sorted(best)]
 
 
 def _dependents(g: EntityGraph, app_id: str, max_depth: int) -> list[dict[str, Any]]:
@@ -72,7 +110,7 @@ def _ref(n: Node) -> dict[str, Any]:
 
 def incident_impact(g: EntityGraph, nid: str, max_depth: int) -> dict[str, Any]:
     inc = _node(g, nid, "Incident")
-    apps = _linked(g, nid, "affects", "out")
+    apps = _once(_linked(g, nid, "affects", "out"))
     paths: list[dict[str, Any]] = []
     resources: list[dict[str, Any]] = []
     departments: list[dict[str, Any]] = []
@@ -99,10 +137,13 @@ def incident_impact(g: EntityGraph, nid: str, max_depth: int) -> dict[str, Any]:
             "unresolved": is_unresolved(inc),
         },
         "affected_applications": [_ref(a) for _, a in apps],
-        "related_resources": resources,
-        "owning_departments": departments,
-        "dependent_applications": dependents,
+        "related_resources": _dedupe(resources),
+        "owning_departments": _dedupe(departments),
+        "dependent_applications": _dedupe(dependents, keep_min="depth"),
         "paths": paths,
+        "data_gaps": _incident_gaps([inc])
+        + (["The incident affects no application in the graph."] if not apps else [])
+        + [f"{a.label} has no owning department recorded." for _, a in apps if not _owners(g, a.id)],
         "calculation": [
             "Affected applications: edges of property `affects` from the incident "
             "(CORE.INCIDENTS.APPLICATION_ID and/or ENTITY_RELATIONSHIPS).",
@@ -117,12 +158,12 @@ def incident_impact(g: EntityGraph, nid: str, max_depth: int) -> dict[str, Any]:
 
 def application_health(g: EntityGraph, nid: str, max_depth: int) -> dict[str, Any]:
     app = _node(g, nid, "Application")
-    incidents = _linked(g, nid, "affects", "in")
+    incidents = _once(_linked(g, nid, "affects", "in"))
     unresolved = [n for _, n in incidents if is_unresolved(n)]
     critical_open = [n for n in unresolved if str(n.attributes.get("SEVERITY") or "").upper() == "CRITICAL"]
-    resources = _linked(g, nid, "runsOn", "out")
+    resources = _once(_linked(g, nid, "runsOn", "out"))
     owners = _owners(g, nid)
-    deps = _linked(g, nid, "dependsOn", "out")
+    deps = _once(_linked(g, nid, "dependsOn", "out"))
     return {
         "subject": _ref(app),
         "metrics": {
@@ -142,7 +183,9 @@ def application_health(g: EntityGraph, nid: str, max_depth: int) -> dict[str, An
         "resources": [{**_ref(n), "attributes": n.attributes} for _, n in resources],
         "owning_departments": [_ref(n) for _, n in owners],
         "depends_on": [_ref(n) for _, n in deps],
-        "dependents": [{**_ref(d["node"]), "depth": d["depth"]} for d in _dependents(g, nid, max_depth)],
+        "dependents": _dedupe([{**_ref(d["node"]), "depth": d["depth"]} for d in _dependents(g, nid, max_depth)]),
+        "data_gaps": _incident_gaps([n for _, n in incidents])
+        + ([] if owners else ["No owning department is recorded for this application."]),
         "paths": [{"purpose": "incident", "steps": g.explain([e], nid)} for e, _ in incidents]
         + [{"purpose": "resource", "steps": g.explain([e], nid)} for e, _ in resources]
         + [{"purpose": "owner", "steps": g.explain([e], nid)} for e, _ in owners],
@@ -163,12 +206,14 @@ def department_exposure(g: EntityGraph, nid: str) -> dict[str, Any]:
     rows, paths, resources = [], [], {}
     total = unresolved = critical_open = 0
     critical_resources: dict[str, dict[str, Any]] = {}
+    gap_incidents: dict[str, Node] = {}
     for aid, app in apps:
-        incs = _linked(g, app.id, "affects", "in")
+        incs = _once(_linked(g, app.id, "affects", "in"))
+        gap_incidents.update({n.id: n for _, n in incs})
         u = [n for _, n in incs if is_unresolved(n)]
         c = [n for n in u if str(n.attributes.get("SEVERITY") or "").upper() == "CRITICAL"]
         total, unresolved, critical_open = total + len(incs), unresolved + len(u), critical_open + len(c)
-        app_res = _linked(g, app.id, "runsOn", "out")
+        app_res = _once(_linked(g, app.id, "runsOn", "out"))
         for rid, r in app_res:
             resources[r.id] = _ref(r)
             if c:
@@ -188,8 +233,10 @@ def department_exposure(g: EntityGraph, nid: str) -> dict[str, Any]:
             "unresolved_critical_incidents": critical_open,
         },
         "applications": rows,
-        "resources": list(resources.values()),
-        "critical_resources": list(critical_resources.values()),
+        "resources": [resources[k] for k in sorted(resources)],
+        "critical_resources": [critical_resources[k] for k in sorted(critical_resources)],
+        "data_gaps": _incident_gaps(list(gap_incidents.values()))
+        + ([] if apps else ["No application is recorded as owned by this department."]),
         "paths": paths,
         "calculation": [
             "Owned applications: `ownedBy` edges into the department, or `owns` edges out of it.",

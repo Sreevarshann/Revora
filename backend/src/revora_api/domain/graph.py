@@ -269,7 +269,9 @@ class EntityGraph:
                     "to": nxt,
                     "forward": forward,
                     "statement": f"{s.label} ({s.class_name}) —{e.label}→ {t.label} ({t.class_name})",
-                    "evidence": [ev.__dict__ for ev in e.evidence],
+                    "evidence": [
+                        ev.__dict__ for ev in sorted(e.evidence, key=lambda v: (v.kind, v.source, v.detail or ""))
+                    ],
                 }
             )
             cur = nxt

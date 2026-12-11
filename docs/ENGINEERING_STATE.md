@@ -3,23 +3,27 @@
 Read this first when resuming the engineering milestones. Update it after every milestone step.
 
 ## Current position
-- **Current milestone:** M0, the repository and security audit with a threat model. **Status: not started.**
-- **Precondition met:** the frontend milestone (Gates 1–2) is finished, tested, committed and pushed. The remaining redesign work is recorded in `docs/FRONTEND_AUDIT.md` → "Still incomplete from the redesign".
-- **Last commit on `main`:** `c588f82` feat(web): give the explorer a larger canvas, full-screen mode and phone sheet. This file's own commit follows it.
+- **Current milestone:** M2, authentication and authorization. **Status: not started.**
+- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`.
+- **Open findings:** F-01 auth (High once deployed) → M2; F-05 rate limiting → M11; F-06 CI pinning → M14; F-13 production auth/TLS requirements → M2/M15.
 
 ## Exact next step
-Write `docs/security/THREAT_MODEL.md` and `docs/security/AUDIT_M0.md`:
-- Inventory the entry points: FastAPI routes, the Next.js `/api/revora/[...path]` proxy and its allow-list, CLI scripts, and CI workflows.
-- Map the data flows: browser → Next proxy → FastAPI → Snowflake or fixture.
-- Identify trust boundaries and the STRIDE threats per boundary.
-- Cross-reference OWASP ASVS 4.0.3 (V1, V4, V5, V7, V8, V12, V13, V14) and the OWASP API Security Top 10 (2023).
-- Produce a findings table with severity, then feed the critical items into M1.
+M2: add `revora_api/auth/`. It needs:
+- A `Principal` model and the roles viewer < analyst < editor < admin.
+- An `Authenticator` protocol with an OIDC-JWT implementation (JWKS from configured issuer, audience check, `exp`/`nbf`, algorithm allow-list).
+- A **test-only** authenticator, injected only through `create_app(..., authenticator=...)` in tests. Settings must refuse it in production, and production must refuse `auth_mode=disabled`.
+- `require(role)` dependencies on every router. Read routes need viewer; validate/compare need analyst; future write routes need editor.
+- Negative tests for every role.
+
+## Queued missions (in order, after M16)
+1. **UI clarity redesign:** monochrome tokens, Simple/Explore/Expert graph views, guided questions, Studio around contains/valid/changed, plain-language pass. Report in `docs/UI_CLARITY_REDESIGN_REPORT.md`.
+2. **Mission 4, end-to-end integration:** Playwright journeys A–J, cross-feature consistency, error/recovery, accessibility, responsive QA, performance, release checklist. Report in `docs/END_TO_END_QUALITY_REPORT.md`.
 
 ## Milestones
 | # | Milestone | Status | Notes |
 |---|---|---|---|
-| M0 | Repository and security audit, threat model | TODO | |
-| M1 | Critical fixes from M0 | TODO | |
+| M0 | Repository and security audit, threat model | DONE | 14 findings; method and evidence in `docs/security/AUDIT_M0.md` |
+| M1 | Critical fixes from M0 | DONE | 9 findings fixed, 94 regression tests; prod CSP checked in a browser |
 | M2 | AuthN (OIDC-compatible abstraction) and server-side AuthZ (Viewer / Analyst / Semantic model editor / Administrator) | TODO | Test identities only through test DI. Production must reject them. No fake login. |
 | M3 | Advanced OWL (metadata, disjointness, inverses, a bounded reasoner with inferred facts separated from asserted) | TODO | Never claim reasoning from parsing alone. |
 | M4 | SHACL hardening (limits, timeouts, tests) | TODO | The base is done in `1a66583`. |
@@ -43,14 +47,16 @@ Write `docs/security/THREAT_MODEL.md` and `docs/security/AUDIT_M0.md`:
 - The account locator stays out of the repo. No credentials in commits.
 - Git: the existing identity, Conventional Commits, no AI attribution, no history rewrites. Push only to `origin` (`Sreevarshann/Revora`, `main`).
 
-## Last verified test results (2026-12-11)
-- Web: 42 passed (vitest); tsc, eslint and the production `next build` are clean.
-- Backend: 85 passed / 3 skipped (live tests opt-in); ruff and mypy --strict are clean. These are unchanged since `55df6a7`.
-- Ossie checker: 25 passed.
-- CI on GitHub: green for `a3a6466` (backend, web, secrets). See the latest run for `c588f82`.
+## Last verified test results (2026-12-11, after M1)
+- **Backend:** 179 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
+- **Ossie checker:** 25 passed.
+- **Web:** 42 passed. tsc, eslint and `next build` are clean.
+- **Browser:** the production build (`next start`) loaded Explorer, Studio, Overview and the palette under the production CSP with no violations.
 
 ## Decisions
 - The frontend redesign paused after Gate 2 by directive. The remaining gates resume after the engineering milestones.
+- CSP keeps `'unsafe-inline'` for scripts: the App Router injects inline RSC scripts, and nonces would force dynamic rendering of every page. This is revisited at deploy time (M15).
+- The frontend iframe width audit no longer works because of `frame-ancestors 'none'`. Mission 4 uses Playwright viewports instead.
 - Breakpoints: the desktop shell starts at 1024 px, and the Explorer filter column appears only at 2xl (≥1536 px).
 
 ## Blockers

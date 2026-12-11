@@ -50,3 +50,8 @@ Docs were read through a summarising fetch tool, so exact wording is paraphrased
 | An X-Small Gen1 warehouse costs 1 credit/hour, billed per second with a 60s minimum. `AUTO_SUSPEND` defaults to 600s | C | https://docs.snowflake.com/en/user-guide/warehouses-overview |
 | Usage views: `ACCOUNT_USAGE.CORTEX_AGENT_USAGE_HISTORY`, `CORTEX_SEARCH_SERVING_USAGE_HISTORY`, `CORTEX_AI_FUNCTIONS_USAGE_HISTORY`, `METERING_DAILY_HISTORY`, `WAREHOUSE_METERING_HISTORY` | C | https://docs.snowflake.com/en/sql-reference/account-usage |
 | Edition requirements per feature; whether Semantic Views or MCP servers have a standalone cost | NC | — |
+
+
+## Security references (checked 2026-12-11)
+- OWASP ASVS: the current stable release is **5.0.0** (May 2025), replacing 4.0.3. <https://asvs.owasp.org/>, <https://github.com/OWASP/ASVS/releases>
+- OWASP API Security Top 10, 2023 edition. <https://owasp.org/API-Security/editions/2023/en/0x11-t10/>

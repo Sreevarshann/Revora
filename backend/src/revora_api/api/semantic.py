@@ -1,19 +1,23 @@
 from __future__ import annotations
 
+import logging
+import re
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query, Response
 
-from ..auth.model import Role
+from ..auth.model import Principal, Role
 from ..auth.policy import require
 from ..deps import AppContext, ctx
-from ..errors import BadRequest, DataSourceNotConfigured, NotFound
+from ..errors import ApiError, BadRequest, DataSourceNotConfigured, NotFound
+from ..logging_setup import log
 from ..ossie import roundtrip
 from ..ossie.checker import compare_texts, validate_text
 from ..ossie.diff import diff_models, pair_models, summarize_changes
 from ..ossie.guards import dicts
 from ..ossie.library import parse
+from ..ossie.proposals import PROPOSAL_ID, Proposal, sha256
 from ..ossie.untrusted import check_untrusted_yaml
 from ..schemas import (
     CompareOut,
@@ -21,6 +25,12 @@ from ..schemas import (
     ModelDetailOut,
     ModelEntryOut,
     ModelLibraryOut,
+    ModelPairDiff,
+    ProposalDetailOut,
+    ProposalDiffOut,
+    ProposalHistoryOut,
+    ProposalOut,
+    ProposalRequest,
     Provenance,
     RoundTripOut,
     SemanticViewDetailOut,
@@ -90,6 +100,28 @@ def _text(c: AppContext, model_id: str | None, text: str | None, side: str) -> t
     return f"{side}:inline", str(text)
 
 
+def _structural(a_text: str, b_text: str) -> tuple[list[ModelPairDiff], list[str], list[str]]:
+    a_doc, b_doc = parse(a_text), parse(b_text)
+    pairs = pair_models(a_doc, b_doc)
+    paired_a = {str(x.get("name")) for x, _ in pairs}
+    paired_b = {str(y.get("name")) for _, y in pairs}
+    out = []
+    for x, y in pairs:
+        ch = diff_models(x, y)
+        out.append(
+            ModelPairDiff.model_validate(
+                {"a_model": x.get("name"), "b_model": y.get("name"), "changes": ch, "counts": summarize_changes(ch)}
+            )
+        )
+    unpaired_a = sorted(
+        str(m.get("name")) for m in dicts(a_doc.get("semantic_model")) if str(m.get("name")) not in paired_a
+    )
+    unpaired_b = sorted(
+        str(m.get("name")) for m in dicts(b_doc.get("semantic_model")) if str(m.get("name")) not in paired_b
+    )
+    return out, unpaired_a, unpaired_b
+
+
 @router.post(
     "/compare",
     dependencies=[Depends(require(Role.ANALYST))],
@@ -102,31 +134,172 @@ def compare(body: CompareRequest, c: AppContext = Depends(ctx)) -> CompareOut:
             raise BadRequest(f"Provide exactly one of {side}_id or {side}_yaml.")
     a_name, a_text = _text(c, body.a_id, body.a_yaml, "a")
     b_name, b_text = _text(c, body.b_id, body.b_yaml, "b")
-    a_doc, b_doc = parse(a_text), parse(b_text)
-    pairs = pair_models(a_doc, b_doc)
-    paired_a = {str(x.get("name")) for x, _ in pairs}
-    paired_b = {str(y.get("name")) for _, y in pairs}
-    out_pairs = []
-    for x, y in pairs:
-        ch = diff_models(x, y)
-        out_pairs.append(
-            {"a_model": x.get("name"), "b_model": y.get("name"), "changes": ch, "counts": summarize_changes(ch)}
-        )
+    out_pairs, unpaired_a, unpaired_b = _structural(a_text, b_text)
     validator = compare_texts(a_text, b_text, body.mode)
     return CompareOut(
         a=a_name,
         b=b_name,
         mode=body.mode,
         identical_text=a_text == b_text,
-        pairs=out_pairs,  # type: ignore[arg-type]
-        unpaired_a=sorted(
-            str(m.get("name")) for m in dicts(a_doc.get("semantic_model")) if str(m.get("name")) not in paired_a
-        ),
-        unpaired_b=sorted(
-            str(m.get("name")) for m in dicts(b_doc.get("semantic_model")) if str(m.get("name")) not in paired_b
-        ),
+        pairs=out_pairs,
+        unpaired_a=unpaired_a,
+        unpaired_b=unpaired_b,
         validator=ValidationOut(**validator),
         equivalent=validator.get("details", {}).get("equivalent"),
+    )
+
+
+# ------------------------------------------------------------------ proposals (M6)
+AUDIT = logging.getLogger("revora.audit")
+REQUIRE_EDITOR = require(Role.EDITOR)
+STORAGE = "process memory (bounded; lost on restart; never written to Snowflake or Git)"
+
+
+class ProposalInvalid(ApiError):
+    status_code = 422
+    code = "PROPOSAL_INVALID"
+
+
+class ParentChanged(ApiError):
+    status_code = 409
+    code = "PARENT_CHANGED"
+
+
+def _proposal_out(p: Proposal, *, created: bool = True) -> ProposalOut:
+    v = p.validation
+    return ProposalOut(
+        id=p.id,
+        root_model_id=p.root_model_id,
+        parent_id=p.parent_id,
+        parent_sha256=p.parent_sha256,
+        sha256=p.sha256,
+        generation=p.generation,
+        author=p.author,
+        message=p.message,
+        created_at=p.created_at,
+        validation=ValidationSummary(
+            status=v["status"], error_count=v["error_count"], warning_count=v["warning_count"]
+        ),
+        created=created,
+        storage=STORAGE,
+    )
+
+
+def _parent_text(c: AppContext, p: Proposal) -> str:
+    text = c.proposals.get(p.parent_id).text if PROPOSAL_ID.match(p.parent_id) else c.library.get(p.parent_id).text
+    if sha256(text) != p.parent_sha256:
+        raise ParentChanged(
+            "The parent model has changed since this proposal was made, so a diff against it would mislead.",
+            details={"parent_id": p.parent_id, "recorded_sha256": p.parent_sha256, "current_sha256": sha256(text)},
+        )
+    return text
+
+
+@router.post(
+    "/proposals",
+    response_model=ProposalOut,
+    status_code=201,
+    summary="Submit an edited model as an immutable proposed version (validated; nothing is applied)",
+    responses={200: {"description": "An identical proposal on the same parent already exists"}},
+)
+def create_proposal(
+    body: ProposalRequest,
+    response: Response,
+    c: AppContext = Depends(ctx),
+    principal: Principal = Depends(REQUIRE_EDITOR),
+) -> ProposalOut:
+    check_untrusted_yaml(body.yaml)
+    if PROPOSAL_ID.match(body.base_id):
+        parent = c.proposals.get(body.base_id)
+        root, parent_text, generation = parent.root_model_id, parent.text, parent.generation + 1
+    else:
+        entry = c.library.get(body.base_id)
+        root, parent_text, generation = entry.id, entry.text, 1
+    if body.yaml == parent_text:
+        raise BadRequest("The proposal is identical to its parent; there is nothing to propose.")
+    v = validate_text(body.yaml, c.settings.ossie_schema_path)
+    if v["error_count"]:
+        errors = [f for f in v.get("findings", []) if str(f.get("severity", "error")).lower() == "error"]
+        raise ProposalInvalid(
+            "The edited model does not validate, so it was not stored.",
+            details={"error_count": v["error_count"], "errors": errors[:20]},
+        )
+    p, created = c.proposals.add(
+        root_model_id=root,
+        parent_id=body.base_id,
+        parent_text=parent_text,
+        text=body.yaml,
+        author=principal.subject,
+        message=body.message,
+        validation=v,
+        generation=generation,
+    )
+    if created:
+        log(AUDIT, logging.INFO, "proposal_created", proposal=p.id, parent=p.parent_id, subject=principal.subject)
+    else:
+        response.status_code = 200
+    return _proposal_out(p, created=created)
+
+
+@router.get("/proposals", response_model=ProposalHistoryOut, summary="Proposal history, oldest first")
+def proposal_history(
+    c: AppContext = Depends(ctx), model: str | None = Query(None, max_length=300)
+) -> ProposalHistoryOut:
+    return ProposalHistoryOut(
+        root_model_id=model,
+        proposals=[_proposal_out(p) for p in c.proposals.history(model)],
+        capacity=c.proposals.max_items,
+        used=len(c.proposals),
+        storage=STORAGE,
+    )
+
+
+@router.get("/proposals/{proposal_id}", response_model=ProposalDetailOut)
+def proposal(proposal_id: str, c: AppContext = Depends(ctx)) -> ProposalDetailOut:
+    p = c.proposals.get(proposal_id)
+    return ProposalDetailOut(
+        **_proposal_out(p).model_dump(), yaml=p.text, validation_report=ValidationOut(**p.validation)
+    )
+
+
+@router.get("/proposals/{proposal_id}/diff", response_model=ProposalDiffOut, summary="Structural diff against parent")
+def proposal_diff(proposal_id: str, c: AppContext = Depends(ctx)) -> ProposalDiffOut:
+    p = c.proposals.get(proposal_id)
+    parent_text = _parent_text(c, p)
+    pairs, unpaired_parent, unpaired_proposal = _structural(parent_text, p.text)
+    totals: dict[str, int] = {}
+    for pair in pairs:
+        for k, n in pair.counts.items():
+            totals[k] = totals.get(k, 0) + n
+    return ProposalDiffOut(
+        proposal_id=p.id,
+        parent_id=p.parent_id,
+        identical_text=parent_text == p.text,
+        pairs=pairs,
+        unpaired_parent=unpaired_parent,
+        unpaired_proposal=unpaired_proposal,
+        totals=totals,
+    )
+
+
+@router.get(
+    "/proposals/{proposal_id}/export",
+    response_class=Response,
+    responses={200: {"content": {"application/yaml": {}}}},
+    summary="Download the proposal's exact YAML",
+)
+def proposal_export(proposal_id: str, c: AppContext = Depends(ctx)) -> Response:
+    p = c.proposals.get(proposal_id)
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "-", p.root_model_id.rsplit("/", 1)[-1]).strip("-.")[:80] or "model"
+    stem = stem.removesuffix(".yaml").removesuffix(".yml")
+    return Response(
+        p.text,
+        media_type="application/yaml",
+        headers={
+            "Content-Disposition": f'attachment; filename="{stem}.{p.id}.yaml"',
+            "X-Content-SHA256": p.sha256,
+            "Cache-Control": "no-store",
+        },
     )
 
 

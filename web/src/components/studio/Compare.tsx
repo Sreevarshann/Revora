@@ -15,6 +15,7 @@ const KINDS: { kind: string; label: string; tone: "danger" | "warning" | "accent
   { kind: "portability", label: "Portability", tone: "accent", help: "A dialect was added or dropped. The Snowflake meaning is unchanged." },
   { kind: "vendor", label: "Vendor extensions", tone: "neutral", help: "custom_extensions differ." },
   { kind: "unknown", label: "Unknown", tone: "neutral", help: "Keys this tool doesn't interpret." },
+  { kind: "documentation", label: "Documentation", tone: "neutral", help: "A description or ai_context text changed. What can be queried is unchanged." },
   { kind: "formatting", label: "Formatting", tone: "verified", help: "The text differs, but it's equal after whitespace, case and quote normalisation." },
 ];
 

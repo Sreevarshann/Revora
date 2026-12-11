@@ -24,6 +24,7 @@ from .errors import ApiError
 from .limits import BodyLimitMiddleware
 from .logging_setup import configure_logging, log
 from .ossie.library import ModelLibrary
+from .ossie.proposals import ProposalStore
 from .services.bridge import MappingService
 from .services.graph_service import GraphService
 from .services.reasoner_service import ReasonerService
@@ -95,6 +96,7 @@ def create_app(
         reasoner=ReasonerService(
             onto, max_facts=settings.max_inferred_facts, deadline_seconds=settings.reasoner_deadline_seconds
         ),
+        proposals=ProposalStore(max_items=settings.max_proposals),
     )
     app.state.authenticator = authenticator or build_authenticator(settings)
     app.add_middleware(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -313,6 +314,50 @@ class ModelPairDiff(BaseModel):
     b_model: str | None
     changes: list[ChangeOut]
     counts: dict[str, int]
+
+
+class ProposalRequest(BaseModel):
+    base_id: str = Field(max_length=300, description="A library model id, or a proposal id (prop_…) to build on")
+    yaml: str = Field(max_length=262_144)
+    message: str = Field(default="", max_length=500, pattern=r"^[^\x00-\x08\x0b-\x1f\x7f]*$")
+
+
+class ProposalOut(BaseModel):
+    id: str
+    root_model_id: str
+    parent_id: str
+    parent_sha256: str
+    sha256: str
+    generation: int
+    author: str
+    message: str
+    created_at: datetime
+    validation: ValidationSummary
+    created: bool = Field(description="False when an identical proposal on the same parent already existed")
+    storage: str = Field(description="Where proposals live; currently process memory, lost on restart")
+
+
+class ProposalDetailOut(ProposalOut):
+    yaml: str
+    validation_report: ValidationOut
+
+
+class ProposalHistoryOut(BaseModel):
+    root_model_id: str | None
+    proposals: list[ProposalOut]
+    capacity: int
+    used: int
+    storage: str
+
+
+class ProposalDiffOut(BaseModel):
+    proposal_id: str
+    parent_id: str
+    identical_text: bool
+    pairs: list[ModelPairDiff]
+    unpaired_parent: list[str]
+    unpaired_proposal: list[str]
+    totals: dict[str, int]
 
 
 class CompareOut(BaseModel):

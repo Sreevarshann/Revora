@@ -1,0 +1,58 @@
+# Ossie model proposals
+
+Studio edits become **immutable proposed versions**. A proposal is never applied: nothing here
+writes to Snowflake, to the semantic view, or to Git. Model imports stay disabled.
+
+Code: `backend/src/revora_api/ossie/proposals.py`, `backend/src/revora_api/api/semantic.py`.
+Tests: `backend/tests/test_proposals.py`.
+
+## Endpoints
+
+| Method and path | Role | Behaviour |
+|---|---|---|
+| `POST /api/v1/semantic/proposals` | Semantic model editor | Body: `base_id` (a library model id, or `prop_…` to build on a proposal), `yaml` (≤ 256 KiB), `message` (≤ 500 chars, no control characters). Returns 201 for a new proposal, or 200 with `created=false` if the same parent already has an identical proposal |
+| `GET /api/v1/semantic/proposals?model=` | Viewer | History, oldest first, optionally limited to one root library model, plus capacity and usage |
+| `GET /api/v1/semantic/proposals/{id}` | Viewer | The proposal with its YAML and full validation report |
+| `GET /api/v1/semantic/proposals/{id}/diff` | Viewer | Structural diff against the parent, with totals by kind |
+| `GET /api/v1/semantic/proposals/{id}/export` | Viewer | The exact YAML as `application/yaml`, with `Content-Disposition: attachment`, `X-Content-SHA256` and `Cache-Control: no-store` |
+
+There are no PUT, PATCH or DELETE routes. A further edit is a new proposal whose parent is the
+previous one, and `generation` counts the depth.
+
+## What is checked before a proposal is stored
+
+1. The untrusted-YAML pre-scan: no anchors, aliases or tags, and nesting depth ≤ 64 (400).
+2. The base must exist (404). A text identical to its parent is refused (400).
+3. Validation against the pinned Ossie 0.1.1 schema and the Revora lint. Any error → 422
+   `PROPOSAL_INVALID` with up to 20 errors, and nothing is stored. Warnings are allowed and kept.
+4. The author is the authenticated principal's `subject`; it is never taken from the request.
+   Creation is written to the `revora.audit` log (`proposal_created`).
+
+## Integrity
+
+Each proposal records the SHA-256 of its own text and of its parent's text. If a library parent
+changes after the proposal was made (for example, the Git file was edited), the diff endpoint
+returns 409 `PARENT_CHANGED` instead of diffing against text the proposal was not based on.
+The proposal itself stays readable and exportable.
+
+## Diff kinds
+
+`semantic`, `metric_loss`, `portability`, `vendor`, `unknown`, `formatting`, and, since M6,
+`documentation` (description or `ai_context` text changed; what can be queried is unchanged).
+Before M6, a description-only edit showed up as "no changes".
+
+## Storage, honestly
+
+Proposals live in **bounded process memory** (`REVORA_MAX_PROPOSALS`, default 500). They are
+lost on restart and are not shared between workers. When the store is full, it returns 503
+`PROPOSAL_STORE_FULL` rather than evicting anything silently. Durable storage needs a decision
+first: a Git branch per proposal, a Snowflake table (which would be a live mutation and needs
+approval), or a database. Until then, the export endpoint is how a proposal leaves the system.
+
+## Not done
+
+- No apply, merge or publish path, by design.
+- The Studio UI does not call these endpoints yet. That is planned with the Studio redesign in
+  the UI clarity mission.
+- In local development the default `dev_role` is analyst, so creating a proposal returns 403.
+  Set `REVORA_DEV_ROLE=semantic_model_editor` to try it.

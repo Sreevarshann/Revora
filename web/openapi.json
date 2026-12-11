@@ -2366,6 +2366,281 @@
     "title": "PathStep",
     "type": "object"
    },
+   "ProposalDetailOut": {
+    "properties": {
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "created": {
+      "description": "False when an identical proposal on the same parent already existed",
+      "title": "Created",
+      "type": "boolean"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "generation": {
+      "title": "Generation",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "parent_id": {
+      "title": "Parent Id",
+      "type": "string"
+     },
+     "parent_sha256": {
+      "title": "Parent Sha256",
+      "type": "string"
+     },
+     "root_model_id": {
+      "title": "Root Model Id",
+      "type": "string"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "storage": {
+      "description": "Where proposals live; currently process memory, lost on restart",
+      "title": "Storage",
+      "type": "string"
+     },
+     "validation": {
+      "$ref": "#/components/schemas/ValidationSummary"
+     },
+     "validation_report": {
+      "$ref": "#/components/schemas/ValidationOut"
+     },
+     "yaml": {
+      "title": "Yaml",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "root_model_id",
+     "parent_id",
+     "parent_sha256",
+     "sha256",
+     "generation",
+     "author",
+     "message",
+     "created_at",
+     "validation",
+     "created",
+     "storage",
+     "yaml",
+     "validation_report"
+    ],
+    "title": "ProposalDetailOut",
+    "type": "object"
+   },
+   "ProposalDiffOut": {
+    "properties": {
+     "identical_text": {
+      "title": "Identical Text",
+      "type": "boolean"
+     },
+     "pairs": {
+      "items": {
+       "$ref": "#/components/schemas/ModelPairDiff"
+      },
+      "title": "Pairs",
+      "type": "array"
+     },
+     "parent_id": {
+      "title": "Parent Id",
+      "type": "string"
+     },
+     "proposal_id": {
+      "title": "Proposal Id",
+      "type": "string"
+     },
+     "totals": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Totals",
+      "type": "object"
+     },
+     "unpaired_parent": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Unpaired Parent",
+      "type": "array"
+     },
+     "unpaired_proposal": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Unpaired Proposal",
+      "type": "array"
+     }
+    },
+    "required": [
+     "proposal_id",
+     "parent_id",
+     "identical_text",
+     "pairs",
+     "unpaired_parent",
+     "unpaired_proposal",
+     "totals"
+    ],
+    "title": "ProposalDiffOut",
+    "type": "object"
+   },
+   "ProposalHistoryOut": {
+    "properties": {
+     "capacity": {
+      "title": "Capacity",
+      "type": "integer"
+     },
+     "proposals": {
+      "items": {
+       "$ref": "#/components/schemas/ProposalOut"
+      },
+      "title": "Proposals",
+      "type": "array"
+     },
+     "root_model_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Root Model Id"
+     },
+     "storage": {
+      "title": "Storage",
+      "type": "string"
+     },
+     "used": {
+      "title": "Used",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "root_model_id",
+     "proposals",
+     "capacity",
+     "used",
+     "storage"
+    ],
+    "title": "ProposalHistoryOut",
+    "type": "object"
+   },
+   "ProposalOut": {
+    "properties": {
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "created": {
+      "description": "False when an identical proposal on the same parent already existed",
+      "title": "Created",
+      "type": "boolean"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "generation": {
+      "title": "Generation",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "parent_id": {
+      "title": "Parent Id",
+      "type": "string"
+     },
+     "parent_sha256": {
+      "title": "Parent Sha256",
+      "type": "string"
+     },
+     "root_model_id": {
+      "title": "Root Model Id",
+      "type": "string"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     },
+     "storage": {
+      "description": "Where proposals live; currently process memory, lost on restart",
+      "title": "Storage",
+      "type": "string"
+     },
+     "validation": {
+      "$ref": "#/components/schemas/ValidationSummary"
+     }
+    },
+    "required": [
+     "id",
+     "root_model_id",
+     "parent_id",
+     "parent_sha256",
+     "sha256",
+     "generation",
+     "author",
+     "message",
+     "created_at",
+     "validation",
+     "created",
+     "storage"
+    ],
+    "title": "ProposalOut",
+    "type": "object"
+   },
+   "ProposalRequest": {
+    "properties": {
+     "base_id": {
+      "description": "A library model id, or a proposal id (prop_\u2026) to build on",
+      "maxLength": 300,
+      "title": "Base Id",
+      "type": "string"
+     },
+     "message": {
+      "default": "",
+      "maxLength": 500,
+      "pattern": "^[^\\x00-\\x08\\x0b-\\x1f\\x7f]*$",
+      "title": "Message",
+      "type": "string"
+     },
+     "yaml": {
+      "maxLength": 262144,
+      "title": "Yaml",
+      "type": "string"
+     }
+    },
+    "required": [
+     "base_id",
+     "yaml"
+    ],
+    "title": "ProposalRequest",
+    "type": "object"
+   },
    "Provenance": {
     "properties": {
      "generated_at": {
@@ -4296,6 +4571,220 @@
      }
     },
     "summary": "Model",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/v1/semantic/proposals": {
+   "get": {
+    "operationId": "proposal_history_api_v1_semantic_proposals_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "model",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 300,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Model"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProposalHistoryOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proposal history, oldest first",
+    "tags": [
+     "semantic"
+    ]
+   },
+   "post": {
+    "operationId": "create_proposal_api_v1_semantic_proposals_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProposalRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "An identical proposal on the same parent already exists"
+     },
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProposalOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Submit an edited model as an immutable proposed version (validated; nothing is applied)",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/v1/semantic/proposals/{proposal_id}": {
+   "get": {
+    "operationId": "proposal_api_v1_semantic_proposals__proposal_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "proposal_id",
+      "required": true,
+      "schema": {
+       "title": "Proposal Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProposalDetailOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proposal",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/v1/semantic/proposals/{proposal_id}/diff": {
+   "get": {
+    "operationId": "proposal_diff_api_v1_semantic_proposals__proposal_id__diff_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "proposal_id",
+      "required": true,
+      "schema": {
+       "title": "Proposal Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProposalDiffOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Structural diff against parent",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/v1/semantic/proposals/{proposal_id}/export": {
+   "get": {
+    "operationId": "proposal_export_api_v1_semantic_proposals__proposal_id__export_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "proposal_id",
+      "required": true,
+      "schema": {
+       "title": "Proposal Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/yaml": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Download the proposal's exact YAML",
     "tags": [
      "semantic"
     ]

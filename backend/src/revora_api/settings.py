@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     transient_retries: int = Field(default=2, ge=0, le=5)
     max_inferred_facts: int = Field(default=50_000, ge=100, le=1_000_000)
     reasoner_deadline_seconds: float = Field(default=2.0, gt=0, le=30)
+    max_proposals: int = Field(default=500, ge=1, le=10_000)
     shacl_max_triples: int = Field(default=200_000, ge=100, le=5_000_000)
     shacl_max_results: int = Field(default=1_000, ge=10, le=50_000)
     shacl_deadline_seconds: float = Field(default=10.0, gt=0, le=120)

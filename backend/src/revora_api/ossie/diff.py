@@ -7,6 +7,7 @@ Each change is classified as one of:
 - metric_loss:  a metric is gone, or survives only inside custom_extensions (not queryable)
 - unknown:      keys outside the 0.1.1 vocabulary that this tool doesn't interpret
 - vendor:       custom_extensions differ
+- documentation: description or ai_context text changed; the queryable meaning is unchanged
 
 Metric-loss detection reuses tools/ossie_check.py `compare` (see checker.compare_texts),
 and its findings are returned alongside this diff.
@@ -76,9 +77,21 @@ def _in_extensions(model: dict[str, Any], metric: str) -> bool:
     return any(b and needle.search(json.dumps(b, default=str)) for b in blobs)
 
 
+DOC_KEYS = ("description", "ai_context")
+
+
+def _doc_changes(object_type: str, path: str, x: dict[str, Any], y: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        _change("documentation", object_type, path, f"{k} changed", x.get(k), y.get(k))
+        for k in DOC_KEYS
+        if x.get(k) != y.get(k)
+    ]
+
+
 def diff_models(a: dict[str, Any], b: dict[str, Any]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     out += _keys("model", a, b, KNOWN_MODEL_KEYS, a.get("name") or "model")
+    out += _doc_changes("model", str(a.get("name") or "model"), a, b)
     # datasets
     dsa, dsb = _by_name(a.get("datasets")), _by_name(b.get("datasets"))
     for n in sorted(set(dsa) - set(dsb)):
@@ -88,6 +101,7 @@ def diff_models(a: dict[str, Any], b: dict[str, Any]) -> list[dict[str, Any]]:
     for n in sorted(set(dsa) & set(dsb)):
         x, y = dsa[n], dsb[n]
         out += _keys("dataset", x, y, KNOWN_DATASET_KEYS, n)
+        out += _doc_changes("dataset", n, x, y)
         if str(x.get("source", "")).upper() != str(y.get("source", "")).upper():
             out.append(_change("semantic", "dataset", n, "source changed", x.get("source"), y.get("source")))
         elif x.get("source") != y.get("source"):
@@ -105,6 +119,7 @@ def diff_models(a: dict[str, Any], b: dict[str, Any]) -> list[dict[str, Any]]:
             if _role(fa[f]) != _role(fb[f]):
                 out.append(_change("semantic", "field", f"{n}.{f}", "field role changed", _role(fa[f]), _role(fb[f])))
             out += _expr_changes(f"{n}.{f}", "field", fa[f].get("expression"), fb[f].get("expression"))
+            out += _doc_changes("field", f"{n}.{f}", fa[f], fb[f])
         if x.get("custom_extensions") != y.get("custom_extensions"):
             out.append(_change("vendor", "dataset", n, "custom_extensions differ"))
     # relationships
@@ -136,6 +151,7 @@ def diff_models(a: dict[str, Any], b: dict[str, Any]) -> list[dict[str, Any]]:
         out.append(_change("semantic", "metric", n, "metric added"))
     for n in sorted(set(ma) & set(mb)):
         out += _expr_changes(n, "metric", ma[n].get("expression"), mb[n].get("expression"))
+        out += _doc_changes("metric", n, ma[n], mb[n])
     if a.get("custom_extensions") != b.get("custom_extensions"):
         out.append(_change("vendor", "model", a.get("name") or "model", "model custom_extensions differ"))
     return out
@@ -159,5 +175,5 @@ def pair_models(a_doc: dict[str, Any], b_doc: dict[str, Any]) -> list[tuple[dict
 
 
 def summarize_changes(changes: list[dict[str, Any]]) -> dict[str, int]:
-    kinds = ("formatting", "semantic", "portability", "metric_loss", "unknown", "vendor")
+    kinds = ("formatting", "documentation", "semantic", "portability", "metric_loss", "unknown", "vendor")
     return {k: sum(1 for c in changes if c["kind"] == k) for k in kinds}

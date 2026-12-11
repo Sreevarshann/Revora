@@ -395,6 +395,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/semantic/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proposal history, oldest first */
+        get: operations["proposal_history_api_v1_semantic_proposals_get"];
+        put?: never;
+        /** Submit an edited model as an immutable proposed version (validated; nothing is applied) */
+        post: operations["create_proposal_api_v1_semantic_proposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/semantic/proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proposal */
+        get: operations["proposal_api_v1_semantic_proposals__proposal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/semantic/proposals/{proposal_id}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Structural diff against parent */
+        get: operations["proposal_diff_api_v1_semantic_proposals__proposal_id__diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/semantic/proposals/{proposal_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the proposal's exact YAML */
+        get: operations["proposal_export_api_v1_semantic_proposals__proposal_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/semantic/roundtrip": {
         parameters: {
             query?: never;
@@ -1310,6 +1379,126 @@ export interface components {
             statement: string;
             /** To */
             to: string;
+        };
+        /** ProposalDetailOut */
+        ProposalDetailOut: {
+            /** Author */
+            author: string;
+            /**
+             * Created
+             * @description False when an identical proposal on the same parent already existed
+             */
+            created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Generation */
+            generation: number;
+            /** Id */
+            id: string;
+            /** Message */
+            message: string;
+            /** Parent Id */
+            parent_id: string;
+            /** Parent Sha256 */
+            parent_sha256: string;
+            /** Root Model Id */
+            root_model_id: string;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Storage
+             * @description Where proposals live; currently process memory, lost on restart
+             */
+            storage: string;
+            validation: components["schemas"]["ValidationSummary"];
+            validation_report: components["schemas"]["ValidationOut"];
+            /** Yaml */
+            yaml: string;
+        };
+        /** ProposalDiffOut */
+        ProposalDiffOut: {
+            /** Identical Text */
+            identical_text: boolean;
+            /** Pairs */
+            pairs: components["schemas"]["ModelPairDiff"][];
+            /** Parent Id */
+            parent_id: string;
+            /** Proposal Id */
+            proposal_id: string;
+            /** Totals */
+            totals: {
+                [key: string]: number;
+            };
+            /** Unpaired Parent */
+            unpaired_parent: string[];
+            /** Unpaired Proposal */
+            unpaired_proposal: string[];
+        };
+        /** ProposalHistoryOut */
+        ProposalHistoryOut: {
+            /** Capacity */
+            capacity: number;
+            /** Proposals */
+            proposals: components["schemas"]["ProposalOut"][];
+            /** Root Model Id */
+            root_model_id: string | null;
+            /** Storage */
+            storage: string;
+            /** Used */
+            used: number;
+        };
+        /** ProposalOut */
+        ProposalOut: {
+            /** Author */
+            author: string;
+            /**
+             * Created
+             * @description False when an identical proposal on the same parent already existed
+             */
+            created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Generation */
+            generation: number;
+            /** Id */
+            id: string;
+            /** Message */
+            message: string;
+            /** Parent Id */
+            parent_id: string;
+            /** Parent Sha256 */
+            parent_sha256: string;
+            /** Root Model Id */
+            root_model_id: string;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Storage
+             * @description Where proposals live; currently process memory, lost on restart
+             */
+            storage: string;
+            validation: components["schemas"]["ValidationSummary"];
+        };
+        /** ProposalRequest */
+        ProposalRequest: {
+            /**
+             * Base Id
+             * @description A library model id, or a proposal id (prop_…) to build on
+             */
+            base_id: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Yaml */
+            yaml: string;
         };
         /** Provenance */
         Provenance: {
@@ -2238,6 +2427,170 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proposal_history_api_v1_semantic_proposals_get: {
+        parameters: {
+            query?: {
+                model?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_proposal_api_v1_semantic_proposals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description An identical proposal on the same parent already exists */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proposal_api_v1_semantic_proposals__proposal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proposal_diff_api_v1_semantic_proposals__proposal_id__diff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proposal_export_api_v1_semantic_proposals__proposal_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/yaml": unknown;
                 };
             };
             /** @description Validation Error */

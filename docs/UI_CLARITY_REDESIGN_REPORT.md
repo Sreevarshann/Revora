@@ -140,9 +140,10 @@ Fixes made because of these checks:
 
 ## 7. What this does not establish
 
-- **Accessibility:** this is not a claim of WCAG conformance. axe in jsdom cannot check contrast; contrast was computed for the token pairs above, not audited per screen. No screen-reader pass was done (VoiceOver/NVDA). The new controls are native buttons, but keyboard-only operation was not tested for them; the tests use pointer clicks.
-- **Phones:** at 360–430 px the Simple graph fits, but node text is small until the user zooms. The list view is the readable alternative. A phone-first graph layout is open work.
-- **Editor flow:** the successful path for "Propose this version" was not exercised in the browser. The dev backend runs as analyst; the API path is covered by `backend/tests/test_proposals.py`.
-- **Live data:** everything here uses fixture data. A live Snowflake source has not been connected.
-- **Performance:** not measured for the new UI beyond the existing build and tests.
-- **Next mission:** Mission 4 (Playwright journeys A–J) will add browser-automated evidence for these flows.
+Mission 4 (`docs/END_TO_END_QUALITY_REPORT.md`) followed up the gaps this report originally listed:
+
+- **Accessibility:** axe now runs in Chrome with contrast on every route in both themes. Six contrast, heading, target-size and link findings were fixed. Keyboard-only operation is covered for the redesign's workflows, and two keyboard bugs were fixed. Still not a WCAG conformance claim, and still no human screen-reader session.
+- **Phones:** Simple mode on phones is now a readable outline (names 14 px or more). The diagram drew 5.6–6.6 px labels at 360–430 px.
+- **Editor flow:** the successful "Propose this version" path is exercised end to end in the browser against an editor-role development backend.
+- **Performance:** route budgets and interaction timings are measured on a local production build.
+- **Live data:** still none. Everything uses fixture data, and a live Snowflake source has not been connected.

@@ -1,0 +1,40 @@
+import type { NextRequest } from "next/server";
+
+import { BACKEND_URL, MAX_BODY_BYTES, TIMEOUT_MS, allowedPath, errorResponse } from "@/lib/api/proxy";
+
+async function forward(request: NextRequest, segments: string[], method: "GET" | "POST"): Promise<Response> {
+  const path = allowedPath(segments);
+  if (!path) return errorResponse(404, "NOT_FOUND", "Unknown API path.");
+  const url = `${BACKEND_URL}/${path}${request.nextUrl.search}`;
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const rid = request.headers.get("x-request-id");
+  if (rid) headers["X-Request-ID"] = rid;
+  let body: string | undefined;
+  if (method === "POST") {
+    body = await request.text();
+    if (body.length > MAX_BODY_BYTES) return errorResponse(413, "PAYLOAD_TOO_LARGE", "Request body is too large.");
+    headers["Content-Type"] = "application/json";
+  }
+  try {
+    const res = await fetch(url, { method, headers, body, signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+    const out = new Headers({ "Content-Type": res.headers.get("content-type") ?? "application/json" });
+    const backendRid = res.headers.get("x-request-id");
+    if (backendRid) out.set("X-Request-ID", backendRid);
+    return new Response(await res.arrayBuffer(), { status: res.status, headers: out });
+  } catch (err) {
+    const timedOut = err instanceof DOMException && err.name === "TimeoutError";
+    return timedOut
+      ? errorResponse(504, "BACKEND_TIMEOUT", "The Revora backend did not respond in time.")
+      : errorResponse(502, "BACKEND_UNREACHABLE", "The Revora backend is not reachable. Is it running?");
+  }
+}
+
+export async function GET(request: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  const { path } = await ctx.params;
+  return forward(request, path, "GET");
+}
+
+export async function POST(request: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  const { path } = await ctx.params;
+  return forward(request, path, "POST");
+}

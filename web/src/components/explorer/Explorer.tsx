@@ -1,0 +1,214 @@
+"use client";
+
+import { LayoutGrid, List, Network, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+
+import { fetchNeighborhood, fetchPath, useGraph, useOntology } from "@/lib/api/hooks";
+import type { NodeOut } from "@/lib/api/types";
+import { initialState, neighbourhoodOf, pathNodeIds, reducer, visibleGraph } from "@/lib/graph/state";
+import { visualFor } from "@/lib/graph/visual";
+
+import { Button, Chip, EmptyState, LoadingBlock } from "../ui/primitives";
+import { ErrorState, ProvenanceBar } from "../ui/states";
+import { EntitySearch } from "./EntitySearch";
+import { GraphCanvas } from "./GraphCanvas";
+import { EdgeInspector, NodeInspector, PathPanel } from "./Inspector";
+import { ClassTree, RelationshipFilter } from "./OntologySidebar";
+
+export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
+  const graphQ = useGraph();
+  const ontoQ = useOntology();
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const [busy, setBusy] = useState(false);
+  const [opError, setOpError] = useState<unknown>(null);
+  const [view, setView] = useState<"graph" | "list">("graph");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (graphQ.data) dispatch({ type: "load", graph: graphQ.data });
+  }, [graphQ.data]);
+
+  useEffect(() => {
+    if (initialEntity && graphQ.data && state.nodes[initialEntity] && !state.selectedNode) {
+      dispatch({ type: "select-node", id: initialEntity });
+    }
+  }, [initialEntity, graphQ.data, state.nodes, state.selectedNode]);
+
+  /** One in-flight traversal at a time; a new one cancels the previous request. */
+  const run = useCallback(async (fn: (signal: AbortSignal) => Promise<void>) => {
+    abortRef.current?.abort();
+    const ctl = new AbortController();
+    abortRef.current = ctl;
+    setBusy(true);
+    setOpError(null);
+    try {
+      await fn(ctl.signal);
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) setOpError(e);
+    } finally {
+      if (abortRef.current === ctl) setBusy(false);
+    }
+  }, []);
+
+  const expand = (id: string) => run(async (signal) => dispatch({ type: "expand", id, graph: await fetchNeighborhood(id, 1, signal) }));
+  const focus = (id: string) => run(async (signal) => dispatch({ type: "focus", id, graph: await fetchNeighborhood(id, 1, signal) }));
+  const findPath = (from: string, to: NodeOut) =>
+    run(async (signal) => {
+      const p = await fetchPath(from, to.id, signal);
+      dispatch({ type: "set-path", from, to: to.id, steps: p.steps, found: p.found,
+        graph: { nodes: p.nodes, edges: p.edges, findings: [], provenance: p.provenance, truncated: false } });
+    });
+
+  const { nodes, edges } = useMemo(() => visibleGraph(state), [state]);
+  const highlight = useMemo(
+    () => (state.selectedEdge && state.edges[state.selectedEdge]
+      ? new Set([state.edges[state.selectedEdge].source, state.edges[state.selectedEdge].target])
+      : neighbourhoodOf(state.selectedNode, edges)),
+    [state.selectedNode, state.selectedEdge, state.edges, edges],
+  );
+  const pathNodes = useMemo(() => new Set(pathNodeIds(state)), [state]);
+  const pathEdges = useMemo(() => new Set(state.path?.steps.map((s) => s.edge_id) ?? []), [state.path]);
+  const expanded = useMemo(() => new Set(Object.keys(state.expansions)), [state.expansions]);
+  const fitKey = `${state.mode}:${nodes.length}:${state.hidden.classes.join(",")}`;
+
+  const selected = state.selectedNode ? state.nodes[state.selectedNode] : null;
+  const selectedEdge = state.selectedEdge ? state.edges[state.selectedEdge] : null;
+
+  if (graphQ.isLoading) {
+    return <div className="p-6"><LoadingBlock rows={6} label="Loading the entity graph" /></div>;
+  }
+  if (graphQ.error) {
+    return (
+      <div className="p-6">
+        <ErrorState error={graphQ.error} onRetry={() => void graphQ.refetch()} />
+        <p className="mt-3 text-[12.5px] text-muted">The ontology itself is still available on the Overview page; only instance data needs the data source.</p>
+      </div>
+    );
+  }
+  const graph = graphQ.data!;
+
+  const filters = (
+    <>
+        <div>
+          <h1 className="font-display text-[18px] font-semibold text-ink">Ontology Explorer</h1>
+          <p className="mt-0.5 text-[12px] text-muted">Entities from CORE tables, joined by asserted relationships.</p>
+        </div>
+        <EntitySearch onPick={(n) => (state.nodes[n.id] ? dispatch({ type: "select-node", id: n.id }) : focus(n.id))} />
+        <div>
+          <h2 className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted">Classes</h2>
+          {ontoQ.data ? (
+            <ClassTree classes={ontoQ.data.classes} roots={ontoQ.data.roots} hidden={state.hidden.classes}
+              onToggle={(c) => dispatch({ type: "toggle-class", className: c })} />
+          ) : ontoQ.error ? <ErrorState error={ontoQ.error} compact /> : <LoadingBlock rows={4} />}
+        </div>
+        <div>
+          <h2 className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted">Relationships</h2>
+          <RelationshipFilter edges={Object.values(state.edges)} hidden={state.hidden.relationships}
+            onToggle={(k) => dispatch({ type: "toggle-relationship", key: k })} />
+        </div>
+        {graph.findings.length > 0 && (
+          <details className="text-[12px]">
+            <summary className="cursor-pointer text-muted">Graph findings ({graph.findings.length})</summary>
+            <ul className="mt-1.5 space-y-1">
+              {graph.findings.map((f, i) => (
+                <li key={i} className="text-body"><span className="font-mono text-muted">{f.code}</span> {f.message}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+          </>
+  );
+
+  return (
+    <div className="grid h-auto grid-cols-1 lg:h-[calc(100vh-48px)] lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[250px_minmax(0,1fr)_330px]">
+      {/* Left: search, ontology, filters (static on xl, drawer below) */}
+      <aside className="hidden space-y-5 overflow-y-auto border-r border-hairline p-4 xl:block" aria-label="Explorer filters">
+        {filters}
+      </aside>
+      {/* Centre: canvas or accessible list */}
+      <section className="relative flex h-[70vh] min-h-[420px] flex-col lg:h-auto" aria-label="Entity graph">
+        {filtersOpen && (
+          <div className="absolute inset-y-0 left-0 z-20 w-[280px] max-w-[85%] space-y-5 overflow-y-auto border-r border-hairline bg-panel p-4 shadow-xl xl:hidden"
+            role="dialog" aria-label="Explorer filters">
+            <div className="flex justify-end"><Button variant="ghost" onClick={() => setFiltersOpen(false)}>Close</Button></div>
+            {filters}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2">
+          <div className="flex items-center gap-2">
+            <Button className="xl:hidden" onClick={() => setFiltersOpen((o) => !o)} ariaPressed={filtersOpen}>
+              <SlidersHorizontal size={13} aria-hidden /> Filters
+            </Button>
+            <ProvenanceBar provenance={graph.provenance} compact />
+          </div>
+          <div className="flex items-center gap-1.5">
+            {busy && <span role="status" className="text-[12px] text-muted">Traversing…</span>}
+            <Chip>{nodes.length} entities · {edges.length} edges</Chip>
+            <Button variant="ghost" ariaLabel="Show graph" ariaPressed={view === "graph"} onClick={() => setView("graph")}><LayoutGrid size={14} /></Button>
+            <Button variant="ghost" ariaLabel="Show as list" ariaPressed={view === "list"} onClick={() => setView("list")}><List size={14} /></Button>
+            <Button onClick={() => dispatch({ type: "reset", graph })}><RotateCcw size={13} aria-hidden /> Reset</Button>
+          </div>
+        </div>
+        {opError ? <div className="p-3"><ErrorState error={opError} compact /></div> : null}
+        <div className="min-h-0 flex-1">
+          {nodes.length === 0 ? (
+            <div className="p-6"><EmptyState title="Nothing to show" icon={<Network size={22} />}>
+              Every class or relationship is filtered out, or the data source returned no entities.
+            </EmptyState></div>
+          ) : view === "graph" ? (
+            <GraphCanvas nodes={nodes} edges={edges} selectedNode={state.selectedNode} selectedEdge={state.selectedEdge}
+              highlight={highlight} pathNodes={pathNodes} pathEdges={pathEdges} expanded={expanded}
+              onSelectNode={(id) => dispatch({ type: "select-node", id })} onSelectEdge={(id) => dispatch({ type: "select-edge", id })}
+              onExpand={expand} fitKey={fitKey} />
+          ) : (
+            <div className="h-full overflow-auto p-3">
+              <table className="w-full text-left text-[13px]">
+                <caption className="sr-only">Visible entities</caption>
+                <thead className="text-[11.5px] uppercase tracking-[0.06em] text-muted">
+                  <tr><th className="py-1.5 pr-3">Entity</th><th className="pr-3">Class</th><th className="pr-3">Id</th><th className="text-right">Links</th></tr>
+                </thead>
+                <tbody>
+                  {[...nodes].sort((a, b) => a.class_name.localeCompare(b.class_name) || a.label.localeCompare(b.label)).map((n) => (
+                    <tr key={n.id} className={`border-t border-hairline ${n.id === state.selectedNode ? "bg-accent-soft" : ""}`}>
+                      <td className="py-1.5 pr-3">
+                        <button type="button" className="text-ink hover:underline" onClick={() => dispatch({ type: "select-node", id: n.id })}>{n.label}</button>
+                      </td>
+                      <td className="pr-3 text-body"><span aria-hidden className="mr-1 text-muted">{visualFor(n.class_name).glyph}</span>{visualFor(n.class_name).label}</td>
+                      <td className="pr-3 font-mono text-[12px] text-muted">{n.entity_id}</td>
+                      <td className="tnum text-right text-body">{n.degree}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+        <p className="border-t border-hairline px-3 py-1.5 text-[11.5px] text-muted">
+          Click to select · double-click or <kbd className="font-mono">E</kbd> to expand · Tab to move between entities · dashed edges violate the ontology&apos;s domain/range
+        </p>
+      </section>
+
+      {/* Right: inspector */}
+      <aside className="min-h-[300px] overflow-y-auto border-t border-hairline bg-panel lg:border-l lg:border-t-0" aria-label="Inspector">
+        {state.path && <PathPanel path={state.path} onClear={() => dispatch({ type: "clear-path" })} onSelectEdge={(id) => dispatch({ type: "select-edge", id })} />}
+        {selected ? (
+          <NodeInspector node={selected} expanded={Boolean(state.expansions[selected.id])} busy={busy}
+            onExpand={() => expand(selected.id)} onCollapse={() => dispatch({ type: "collapse", id: selected.id })}
+            onFocus={() => focus(selected.id)} onSelectNode={(id) => (state.nodes[id] ? dispatch({ type: "select-node", id }) : focus(id))}
+            onSelectEdge={(id) => dispatch({ type: "select-edge", id })} onFindPath={(t) => findPath(selected.id, t)}
+            onClose={() => dispatch({ type: "select-node", id: null })} />
+        ) : selectedEdge ? (
+          <EdgeInspector edge={selectedEdge} nodes={state.nodes} properties={ontoQ.data?.properties ?? []}
+            onSelectNode={(id) => dispatch({ type: "select-node", id })} onClose={() => dispatch({ type: "select-edge", id: null })} />
+        ) : (
+          <div className="p-5">
+            <EmptyState title="Select an entity or relationship" icon={<Network size={22} />}>
+              Its properties, lineage, evidence and explainable insight appear here.
+            </EmptyState>
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}

@@ -1,0 +1,253 @@
+{
+ "classes": [
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "children": [],
+   "comment": null,
+   "descendants": [],
+   "direct_instances": 5,
+   "iri": "https://revora.dev/ontology#Application",
+   "label": "Application",
+   "name": "Application",
+   "parents": [
+    "TechnologyAsset"
+   ],
+   "source_table": "REVORA_DB.CORE.APPLICATIONS",
+   "total_instances": 5
+  },
+  {
+   "ancestors": [],
+   "children": [
+    "OperationalEvent",
+    "OrganizationUnit",
+    "TechnologyAsset"
+   ],
+   "comment": "Root of every Revora concept.",
+   "descendants": [
+    "OperationalEvent",
+    "OrganizationUnit",
+    "TechnologyAsset",
+    "Incident",
+    "Department",
+    "Application",
+    "CloudResource"
+   ],
+   "direct_instances": 0,
+   "iri": "https://revora.dev/ontology#BusinessEntity",
+   "label": "Business Entity",
+   "name": "BusinessEntity",
+   "parents": [],
+   "source_table": null,
+   "total_instances": 21
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "children": [],
+   "comment": null,
+   "descendants": [],
+   "direct_instances": 6,
+   "iri": "https://revora.dev/ontology#CloudResource",
+   "label": "Cloud Resource",
+   "name": "CloudResource",
+   "parents": [
+    "TechnologyAsset"
+   ],
+   "source_table": "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "total_instances": 6
+  },
+  {
+   "ancestors": [
+    "OrganizationUnit",
+    "BusinessEntity"
+   ],
+   "children": [],
+   "comment": null,
+   "descendants": [],
+   "direct_instances": 4,
+   "iri": "https://revora.dev/ontology#Department",
+   "label": "Department",
+   "name": "Department",
+   "parents": [
+    "OrganizationUnit"
+   ],
+   "source_table": "REVORA_DB.CORE.DEPARTMENTS",
+   "total_instances": 4
+  },
+  {
+   "ancestors": [
+    "OperationalEvent",
+    "BusinessEntity"
+   ],
+   "children": [],
+   "comment": null,
+   "descendants": [],
+   "direct_instances": 6,
+   "iri": "https://revora.dev/ontology#Incident",
+   "label": "Incident",
+   "name": "Incident",
+   "parents": [
+    "OperationalEvent"
+   ],
+   "source_table": "REVORA_DB.CORE.INCIDENTS",
+   "total_instances": 6
+  },
+  {
+   "ancestors": [
+    "BusinessEntity"
+   ],
+   "children": [
+    "Incident"
+   ],
+   "comment": "Something that happened to an asset.",
+   "descendants": [
+    "Incident"
+   ],
+   "direct_instances": 0,
+   "iri": "https://revora.dev/ontology#OperationalEvent",
+   "label": "Operational Event",
+   "name": "OperationalEvent",
+   "parents": [
+    "BusinessEntity"
+   ],
+   "source_table": null,
+   "total_instances": 6
+  },
+  {
+   "ancestors": [
+    "BusinessEntity"
+   ],
+   "children": [
+    "Department"
+   ],
+   "comment": "A unit of the enterprise that owns or operates assets.",
+   "descendants": [
+    "Department"
+   ],
+   "direct_instances": 0,
+   "iri": "https://revora.dev/ontology#OrganizationUnit",
+   "label": "Organization Unit",
+   "name": "OrganizationUnit",
+   "parents": [
+    "BusinessEntity"
+   ],
+   "source_table": null,
+   "total_instances": 4
+  },
+  {
+   "ancestors": [
+    "BusinessEntity"
+   ],
+   "children": [
+    "Application",
+    "CloudResource"
+   ],
+   "comment": "Software or infrastructure the enterprise operates.",
+   "descendants": [
+    "Application",
+    "CloudResource"
+   ],
+   "direct_instances": 0,
+   "iri": "https://revora.dev/ontology#TechnologyAsset",
+   "label": "Technology Asset",
+   "name": "TechnologyAsset",
+   "parents": [
+    "BusinessEntity"
+   ],
+   "source_table": null,
+   "total_instances": 11
+  }
+ ],
+ "findings": [],
+ "instance_counts_provenance": {
+  "generated_at": "2026-12-11T04:53:08+00:00",
+  "notes": [
+   "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
+  ],
+  "objects": [
+   "REVORA_DB.CORE.DEPARTMENTS",
+   "REVORA_DB.CORE.APPLICATIONS",
+   "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "REVORA_DB.CORE.INCIDENTS",
+   "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+  ],
+  "source": "fixture",
+  "truncated": false
+ },
+ "properties": [
+  {
+   "domain": "OperationalEvent",
+   "inverse_of": null,
+   "iri": "https://revora.dev/ontology#affects",
+   "label": "affects",
+   "name": "affects",
+   "range": "TechnologyAsset",
+   "relationship_codes": [
+    "AFFECTS",
+    "IMPACTS"
+   ],
+   "transitive": false
+  },
+  {
+   "domain": "TechnologyAsset",
+   "inverse_of": null,
+   "iri": "https://revora.dev/ontology#dependsOn",
+   "label": "depends on",
+   "name": "dependsOn",
+   "range": "TechnologyAsset",
+   "relationship_codes": [
+    "DEPENDS_ON"
+   ],
+   "transitive": true
+  },
+  {
+   "domain": "TechnologyAsset",
+   "inverse_of": "owns",
+   "iri": "https://revora.dev/ontology#ownedBy",
+   "label": "owned by",
+   "name": "ownedBy",
+   "range": "OrganizationUnit",
+   "relationship_codes": [
+    "BELONGS_TO",
+    "OWNED_BY"
+   ],
+   "transitive": false
+  },
+  {
+   "domain": "OrganizationUnit",
+   "inverse_of": null,
+   "iri": "https://revora.dev/ontology#owns",
+   "label": "owns",
+   "name": "owns",
+   "range": "TechnologyAsset",
+   "relationship_codes": [
+    "OWNS"
+   ],
+   "transitive": false
+  },
+  {
+   "domain": "Application",
+   "inverse_of": null,
+   "iri": "https://revora.dev/ontology#runsOn",
+   "label": "runs on",
+   "name": "runsOn",
+   "range": "CloudResource",
+   "relationship_codes": [
+    "HOSTED_ON",
+    "RUNS_ON",
+    "USES"
+   ],
+   "transitive": false
+  }
+ ],
+ "reasoning": "Asserted rdfs:subClassOf hierarchy parsed from ontology/revora.ttl with rdflib. Ancestors and descendants are the transitive closure of asserted edges. No OWL reasoner is run.",
+ "roots": [
+  "BusinessEntity"
+ ],
+ "triple_count": 69
+}

@@ -1,0 +1,796 @@
+{
+ "edges": [
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 1",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_c80f1fbc2abf",
+   "label": "owned by",
+   "property": "ownedBy",
+   "relationship": "OWNED_BY",
+   "source": "Application:A-ATLAS",
+   "target": "Department:D-PAY"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 2",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_6b43879a7cf9",
+   "label": "owned by",
+   "property": "ownedBy",
+   "relationship": "OWNED_BY",
+   "source": "Application:A-BEACON",
+   "target": "Department:D-CX"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 3",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_04820aeca8de",
+   "label": "owned by",
+   "property": "ownedBy",
+   "relationship": "OWNED_BY",
+   "source": "Application:A-COBALT",
+   "target": "Department:D-DATA"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 4",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_198e600634d3",
+   "label": "owned by",
+   "property": "ownedBy",
+   "relationship": "OWNED_BY",
+   "source": "Application:A-DELTA",
+   "target": "Department:D-PAY"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 5",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_475585947746",
+   "label": "owned by",
+   "property": "ownedBy",
+   "relationship": "OWNED_BY",
+   "source": "Application:A-EMBER",
+   "target": "Department:D-PLAT"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 6",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_8c522c9d0f50",
+   "label": "runs on",
+   "property": "runsOn",
+   "relationship": "RUNS_ON",
+   "source": "Application:A-ATLAS",
+   "target": "CloudResource:R-K8S-01"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 7",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_094bcc07d5d4",
+   "label": "runs on",
+   "property": "runsOn",
+   "relationship": "RUNS_ON",
+   "source": "Application:A-ATLAS",
+   "target": "CloudResource:R-PG-01"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 8",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_3cc47d3c8295",
+   "label": "runs on",
+   "property": "runsOn",
+   "relationship": "RUNS_ON",
+   "source": "Application:A-DELTA",
+   "target": "CloudResource:R-PG-01"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 9",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_46c20f89c1cf",
+   "label": "runs on",
+   "property": "runsOn",
+   "relationship": "RUNS_ON",
+   "source": "Application:A-BEACON",
+   "target": "CloudResource:R-K8S-02"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 10",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_14fa9bb1bd7e",
+   "label": "runs on",
+   "property": "runsOn",
+   "relationship": "RUNS_ON",
+   "source": "Application:A-BEACON",
+   "target": "CloudResource:R-PG-02"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 11",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_c30f712c0303",
+   "label": "runs on",
+   "property": "runsOn",
+   "relationship": "RUNS_ON",
+   "source": "Application:A-COBALT",
+   "target": "CloudResource:R-S3-01"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 12",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_b10c4dcec1ba",
+   "label": "runs on",
+   "property": "runsOn",
+   "relationship": "RUNS_ON",
+   "source": "Application:A-EMBER",
+   "target": "CloudResource:R-QUEUE-01"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 13",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_c0e83b9eb32f",
+   "label": "depends on",
+   "property": "dependsOn",
+   "relationship": "DEPENDS_ON",
+   "source": "Application:A-ATLAS",
+   "target": "Application:A-DELTA"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 14",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_ac4cd2db2d76",
+   "label": "depends on",
+   "property": "dependsOn",
+   "relationship": "DEPENDS_ON",
+   "source": "Application:A-BEACON",
+   "target": "Application:A-ATLAS"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": "row 15",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_5b19d44452e7",
+   "label": "depends on",
+   "property": "dependsOn",
+   "relationship": "DEPENDS_ON",
+   "source": "Application:A-ATLAS",
+   "target": "Application:A-EMBER"
+  },
+  {
+   "conforms": null,
+   "evidence": [
+    {
+     "detail": "row 16",
+     "kind": "relationship_table",
+     "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+    }
+   ],
+   "id": "e_ac6c13dd483a",
+   "label": "monitors",
+   "property": null,
+   "relationship": "MONITORS",
+   "source": "Department:D-PLAT",
+   "target": "CloudResource:R-K8S-01"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": null,
+     "kind": "foreign_key",
+     "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+    }
+   ],
+   "id": "e_306ee521b592",
+   "label": "affects",
+   "property": "affects",
+   "relationship": "AFFECTS",
+   "source": "Incident:INC-1001",
+   "target": "Application:A-ATLAS"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": null,
+     "kind": "foreign_key",
+     "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+    }
+   ],
+   "id": "e_42e5784762ad",
+   "label": "affects",
+   "property": "affects",
+   "relationship": "AFFECTS",
+   "source": "Incident:INC-1002",
+   "target": "Application:A-DELTA"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": null,
+     "kind": "foreign_key",
+     "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+    }
+   ],
+   "id": "e_ea6e79dc9757",
+   "label": "affects",
+   "property": "affects",
+   "relationship": "AFFECTS",
+   "source": "Incident:INC-1003",
+   "target": "Application:A-BEACON"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": null,
+     "kind": "foreign_key",
+     "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+    }
+   ],
+   "id": "e_0a3a75fd07d9",
+   "label": "affects",
+   "property": "affects",
+   "relationship": "AFFECTS",
+   "source": "Incident:INC-1004",
+   "target": "Application:A-COBALT"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": null,
+     "kind": "foreign_key",
+     "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+    }
+   ],
+   "id": "e_ddacb11af5e9",
+   "label": "affects",
+   "property": "affects",
+   "relationship": "AFFECTS",
+   "source": "Incident:INC-1005",
+   "target": "Application:A-EMBER"
+  },
+  {
+   "conforms": true,
+   "evidence": [
+    {
+     "detail": null,
+     "kind": "foreign_key",
+     "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+    }
+   ],
+   "id": "e_035d59123ee4",
+   "label": "affects",
+   "property": "affects",
+   "relationship": "AFFECTS",
+   "source": "Incident:INC-1006",
+   "target": "Application:A-ATLAS"
+  }
+ ],
+ "findings": [
+  {
+   "code": "G003",
+   "message": "relationship code 'MONITORS' has no ontology property mapping",
+   "severity": "warning",
+   "subject": "MONITORS"
+  }
+ ],
+ "nodes": [
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-ATLAS",
+    "APPLICATION_NAME": "Atlas Billing",
+    "DEPARTMENT_ID": "D-PAY"
+   },
+   "class_name": "Application",
+   "degree": 8,
+   "entity_id": "A-ATLAS",
+   "hops": null,
+   "id": "Application:A-ATLAS",
+   "label": "Atlas Billing",
+   "source_table": "REVORA_DB.CORE.APPLICATIONS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-BEACON",
+    "APPLICATION_NAME": "Beacon Portal",
+    "DEPARTMENT_ID": "D-CX"
+   },
+   "class_name": "Application",
+   "degree": 5,
+   "entity_id": "A-BEACON",
+   "hops": null,
+   "id": "Application:A-BEACON",
+   "label": "Beacon Portal",
+   "source_table": "REVORA_DB.CORE.APPLICATIONS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-COBALT",
+    "APPLICATION_NAME": "Cobalt Search",
+    "DEPARTMENT_ID": "D-DATA"
+   },
+   "class_name": "Application",
+   "degree": 3,
+   "entity_id": "A-COBALT",
+   "hops": null,
+   "id": "Application:A-COBALT",
+   "label": "Cobalt Search",
+   "source_table": "REVORA_DB.CORE.APPLICATIONS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-DELTA",
+    "APPLICATION_NAME": "Delta Ledger",
+    "DEPARTMENT_ID": "D-PAY"
+   },
+   "class_name": "Application",
+   "degree": 4,
+   "entity_id": "A-DELTA",
+   "hops": null,
+   "id": "Application:A-DELTA",
+   "label": "Delta Ledger",
+   "source_table": "REVORA_DB.CORE.APPLICATIONS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-EMBER",
+    "APPLICATION_NAME": "Ember Notify",
+    "DEPARTMENT_ID": "D-PLAT"
+   },
+   "class_name": "Application",
+   "degree": 4,
+   "entity_id": "A-EMBER",
+   "hops": null,
+   "id": "Application:A-EMBER",
+   "label": "Ember Notify",
+   "source_table": "REVORA_DB.CORE.APPLICATIONS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "RESOURCE_ID": "R-QUEUE-01",
+    "RESOURCE_NAME": "events-queue",
+    "RESOURCE_TYPE": "MESSAGING"
+   },
+   "class_name": "CloudResource",
+   "degree": 1,
+   "entity_id": "R-QUEUE-01",
+   "hops": null,
+   "id": "CloudResource:R-QUEUE-01",
+   "label": "events-queue",
+   "source_table": "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "RESOURCE_ID": "R-K8S-01",
+    "RESOURCE_NAME": "k8s-prod-east",
+    "RESOURCE_TYPE": "COMPUTE"
+   },
+   "class_name": "CloudResource",
+   "degree": 2,
+   "entity_id": "R-K8S-01",
+   "hops": null,
+   "id": "CloudResource:R-K8S-01",
+   "label": "k8s-prod-east",
+   "source_table": "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "RESOURCE_ID": "R-K8S-02",
+    "RESOURCE_NAME": "k8s-prod-west",
+    "RESOURCE_TYPE": "COMPUTE"
+   },
+   "class_name": "CloudResource",
+   "degree": 1,
+   "entity_id": "R-K8S-02",
+   "hops": null,
+   "id": "CloudResource:R-K8S-02",
+   "label": "k8s-prod-west",
+   "source_table": "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "RESOURCE_ID": "R-PG-01",
+    "RESOURCE_NAME": "pg-ledger-primary",
+    "RESOURCE_TYPE": "DATABASE"
+   },
+   "class_name": "CloudResource",
+   "degree": 2,
+   "entity_id": "R-PG-01",
+   "hops": null,
+   "id": "CloudResource:R-PG-01",
+   "label": "pg-ledger-primary",
+   "source_table": "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "RESOURCE_ID": "R-PG-02",
+    "RESOURCE_NAME": "pg-portal",
+    "RESOURCE_TYPE": "DATABASE"
+   },
+   "class_name": "CloudResource",
+   "degree": 1,
+   "entity_id": "R-PG-02",
+   "hops": null,
+   "id": "CloudResource:R-PG-02",
+   "label": "pg-portal",
+   "source_table": "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "RESOURCE_ID": "R-S3-01",
+    "RESOURCE_NAME": "s3-artifacts",
+    "RESOURCE_TYPE": "STORAGE"
+   },
+   "class_name": "CloudResource",
+   "degree": 1,
+   "entity_id": "R-S3-01",
+   "hops": null,
+   "id": "CloudResource:R-S3-01",
+   "label": "s3-artifacts",
+   "source_table": "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "OrganizationUnit",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "DEPARTMENT_ID": "D-CX",
+    "DEPARTMENT_NAME": "Customer Experience"
+   },
+   "class_name": "Department",
+   "degree": 1,
+   "entity_id": "D-CX",
+   "hops": null,
+   "id": "Department:D-CX",
+   "label": "Customer Experience",
+   "source_table": "REVORA_DB.CORE.DEPARTMENTS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "OrganizationUnit",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "DEPARTMENT_ID": "D-DATA",
+    "DEPARTMENT_NAME": "Data & Analytics"
+   },
+   "class_name": "Department",
+   "degree": 1,
+   "entity_id": "D-DATA",
+   "hops": null,
+   "id": "Department:D-DATA",
+   "label": "Data & Analytics",
+   "source_table": "REVORA_DB.CORE.DEPARTMENTS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "OrganizationUnit",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "DEPARTMENT_ID": "D-PAY",
+    "DEPARTMENT_NAME": "Payments"
+   },
+   "class_name": "Department",
+   "degree": 2,
+   "entity_id": "D-PAY",
+   "hops": null,
+   "id": "Department:D-PAY",
+   "label": "Payments",
+   "source_table": "REVORA_DB.CORE.DEPARTMENTS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "OrganizationUnit",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "DEPARTMENT_ID": "D-PLAT",
+    "DEPARTMENT_NAME": "Platform Engineering"
+   },
+   "class_name": "Department",
+   "degree": 2,
+   "entity_id": "D-PLAT",
+   "hops": null,
+   "id": "Department:D-PLAT",
+   "label": "Platform Engineering",
+   "source_table": "REVORA_DB.CORE.DEPARTMENTS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "OperationalEvent",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-ATLAS",
+    "INCIDENT_ID": "INC-1001",
+    "OPENED_AT": "2026-11-02T08:14:00Z",
+    "SEVERITY": "CRITICAL",
+    "STATUS": "INVESTIGATING",
+    "TITLE": "Card authorisations timing out"
+   },
+   "class_name": "Incident",
+   "degree": 1,
+   "entity_id": "INC-1001",
+   "hops": null,
+   "id": "Incident:INC-1001",
+   "label": "Card authorisations timing out",
+   "source_table": "REVORA_DB.CORE.INCIDENTS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "OperationalEvent",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-EMBER",
+    "INCIDENT_ID": "INC-1005",
+    "OPENED_AT": "2026-11-09T17:12:00Z",
+    "SEVERITY": "LOW",
+    "STATUS": "ACKNOWLEDGED",
+    "TITLE": "Delayed email notifications"
+   },
+   "class_name": "Incident",
+   "degree": 1,
+   "entity_id": "INC-1005",
+   "hops": null,
+   "id": "Incident:INC-1005",
+   "label": "Delayed email notifications",
+   "source_table": "REVORA_DB.CORE.INCIDENTS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "OperationalEvent",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-ATLAS",
+    "INCIDENT_ID": "INC-1006",
+    "OPENED_AT": "2026-11-10T06:55:00Z",
+    "SEVERITY": "HIGH",
+    "STATUS": "CLOSED",
+    "TITLE": "Invoice PDF rendering failures"
+   },
+   "class_name": "Incident",
+   "degree": 1,
+   "entity_id": "INC-1006",
+   "hops": null,
+   "id": "Incident:INC-1006",
+   "label": "Invoice PDF rendering failures",
+   "source_table": "REVORA_DB.CORE.INCIDENTS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "OperationalEvent",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-DELTA",
+    "INCIDENT_ID": "INC-1002",
+    "OPENED_AT": "2026-11-03T22:41:00Z",
+    "SEVERITY": "CRITICAL",
+    "STATUS": "OPEN",
+    "TITLE": "Ledger replication lag"
+   },
+   "class_name": "Incident",
+   "degree": 1,
+   "entity_id": "INC-1002",
+   "hops": null,
+   "id": "Incident:INC-1002",
+   "label": "Ledger replication lag",
+   "source_table": "REVORA_DB.CORE.INCIDENTS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "OperationalEvent",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-BEACON",
+    "INCIDENT_ID": "INC-1003",
+    "OPENED_AT": "2026-11-05T13:05:00Z",
+    "SEVERITY": "HIGH",
+    "STATUS": "MITIGATED",
+    "TITLE": "Portal login errors"
+   },
+   "class_name": "Incident",
+   "degree": 1,
+   "entity_id": "INC-1003",
+   "hops": null,
+   "id": "Incident:INC-1003",
+   "label": "Portal login errors",
+   "source_table": "REVORA_DB.CORE.INCIDENTS",
+   "via": null
+  },
+  {
+   "ancestors": [
+    "OperationalEvent",
+    "BusinessEntity"
+   ],
+   "attributes": {
+    "APPLICATION_ID": "A-COBALT",
+    "INCIDENT_ID": "INC-1004",
+    "OPENED_AT": "2026-11-07T09:30:00Z",
+    "SEVERITY": "MEDIUM",
+    "STATUS": "RESOLVED",
+    "TITLE": "Stale search index"
+   },
+   "class_name": "Incident",
+   "degree": 1,
+   "entity_id": "INC-1004",
+   "hops": null,
+   "id": "Incident:INC-1004",
+   "label": "Stale search index",
+   "source_table": "REVORA_DB.CORE.INCIDENTS",
+   "via": null
+  }
+ ],
+ "provenance": {
+  "generated_at": "2026-12-11T04:53:08+00:00",
+  "notes": [
+   "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
+  ],
+  "objects": [
+   "REVORA_DB.CORE.DEPARTMENTS",
+   "REVORA_DB.CORE.APPLICATIONS",
+   "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "REVORA_DB.CORE.INCIDENTS",
+   "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+  ],
+  "source": "fixture",
+  "truncated": false
+ },
+ "root": null,
+ "truncated": false
+}

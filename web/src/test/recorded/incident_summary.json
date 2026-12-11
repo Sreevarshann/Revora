@@ -1,0 +1,32 @@
+{
+ "computed_by": "Evaluated in Python over the local development fixture with the same definitions. This is not Snowflake data.",
+ "definitions": {
+  "critical/high/medium/low_incidents": "SUM(CASE WHEN UPPER(severity) = '<LEVEL>' THEN 1 ELSE 0 END)",
+  "resolved_incidents": "SUM(CASE WHEN UPPER(status) IN (RESOLVED, CLOSED) THEN 1 ELSE 0 END)",
+  "total_incidents": "COUNT(incident_id)",
+  "unresolved_critical_incidents": "SUM(CASE WHEN UPPER(severity) = 'CRITICAL' AND COALESCE(UPPER(status), '') NOT IN (RESOLVED, CLOSED) THEN 1 ELSE 0 END)",
+  "unresolved_incidents": "SUM(CASE WHEN UPPER(status) IN (RESOLVED, CLOSED) THEN 0 ELSE 1 END)"
+ },
+ "metrics": {
+  "critical_incidents": 2,
+  "high_incidents": 2,
+  "low_incidents": 1,
+  "medium_incidents": 1,
+  "resolved_incidents": 2,
+  "total_incidents": 6,
+  "unresolved_critical_incidents": 2,
+  "unresolved_incidents": 4
+ },
+ "provenance": {
+  "generated_at": "2026-12-11T04:53:08+00:00",
+  "notes": [
+   "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
+  ],
+  "objects": [
+   "REVORA_DB.CORE.INCIDENTS"
+  ],
+  "source": "fixture",
+  "truncated": false
+ },
+ "semantic_model": "semantic/service_health_v2.ossie.yaml (SERVICE_HEALTH_V2)"
+}

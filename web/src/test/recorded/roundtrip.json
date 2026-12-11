@@ -1,0 +1,94 @@
+{
+ "batch_version": "002-r2",
+ "evidence_origin": "capture:snowflake/captures/002/test_log_transcribed_from_report.csv",
+ "known_incompatibilities": [
+  "Table-scoped (dataset-level) metrics are exported into custom_extensions and are not rebuilt as native metrics on import (root cause of the SERVICE_HEALTH_OSSIE_TEST defect).",
+  "Documented, not yet observed in a capture: the Snowflake export emits only the SNOWFLAKE dialect (ANSI_SQL is a portability loss).",
+  "Untested: time-dimension semantics, multiple relationships, labels/datatypes, other tools."
+ ],
+ "note": "Transcribed from the operator's Snowsight report; the raw log download (batch 003 A3) is not captured yet.",
+ "passed": 11,
+ "scope": "Verified for the tested fixture only: two datasets, one relationship, four model-level COUNT/SUM metrics. This doesn't claim that every Ossie feature is lossless.",
+ "source_model_id": "git:semantic/fixtures/ossie_rt_fixture.ossie.yaml",
+ "tests": [
+  {
+   "detail": "Original SERVICE_HEALTH baseline recorded (operator report)",
+   "name": "Protected view baseline",
+   "stage": "baseline",
+   "status": "PASS",
+   "test_id": "T00"
+  },
+  {
+   "detail": "Synthetic fixture integrity passed (operator report)",
+   "name": "Synthetic source fixture",
+   "stage": "source",
+   "status": "PASS",
+   "test_id": "T01"
+  },
+  {
+   "detail": "First Ossie model import succeeded; sha256=a75b831005c5e762b0668465e3cddf891884ed95a29da4969d7c387f952ece8f (operator report)",
+   "name": "Registered model hash",
+   "stage": "source",
+   "status": "PASS",
+   "test_id": "T02"
+  },
+  {
+   "detail": "Four native DERIVED_METRIC definitions found (operator report)",
+   "name": "Gen-1 import: native metrics",
+   "stage": "import_gen1",
+   "status": "PASS",
+   "test_id": "T03"
+  },
+  {
+   "detail": "All four imported metrics queryable (operator report)",
+   "name": "Gen-1 metrics queryable",
+   "stage": "import_gen1",
+   "status": "PASS",
+   "test_id": "T04"
+  },
+  {
+   "detail": "expected 5/4/2/3 got 5/4/2/3 (operator report)",
+   "name": "Gen-1 values 5/4/2/3",
+   "stage": "import_gen1",
+   "status": "PASS",
+   "test_id": "T05"
+  },
+  {
+   "detail": "Ossie 0.1.1 export succeeded (operator report)",
+   "name": "Gen-1 export as Ossie 0.1.1",
+   "stage": "export",
+   "status": "PASS",
+   "test_id": "T06"
+  },
+  {
+   "detail": "Second-generation import succeeded (operator report)",
+   "name": "Gen-2 import from the export",
+   "stage": "import_gen2",
+   "status": "PASS",
+   "test_id": "T07"
+  },
+  {
+   "detail": "All four native DERIVED_METRIC definitions preserved (operator report)",
+   "name": "Gen-2: native metrics preserved",
+   "stage": "import_gen2",
+   "status": "PASS",
+   "test_id": "T08"
+  },
+  {
+   "detail": "expected 5/4/2/3 got 5/4/2/3 (operator report)",
+   "name": "Gen-2 values 5/4/2/3",
+   "stage": "import_gen2",
+   "status": "PASS",
+   "test_id": "T09"
+  },
+  {
+   "detail": "Original SERVICE_HEALTH creation timestamp unchanged (operator report)",
+   "name": "Protected view unchanged",
+   "stage": "baseline",
+   "status": "PASS",
+   "test_id": "T10"
+  }
+ ],
+ "total": 11,
+ "verdict": "ROUND-TRIP VERIFIED"
+}

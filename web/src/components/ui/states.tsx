@@ -1,0 +1,81 @@
+"use client";
+
+import { AlertTriangle, CloudOff, Database, KeyRound, ServerCrash } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { ApiError } from "@/lib/api/client";
+import type { Provenance } from "@/lib/api/types";
+
+import { Chip } from "./primitives";
+
+const HELP: Record<string, { title: string; body: ReactNode; icon: ReactNode }> = {
+  DATA_SOURCE_NOT_CONFIGURED: {
+    title: "Snowflake isn't configured for this backend",
+    body: <>Set the <code className="font-mono">REVORA_SNOWFLAKE_*</code> variables (see <code className="font-mono">backend/.env.example</code>), or start the backend with <code className="font-mono">REVORA_DATA_SOURCE=fixture</code> for labelled local data.</>,
+    icon: <KeyRound size={20} />,
+  },
+  DATA_SOURCE_PERMISSION_DENIED: {
+    title: "The Snowflake role can't read a required object",
+    body: "Grant the backend's read-only role USAGE and SELECT on the Revora schemas. The backend never escalates privileges itself.",
+    icon: <KeyRound size={20} />,
+  },
+  DATA_SOURCE_UNAVAILABLE: { title: "Snowflake is unavailable", body: "The query failed or the service couldn't be reached. Try again shortly.", icon: <Database size={20} /> },
+  DATA_CONTRACT_MISMATCH: { title: "The data doesn't match Revora's contract", body: "A required column wasn't found. Open System → Data contract to see what was expected.", icon: <AlertTriangle size={20} /> },
+  BACKEND_UNREACHABLE: { title: "The Revora backend isn't running", body: <>Start it with <code className="font-mono">make backend</code> (or see README → Local development).</>, icon: <ServerCrash size={20} /> },
+  BACKEND_TIMEOUT: { title: "The backend timed out", body: "The request took too long and was abandoned.", icon: <CloudOff size={20} /> },
+};
+
+export function ErrorState({ error, onRetry, compact }: { error: unknown; onRetry?: () => void; compact?: boolean }) {
+  const e = error instanceof ApiError ? error : null;
+  const help = e ? HELP[e.code] : undefined;
+  const missing = (e?.details?.missing_settings as string[] | undefined) ?? [];
+  return (
+    <div role="alert" className={`rounded-[10px] border border-hairline bg-recessed ${compact ? "p-3" : "p-5"}`}>
+      <div className="flex items-start gap-3">
+        <div className="mt-0.5 text-warning">{help?.icon ?? <AlertTriangle size={20} />}</div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-medium text-ink">{help?.title ?? e?.message ?? "Something went wrong"}</p>
+          <div className="mt-1 text-[13px] text-muted">{help?.body ?? (e ? null : String(error))}</div>
+          {missing.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Missing settings">
+              {missing.map((m) => <li key={m}><Chip>{m}</Chip></li>)}
+            </ul>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-faint">
+            {e && <span className="font-mono">{e.code}</span>}
+            {e?.requestId && <span className="font-mono">request {e.requestId.slice(0, 12)}</span>}
+            {onRetry && (
+              <button type="button" onClick={onRetry} className="rounded px-1.5 py-0.5 font-medium text-accent hover:bg-accent-soft">
+                Retry
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Shows where data came from. Fixture data is always flagged. */
+export function ProvenanceBar({ provenance, className, compact }: { provenance?: Provenance | null; className?: string; compact?: boolean }) {
+  if (!provenance) return null;
+  const fixture = provenance.source === "fixture";
+  return (
+    <div className={`flex flex-wrap items-center gap-2 text-[12px] text-muted ${className ?? ""}`}>
+      {fixture ? (
+        <Chip tone="warning" title="Synthetic local fixture: not read from Snowflake">Fixture data · not Snowflake</Chip>
+      ) : (
+        <Chip tone="verified">Live · Snowflake</Chip>
+      )}
+      {compact && provenance.objects.length > 1 ? (
+        <span className="cursor-help underline decoration-dotted underline-offset-2" title={provenance.objects.join("\n")}>
+          {provenance.objects.length} source objects
+        </span>
+      ) : (
+        <span className="font-mono text-[11.5px]">{provenance.objects.join(" · ")}</span>
+      )}
+      <span>· {new Date(provenance.generated_at).toLocaleTimeString()}</span>
+      {provenance.truncated && <Chip tone="warning">Partial: row bound reached</Chip>}
+    </div>
+  );
+}

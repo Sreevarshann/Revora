@@ -1,0 +1,64 @@
+{
+ "models": [
+  {
+   "id": "git:semantic/fixtures/ossie_rt_fixture.ossie.yaml",
+   "location": "semantic/fixtures/ossie_rt_fixture.ossie.yaml",
+   "models": [
+    {
+     "datasets": 2,
+     "description": "Revora round-trip fixture for incident health metrics.",
+     "dialects": [
+      "ANSI_SQL",
+      "SNOWFLAKE"
+     ],
+     "fields": 9,
+     "has_custom_extensions": false,
+     "metrics": 4,
+     "name": "OSSIE_RT_FIXTURE",
+     "relationships": 1
+    }
+   ],
+   "origin": "git",
+   "ossie_version": "0.1.1",
+   "revision": null,
+   "sha256": "f56ae650441770dd12333861bf26388e3d7d97a590ac63e77a0a0bda2801bd93",
+   "validation": {
+    "error_count": 0,
+    "status": "pass",
+    "warning_count": 0
+   }
+  },
+  {
+   "id": "git:semantic/service_health_v2.ossie.yaml",
+   "location": "semantic/service_health_v2.ossie.yaml",
+   "models": [
+    {
+     "datasets": 1,
+     "description": "Governed incident health metrics for Revora IT operations (portable Apache Ossie definition).",
+     "dialects": [
+      "ANSI_SQL",
+      "SNOWFLAKE"
+     ],
+     "fields": 5,
+     "has_custom_extensions": false,
+     "metrics": 8,
+     "name": "SERVICE_HEALTH_V2",
+     "relationships": 0
+    }
+   ],
+   "origin": "git",
+   "ossie_version": "0.1.1",
+   "revision": null,
+   "sha256": "67c7d963ae41624063dd24d70567fb2eadd0e715072262bce1a054f812cf1f01",
+   "validation": {
+    "error_count": 0,
+    "status": "pass",
+    "warning_count": 0
+   }
+  }
+ ],
+ "notes": [
+  "The Snowflake model registry is only read when REVORA_DATA_SOURCE=snowflake."
+ ],
+ "registry_status": "not_applicable"
+}

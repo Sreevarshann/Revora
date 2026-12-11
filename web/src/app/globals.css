@@ -1,0 +1,212 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/base.css";
+
+/* ------------------------------------------------------------------
+   Revora "Porcelain & Ink" tokens (docs/DESIGN_SYSTEM.md)
+   Light porcelain workspace by default, ink workspace in dark mode.
+   The graph canvas is dark in both themes.
+   ------------------------------------------------------------------ */
+:root {
+  --bg: #fbfbf9;
+  --bg-recessed: #f4f4f0;
+  --panel: #ffffff;
+  --hairline: #e8e8e2;
+  --text: #0e1116;
+  --text-body: #2b313b;
+  --text-muted: #5b6472;
+  --text-faint: #8a929e;
+  --accent: #2347ff;
+  --accent-soft: #e6ebff;
+  --verified: #0e8f87;
+  --verified-soft: #ddf3f1;
+  --warning: #b76e00;
+  --warning-soft: #fbf0dd;
+  --danger: #c2362b;
+  --danger-soft: #fbe5e2;
+  --focus: #2347ff;
+
+  --canvas-0: #0a0d12;
+  --canvas-1: #121722;
+  --canvas-2: #1a2030;
+  --canvas-edge: #3a4560;
+  --canvas-text: #e7eaf0;
+  --canvas-muted: #8d97ab;
+  --canvas-accent: #5b7cff;
+  --canvas-verified: #2ec4b6;
+
+  --shadow-1: 0 1px 2px rgb(14 17 22 / 0.04);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b0e13;
+  --bg-recessed: #0f131a;
+  --panel: #12161e;
+  --hairline: #232a37;
+  --text: #f1f3f7;
+  --text-body: #d3d8e1;
+  --text-muted: #9aa3b2;
+  --text-faint: #6c7586;
+  --accent: #7189ff;
+  --accent-soft: #1b2346;
+  --verified: #34c7b9;
+  --verified-soft: #0f2d2b;
+  --warning: #e0a043;
+  --warning-soft: #2f2412;
+  --danger: #f07167;
+  --danger-soft: #331816;
+  --focus: #8ea0ff;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-recessed: var(--bg-recessed);
+  --color-panel: var(--panel);
+  --color-hairline: var(--hairline);
+  --color-ink: var(--text);
+  --color-body: var(--text-body);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-verified: var(--verified);
+  --color-verified-soft: var(--verified-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-canvas-0: var(--canvas-0);
+  --color-canvas-1: var(--canvas-1);
+  --color-canvas-2: var(--canvas-2);
+  --color-canvas-edge: var(--canvas-edge);
+  --color-canvas-text: var(--canvas-text);
+  --color-canvas-muted: var(--canvas-muted);
+  --color-canvas-accent: var(--canvas-accent);
+  --color-canvas-verified: var(--canvas-verified);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text-body);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  font-feature-settings: "ss01", "cv11", "tnum";
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skeleton shimmer, disabled under reduced motion */
+@keyframes rv-shimmer {
+  from { background-position: -200px 0; }
+  to { background-position: calc(200px + 100%) 0; }
+}
+.rv-skeleton {
+  background: linear-gradient(90deg, var(--bg-recessed) 0, var(--hairline) 50%, var(--bg-recessed) 100%);
+  background-size: 200px 100%;
+  animation: rv-shimmer 1.2s linear infinite;
+  border-radius: 6px;
+}
+
+@keyframes rv-fade-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+.rv-enter {
+  animation: rv-fade-in 160ms var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* React Flow on the dark canvas */
+.rv-canvas .react-flow__edge-path {
+  stroke: var(--canvas-edge);
+  stroke-width: 1.25;
+  transition: stroke 160ms var(--ease), opacity 160ms var(--ease);
+}
+.rv-canvas .react-flow__edge.rv-edge-active .react-flow__edge-path {
+  stroke: var(--canvas-accent);
+  stroke-width: 2;
+}
+.rv-canvas .react-flow__edge.rv-edge-path .react-flow__edge-path {
+  stroke: var(--canvas-verified);
+  stroke-width: 2.5;
+}
+.rv-canvas .react-flow__edge.rv-dim {
+  opacity: 0.18;
+}
+.rv-canvas .react-flow__edge-textbg {
+  fill: var(--canvas-0);
+}
+.rv-canvas .react-flow__edge-text {
+  fill: var(--canvas-muted);
+  font-size: 10px;
+  font-family: var(--font-sans);
+}
+.rv-canvas .react-flow__node:focus-visible {
+  outline: 2px solid var(--canvas-accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.rv-canvas .react-flow__controls {
+  box-shadow: none;
+  border: 1px solid var(--canvas-2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rv-canvas .react-flow__controls-button {
+  background: var(--canvas-1);
+  border-bottom: 1px solid var(--canvas-2);
+  color: var(--canvas-text);
+  width: 30px;
+  height: 30px;
+}
+.rv-canvas .react-flow__controls-button:hover {
+  background: var(--canvas-2);
+}
+.rv-canvas .react-flow__controls-button svg {
+  fill: currentColor;
+}
+.rv-canvas .react-flow__minimap {
+  background: var(--canvas-1);
+  border: 1px solid var(--canvas-2);
+  border-radius: 8px;
+}
+.rv-canvas .react-flow__attribution {
+  background: transparent;
+  color: var(--canvas-muted);
+}
+.rv-canvas .react-flow__attribution a {
+  color: var(--canvas-muted);
+}

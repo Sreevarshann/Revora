@@ -1,0 +1,206 @@
+{
+ "calculation": [
+  "incident_count = number of `affects` edges into the application.",
+  "unresolved_incidents counts those incidents where status NOT IN (RESOLVED, CLOSED) \u2014 the SERVICE_HEALTH_V2 unresolved_incidents definition (a missing status counts as unresolved).",
+  "unresolved_critical_incidents additionally requires severity = CRITICAL.",
+  "Resource health: no verified health column exists in CORE.CLOUD_RESOURCES yet, so resource attributes are shown as stored, with no derived health score."
+ ],
+ "dependents": [
+  {
+   "class_name": "Application",
+   "depth": 1,
+   "id": "Application:A-BEACON",
+   "label": "Beacon Portal"
+  }
+ ],
+ "depends_on": [
+  {
+   "class_name": "Application",
+   "depth": null,
+   "id": "Application:A-DELTA",
+   "label": "Delta Ledger"
+  },
+  {
+   "class_name": "Application",
+   "depth": null,
+   "id": "Application:A-EMBER",
+   "label": "Ember Notify"
+  }
+ ],
+ "incidents": [
+  {
+   "class_name": "Incident",
+   "depth": null,
+   "id": "Incident:INC-1001",
+   "label": "Card authorisations timing out",
+   "severity": "CRITICAL",
+   "status": "INVESTIGATING",
+   "unresolved": true
+  },
+  {
+   "class_name": "Incident",
+   "depth": null,
+   "id": "Incident:INC-1006",
+   "label": "Invoice PDF rendering failures",
+   "severity": "HIGH",
+   "status": "CLOSED",
+   "unresolved": false
+  }
+ ],
+ "metrics": {
+  "incident_count": 2,
+  "unresolved_critical_incidents": 1,
+  "unresolved_incidents": 1
+ },
+ "owning_departments": [
+  {
+   "class_name": "Department",
+   "depth": null,
+   "id": "Department:D-PAY",
+   "label": "Payments"
+  }
+ ],
+ "paths": [
+  {
+   "purpose": "incident",
+   "steps": [
+    {
+     "edge_id": "e_306ee521b592",
+     "evidence": [
+      {
+       "detail": null,
+       "kind": "foreign_key",
+       "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+      }
+     ],
+     "forward": false,
+     "from": "Application:A-ATLAS",
+     "statement": "Card authorisations timing out (Incident) \u2014affects\u2192 Atlas Billing (Application)",
+     "to": "Incident:INC-1001"
+    }
+   ]
+  },
+  {
+   "purpose": "incident",
+   "steps": [
+    {
+     "edge_id": "e_035d59123ee4",
+     "evidence": [
+      {
+       "detail": null,
+       "kind": "foreign_key",
+       "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+      }
+     ],
+     "forward": false,
+     "from": "Application:A-ATLAS",
+     "statement": "Invoice PDF rendering failures (Incident) \u2014affects\u2192 Atlas Billing (Application)",
+     "to": "Incident:INC-1006"
+    }
+   ]
+  },
+  {
+   "purpose": "resource",
+   "steps": [
+    {
+     "edge_id": "e_8c522c9d0f50",
+     "evidence": [
+      {
+       "detail": "row 6",
+       "kind": "relationship_table",
+       "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+      }
+     ],
+     "forward": true,
+     "from": "Application:A-ATLAS",
+     "statement": "Atlas Billing (Application) \u2014runs on\u2192 k8s-prod-east (CloudResource)",
+     "to": "CloudResource:R-K8S-01"
+    }
+   ]
+  },
+  {
+   "purpose": "resource",
+   "steps": [
+    {
+     "edge_id": "e_094bcc07d5d4",
+     "evidence": [
+      {
+       "detail": "row 7",
+       "kind": "relationship_table",
+       "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+      }
+     ],
+     "forward": true,
+     "from": "Application:A-ATLAS",
+     "statement": "Atlas Billing (Application) \u2014runs on\u2192 pg-ledger-primary (CloudResource)",
+     "to": "CloudResource:R-PG-01"
+    }
+   ]
+  },
+  {
+   "purpose": "owner",
+   "steps": [
+    {
+     "edge_id": "e_c80f1fbc2abf",
+     "evidence": [
+      {
+       "detail": "row 1",
+       "kind": "relationship_table",
+       "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+      }
+     ],
+     "forward": true,
+     "from": "Application:A-ATLAS",
+     "statement": "Atlas Billing (Application) \u2014owned by\u2192 Payments (Department)",
+     "to": "Department:D-PAY"
+    }
+   ]
+  }
+ ],
+ "provenance": {
+  "generated_at": "2026-12-11T04:53:08+00:00",
+  "notes": [
+   "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
+  ],
+  "objects": [
+   "REVORA_DB.CORE.DEPARTMENTS",
+   "REVORA_DB.CORE.APPLICATIONS",
+   "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "REVORA_DB.CORE.INCIDENTS",
+   "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+  ],
+  "source": "fixture",
+  "truncated": false
+ },
+ "resources": [
+  {
+   "attributes": {
+    "RESOURCE_ID": "R-K8S-01",
+    "RESOURCE_NAME": "k8s-prod-east",
+    "RESOURCE_TYPE": "COMPUTE"
+   },
+   "class_name": "CloudResource",
+   "depth": null,
+   "id": "CloudResource:R-K8S-01",
+   "label": "k8s-prod-east"
+  },
+  {
+   "attributes": {
+    "RESOURCE_ID": "R-PG-01",
+    "RESOURCE_NAME": "pg-ledger-primary",
+    "RESOURCE_TYPE": "DATABASE"
+   },
+   "class_name": "CloudResource",
+   "depth": null,
+   "id": "CloudResource:R-PG-01",
+   "label": "pg-ledger-primary"
+  }
+ ],
+ "semantic_metric": "SERVICE_HEALTH_V2 incident metrics, restricted to this application",
+ "subject": {
+  "class_name": "Application",
+  "depth": null,
+  "id": "Application:A-ATLAS",
+  "label": "Atlas Billing"
+ }
+}

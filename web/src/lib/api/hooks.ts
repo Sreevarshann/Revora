@@ -1,0 +1,125 @@
+"use client";
+
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+
+import { apiGet, apiPost } from "./client";
+import type * as T from "./types";
+
+/* Every query passes React Query's AbortSignal, so stale requests are cancelled. */
+
+export const useSystemInfo = () =>
+  useQuery({ queryKey: ["system", "info"], queryFn: ({ signal }) => apiGet<T.SystemInfo>("api/v1/system/info", { signal }) });
+
+export const useReadiness = () =>
+  useQuery({
+    queryKey: ["system", "ready"],
+    queryFn: ({ signal }) => apiGet<T.Readiness>("health/ready", { signal }),
+    retry: false,
+  });
+
+export const useContract = () =>
+  useQuery({ queryKey: ["system", "contract"], queryFn: ({ signal }) => apiGet<T.ContractReport>("api/v1/system/contract", { signal }), retry: false });
+
+export const useOntology = () =>
+  useQuery({ queryKey: ["ontology"], queryFn: ({ signal }) => apiGet<T.OntologyOut>("api/v1/ontology", { signal }) });
+
+export const useRelationshipTypes = () =>
+  useQuery({
+    queryKey: ["ontology", "relationships"],
+    queryFn: ({ signal }) => apiGet<T.RelationshipTypes>("api/v1/ontology/relationships", { signal }),
+    retry: false,
+  });
+
+export const useGraph = (limit = 200) =>
+  useQuery({
+    queryKey: ["graph", limit],
+    queryFn: ({ signal }) => apiGet<T.GraphOut>("api/v1/graph", { query: { limit }, signal }),
+    retry: false,
+  });
+
+export const useEntitySearch = (q: string, className?: string) =>
+  useQuery({
+    queryKey: ["graph", "search", q, className],
+    queryFn: ({ signal }) =>
+      apiGet<T.NodeOut[]>("api/v1/graph/entities", { query: { q, class_name: className, limit: 12 }, signal }),
+    enabled: q.trim().length > 0,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+
+export const useEntity = (id: string | null) =>
+  useQuery({
+    queryKey: ["graph", "entity", id],
+    queryFn: ({ signal }) => apiGet<T.EntityDetail>(`api/v1/graph/entities/${encodeURIComponent(id ?? "")}`, { signal }),
+    enabled: Boolean(id),
+    retry: false,
+  });
+
+export const fetchNeighborhood = (id: string, depth: number, signal?: AbortSignal) =>
+  apiGet<T.GraphOut>(`api/v1/graph/neighborhood/${encodeURIComponent(id)}`, { query: { depth }, signal });
+
+export const fetchPath = (from: string, to: string, signal?: AbortSignal) =>
+  apiGet<T.PathOut>("api/v1/graph/path", { query: { from, to }, signal });
+
+export const useIncidentSummary = () =>
+  useQuery({
+    queryKey: ["incidents", "summary"],
+    queryFn: ({ signal }) => apiGet<T.IncidentSummary>("api/v1/incidents/summary", { signal }),
+    retry: false,
+  });
+
+export const useIncidents = () =>
+  useQuery({ queryKey: ["incidents"], queryFn: ({ signal }) => apiGet<T.IncidentList>("api/v1/incidents", { signal }), retry: false });
+
+export const useModelLibrary = () =>
+  useQuery({ queryKey: ["semantic", "models"], queryFn: ({ signal }) => apiGet<T.ModelLibrary>("api/v1/semantic/models", { signal }) });
+
+export const useModel = (id: string | null) =>
+  useQuery({
+    queryKey: ["semantic", "model", id],
+    queryFn: ({ signal }) => apiGet<T.ModelDetail>(`api/v1/semantic/models/${id}`, { signal }),
+    enabled: Boolean(id),
+  });
+
+export const useRoundTrip = () =>
+  useQuery({ queryKey: ["semantic", "roundtrip"], queryFn: ({ signal }) => apiGet<T.RoundTrip>("api/v1/semantic/roundtrip", { signal }) });
+
+export const useSemanticViews = () =>
+  useQuery({
+    queryKey: ["semantic", "views"],
+    queryFn: ({ signal }) => apiGet<T.SemanticViews>("api/v1/semantic/views", { signal }),
+    retry: false,
+  });
+
+export const useSemanticView = (schema: string | null, name: string | null) =>
+  useQuery({
+    queryKey: ["semantic", "view", schema, name],
+    queryFn: ({ signal }) => apiGet<T.SemanticViewDetail>(`api/v1/semantic/views/${schema}/${name}`, { signal }),
+    enabled: Boolean(schema && name),
+    retry: false,
+  });
+
+export const useCompare = () =>
+  useMutation({ mutationFn: (body: T.CompareRequest) => apiPost<T.CompareOut>("api/v1/semantic/compare", body) });
+
+export const useValidate = () =>
+  useMutation({ mutationFn: (yaml: string) => apiPost<T.Validation>("api/v1/semantic/validate", { yaml }) });
+
+type InsightKind = "incident" | "application" | "department";
+const INSIGHT_PATH: Record<InsightKind, (id: string) => string> = {
+  incident: (id) => `api/v1/intelligence/incidents/${encodeURIComponent(id)}/impact`,
+  application: (id) => `api/v1/intelligence/applications/${encodeURIComponent(id)}/health`,
+  department: (id) => `api/v1/intelligence/departments/${encodeURIComponent(id)}/exposure`,
+};
+
+export function insightKind(className: string): InsightKind | null {
+  return className === "Incident" ? "incident" : className === "Application" ? "application" : className === "Department" ? "department" : null;
+}
+
+export const useInsight = <R,>(kind: InsightKind | null, id: string | null) =>
+  useQuery({
+    queryKey: ["insight", kind, id],
+    queryFn: ({ signal }) => apiGet<R>(INSIGHT_PATH[kind as InsightKind](id as string), { signal }),
+    enabled: Boolean(kind && id),
+    retry: false,
+  });

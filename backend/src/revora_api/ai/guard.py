@@ -58,7 +58,11 @@ def _clean(value: Any, signals: dict[str, set[str]], path: str, budget: list[int
                 signals.setdefault(s, set()).add(path or "$")
         return CONTROL.sub("", HIDDEN.sub("", value))
     if isinstance(value, dict):
-        return {str(k): _clean(v, signals, f"{path}.{k}" if path else str(k), budget) for k, v in value.items()}
+        out: dict[str, Any] = {}
+        for k, v in value.items():
+            key = CONTROL.sub("", HIDDEN.sub("", str(k)))  # keys can come from source columns too
+            out[key] = _clean(v, signals, f"{path}.{key}" if path else key, budget)
+        return out
     if isinstance(value, (list, tuple)):
         return [_clean(v, signals, f"{path}[{i}]", budget) for i, v in enumerate(value)]
     return value

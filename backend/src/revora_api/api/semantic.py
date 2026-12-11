@@ -19,6 +19,7 @@ from ..ossie.guards import dicts
 from ..ossie.library import parse
 from ..ossie.proposals import PROPOSAL_ID, Proposal, sha256
 from ..ossie.untrusted import check_untrusted_yaml
+from ..ratelimit import expensive
 from ..schemas import (
     CompareOut,
     CompareRequest,
@@ -82,7 +83,7 @@ def model(model_id: str, c: AppContext = Depends(ctx)) -> ModelDetailOut:
 
 @router.post(
     "/validate",
-    dependencies=[Depends(require(Role.ANALYST))],
+    dependencies=[Depends(require(Role.ANALYST)), Depends(expensive)],
     response_model=ValidationOut,
     summary="Validate Ossie YAML against the pinned 0.1.1 schema and Revora lint (no execution)",
 )
@@ -124,7 +125,7 @@ def _structural(a_text: str, b_text: str) -> tuple[list[ModelPairDiff], list[str
 
 @router.post(
     "/compare",
-    dependencies=[Depends(require(Role.ANALYST))],
+    dependencies=[Depends(require(Role.ANALYST)), Depends(expensive)],
     response_model=CompareOut,
     summary="Structural + metric-preservation comparison",
 )
@@ -197,6 +198,7 @@ def _parent_text(c: AppContext, p: Proposal) -> str:
 
 @router.post(
     "/proposals",
+    dependencies=[Depends(expensive)],
     response_model=ProposalOut,
     status_code=201,
     summary="Submit an edited model as an immutable proposed version (validated; nothing is applied)",

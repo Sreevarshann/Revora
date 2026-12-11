@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from .. import __version__
@@ -9,6 +9,7 @@ from ..auth.policy import current_principal, require
 from ..contracts import ENTITY_TABLES, RELATIONSHIP_CANDIDATES, RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE
 from ..deps import AppContext, ctx
 from ..errors import ApiError, DataSourceNotConfigured
+from ..ratelimit import Metrics
 from ..schemas import ContractReport, ContractTable, Liveness, Readiness, SystemInfo, WhoAmI
 
 router = APIRouter()
@@ -169,3 +170,14 @@ def contract(c: AppContext = Depends(ctx)) -> ContractReport:
             )
         ),
     )
+
+
+@router.get(
+    "/api/v1/system/metrics",
+    dependencies=[Depends(require(Role.ADMIN))],
+    tags=["system"],
+    summary="In-process request metrics by route template (administrator)",
+)
+def metrics(request: Request) -> dict[str, object]:
+    m: Metrics = request.app.state.metrics
+    return {**m.snapshot(), "scope": "this process only; counters reset on restart"}

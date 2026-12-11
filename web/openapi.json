@@ -5512,6 +5512,29 @@
     ]
    }
   },
+  "/api/v1/system/metrics": {
+   "get": {
+    "operationId": "metrics_api_v1_system_metrics_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Metrics Api V1 System Metrics Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "In-process request metrics by route template (administrator)",
+    "tags": [
+     "system"
+    ]
+   }
+  },
   "/api/v1/system/whoami": {
    "get": {
     "operationId": "whoami_api_v1_system_whoami_get",

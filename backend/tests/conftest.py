@@ -16,7 +16,9 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 @pytest.fixture
 def settings() -> Settings:
-    return Settings(env="test", data_source="fixture", _env_file=None)  # type: ignore[call-arg]
+    # Rate limiting is on by default and required in production; it is switched off here so the
+    # many loops in the general suite are not throttled. test_ratelimit.py turns it on.
+    return Settings(env="test", data_source="fixture", rate_limit_enabled=False, _env_file=None)  # type: ignore[call-arg]
 
 
 @pytest.fixture

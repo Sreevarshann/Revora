@@ -25,6 +25,7 @@ from .limits import BodyLimitMiddleware
 from .logging_setup import configure_logging, log
 from .ossie.library import ModelLibrary
 from .ossie.proposals import ProposalStore
+from .ratelimit import Limiter, Metrics, retry_after
 from .services.bridge import MappingService
 from .services.graph_service import GraphService
 from .services.reasoner_service import ReasonerService
@@ -99,6 +100,17 @@ def create_app(
         proposals=ProposalStore(max_items=settings.max_proposals),
     )
     app.state.authenticator = authenticator or build_authenticator(settings)
+    app.state.metrics = Metrics()
+    app.state.ip_limiter = (
+        Limiter(settings.rate_limit_ip_per_minute, settings.rate_limit_ip_burst)
+        if settings.rate_limit_enabled
+        else None
+    )
+    app.state.expensive_limiter = (
+        Limiter(settings.rate_limit_expensive_per_minute, settings.rate_limit_expensive_burst)
+        if settings.rate_limit_enabled
+        else None
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -117,19 +129,39 @@ def create_app(
         rid = incoming if incoming.replace("-", "").isalnum() and len(incoming) <= 64 else uuid.uuid4().hex
         request.state.request_id = rid
         started = time.perf_counter()
-        response = await call_next(request)
+        ip_limiter: Limiter | None = request.app.state.ip_limiter
+        client = request.client.host if request.client else "unknown"
+        wait = 0.0 if ip_limiter is None or request.url.path.startswith("/health") else ip_limiter.take(client)
+        response: Response
+        if wait > 0:
+            secs = retry_after(wait)
+            response = _error(
+                429,
+                "RATE_LIMITED",
+                "Too many requests. Retry later.",
+                request,
+                {"retry_after_seconds": secs, "scope": "client"},
+            )
+            response.headers["Retry-After"] = str(secs)
+        else:
+            response = await call_next(request)
         response.headers["X-Request-ID"] = rid
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
+        ms = (time.perf_counter() - started) * 1000
+        matched = request.scope.get("route")
+        route = getattr(matched, "path", None) or "unmatched"
+        request.app.state.metrics.record(request.method, route, response.status_code, ms)
         log(
             logger,
             logging.INFO,
             "request",
             method=request.method,
+            route=route,
             path=request.url.path,
             status=response.status_code,
-            ms=round((time.perf_counter() - started) * 1000),
+            ms=round(ms),
             request_id=rid,
         )
         return response
@@ -139,6 +171,8 @@ def create_app(
         resp = _error(exc.status_code, exc.code, exc.message, request, exc.details)
         if exc.status_code == 401:
             resp.headers["WWW-Authenticate"] = 'Bearer realm="revora"'
+        if exc.status_code == 429:
+            resp.headers["Retry-After"] = str(exc.details.get("retry_after_seconds", 60))
         return resp
 
     @app.exception_handler(RequestValidationError)

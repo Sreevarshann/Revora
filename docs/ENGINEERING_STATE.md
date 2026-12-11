@@ -3,16 +3,19 @@
 Read this first when resuming the engineering milestones. Update it after every milestone step.
 
 ## Current position
-- **Current milestone:** M11, observability and rate limiting. **Status: not started.**
-- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint. M5 R2RML review (R009). M6 Ossie proposals (`docs/OSSIE_PROPOSALS.md`). M7 executable data contract and dry-run (`docs/DATA_QUALITY.md`). M8 intelligence counting fixes and data gaps. M9 provider-neutral AI boundary (`docs/AI_ARCHITECTURE.md`). M10 stdio MCP server (`docs/MCP_SERVER.md`).
-- **Open findings:** F-01 auth: server side done in M2; the browser sign-in flow is pending an IdP choice (`docs/security/AUTH.md`); F-05 rate limiting → M11; F-06 CI pinning → M14; F-13 production auth/TLS requirements → M2/M15.
+- **Current milestone:** M12, adversarial, property and fuzz tests. **Status: not started.**
+- **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint. M5 R2RML review (R009). M6 Ossie proposals (`docs/OSSIE_PROPOSALS.md`). M7 executable data contract and dry-run (`docs/DATA_QUALITY.md`). M8 intelligence counting fixes and data gaps. M9 provider-neutral AI boundary (`docs/AI_ARCHITECTURE.md`). M10 stdio MCP server (`docs/MCP_SERVER.md`). M11 rate limiting and metrics (`docs/OBSERVABILITY.md`).
+- **Open findings:** F-01 auth: server side done in M2; the browser sign-in flow is pending an IdP choice (`docs/security/AUTH.md`); F-05 rate limiting: app-level done in M11, gateway or shared store → M15; F-06 CI pinning → M14; F-13 production auth/TLS requirements → M2/M15.
 
 ## Exact next step
-M11: observability and rate limiting (closes finding F-05).
-- An in-process token-bucket limiter as pure ASGI middleware: keyed by authenticated subject, or by client IP when anonymous. Separate buckets for expensive routes (`/semantic/validate|compare|proposals`, `/data/dry-run`, `/ai/tools/*`, `/ontology/shacl`, `/ontology/inferences`). Return 429 `RATE_LIMITED` with `Retry-After`. Settings-driven; document that it is per process (multi-worker or production needs a shared store).
-- Request metrics: per-route counts, status classes and latency histograms in memory, exposed at `GET /api/v1/system/metrics` (ADMIN), in a Prometheus text format variant only if it stays dependency-free.
-- Make sure the structured logs carry request id, route template, status and duration, and never query strings or bodies.
-- Tests: bucket refill (with an injected clock), 429 plus Retry-After, per-subject isolation, metrics counting, and the admin-only check.
+M12: adversarial, property-based and fuzz tests. Check first whether `hypothesis` is acceptable as a dev dependency, and record its version.
+- Property tests:
+  - Reasoner: idempotence (re-running on asserted+inferred adds nothing new), monotonicity (adding a fact never removes an inference), every inference has asserted leaves.
+  - Diff: `diff(a, a)` is empty, and swapping a and b swaps added and removed.
+  - Batch parser: any CSV it accepts round-trips its cell values.
+  - Guard: output never contains hidden characters.
+- Fuzz: random JSON bodies against every POST route (no 500s, only 4xx), random path ids against every GET route (no 500s), and YAML and Turtle-ish garbage into the validators.
+- Adversarial: oversized and deep inputs through each parser, and unicode confusables in ids.
 
 ## Queued missions (in order, after M16)
 1. **UI clarity redesign:** monochrome tokens, Simple/Explore/Expert graph views, guided questions, Studio around contains/valid/changed, plain-language pass. Report in `docs/UI_CLARITY_REDESIGN_REPORT.md`.
@@ -32,7 +35,7 @@ M11: observability and rate limiting (closes finding F-05).
 | M8 | Intelligence explainability | DONE | Fixed double counting of inverse `ownedBy`/`owns` pairs (department exposure counted one app twice). Entities are counted once; output is sorted and order-independent; evidence is sorted; `data_gaps` states missing STATUS, SEVERITY or owner and how each was treated; shown in the UI evidence rail (browser-checked on A-FERRO). 7 tests |
 | M9 | Provider-neutral AI architecture (unavailable state, typed tool registry, injection defences, limits) | DONE | Only the `none` provider (503 `AI_UNAVAILABLE`). 6 read-only typed tools with per-tool roles; untrusted-output envelope (hidden chars stripped, instruction-like text flagged, size cap); audit logs argument keys only. Hostile-fixture injection tests. 15 tests. No chat UI exists, so no AI claims |
 | M10 | Read-only MCP server | DONE | Official SDK `mcp==2.3.0` (verified by introspection, `docs/RESEARCH_NOTES.md`), optional extra, low-level `Server`, stdio only, fixed role capped at analyst, Revora-side argument validation, readable `is_error` results, logs to stderr. 9 tests incl. a real stdio subprocess round trip. Not tried with a third-party client |
-| M11 | Reliability and observability (logs, metrics, liveness/readiness/dependency health, audit events) | TODO | |
+| M11 | Observability and rate limiting | DONE | Token buckets per client IP (all routes) and per subject (expensive routes); 429 + Retry-After; required in production. Route-template metrics (admin), route in logs. Per process only, and the proxy IP is shared (documented). 7 tests |
 | M12 | Adversarial, property and fuzz tests | TODO | |
 | M13 | Performance measurements | TODO | |
 | M14 | CI hardening (least privilege, pinned actions, workflow injection) | TODO | Do not claim branch protection without checking the GitHub settings. |
@@ -47,7 +50,7 @@ M11: observability and rate limiting (closes finding F-05).
 - Git: the existing identity, Conventional Commits, no AI attribution, no history rewrites. Push only to `origin` (`Sreevarshann/Revora`, `main`).
 
 ## Last verified test results (2026-12-11, after M2)
-- **Backend:** 332 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
+- **Backend:** 339 passed / 3 skipped (live tests opt-in). ruff and mypy --strict are clean. The OpenAPI drift check passes.
 - **Ossie checker:** 25 passed.
 - **Web:** 44 passed. tsc, eslint and `next build` are clean.
 - **Browser:** the production build (`next start`) loaded Explorer, Studio, Overview and the palette under the production CSP with no violations.

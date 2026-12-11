@@ -13,6 +13,7 @@ from ..deps import AppContext, ctx
 from ..domain.ingest import parse_batch
 from ..domain.quality import CHECKS, TABLE_CLASS, QualityReport, check_tables, entity_ids
 from ..errors import ApiError
+from ..ratelimit import expensive
 from ..schemas import DryRunOut, DryRunRequest, QualityCheckOut, QualityOut
 from ..services.tables import load_tables
 
@@ -52,7 +53,7 @@ def quality(c: AppContext = Depends(ctx)) -> QualityOut:
 
 @router.post(
     "/dry-run",
-    dependencies=[Depends(require(Role.ANALYST))],
+    dependencies=[Depends(require(Role.ANALYST)), Depends(expensive)],
     response_model=DryRunOut,
     summary="Check a CSV or JSON batch against the data contract and report what would load. Writes nothing.",
 )

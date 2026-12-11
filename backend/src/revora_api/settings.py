@@ -74,6 +74,11 @@ class Settings(BaseSettings):
     ai_max_tool_output_bytes: int = Field(default=65_536, ge=1024, le=1_000_000)
     quality_max_rows: int = Field(default=5_000, ge=10, le=100_000)
     dry_run_max_rows: int = Field(default=10_000, ge=1, le=100_000)
+    rate_limit_enabled: bool = True
+    rate_limit_ip_per_minute: int = Field(default=600, ge=1, le=100_000)
+    rate_limit_ip_burst: int = Field(default=120, ge=1, le=10_000)
+    rate_limit_expensive_per_minute: int = Field(default=30, ge=1, le=10_000)
+    rate_limit_expensive_burst: int = Field(default=10, ge=1, le=1_000)
     max_proposals: int = Field(default=500, ge=1, le=10_000)
     shacl_max_triples: int = Field(default=200_000, ge=100, le=5_000_000)
     shacl_max_results: int = Field(default=1_000, ge=10, le=50_000)
@@ -134,6 +139,8 @@ class Settings(BaseSettings):
                 raise ValueError("REVORA_OIDC_AUDIENCE is required in production")
             if any(not o.startswith("https://") for o in self.cors_origins):
                 raise ValueError("production CORS origins must be https://")
+            if not self.rate_limit_enabled:
+                raise ValueError("rate limiting cannot be disabled in production")
         return self
 
     def snowflake_missing(self) -> list[str]:

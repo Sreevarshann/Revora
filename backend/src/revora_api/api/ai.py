@@ -16,6 +16,7 @@ from ..auth.policy import require
 from ..deps import AppContext, ctx
 from ..errors import ApiError, NotFound
 from ..logging_setup import log
+from ..ratelimit import expensive
 from ..schemas import AiStatusOut, AiToolCallRequest, AiToolOut, AiToolResultOut
 
 router = APIRouter(prefix="/api/v1/ai", tags=["ai"], dependencies=[Depends(require(Role.VIEWER))])
@@ -49,6 +50,7 @@ def tools() -> list[AiToolOut]:
 
 @router.post(
     "/tools/{name}",
+    dependencies=[Depends(expensive)],
     response_model=AiToolResultOut,
     summary="Run one tool directly (no model involved) to inspect exactly what a model would receive",
 )

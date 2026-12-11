@@ -11,6 +11,7 @@ from ..auth.policy import require
 from ..deps import AppContext, ctx
 from ..domain.reasoner import RULES, TYPE, Fact
 from ..errors import ApiError, NotFound
+from ..ratelimit import expensive
 from ..schemas import (
     BridgeClassOut,
     BridgeOut,
@@ -150,7 +151,12 @@ SHACL_METHOD = (
 )
 
 
-@router.get("/shacl", response_model=ShaclReportOut, summary="SHACL validation of the entity graph")
+@router.get(
+    "/shacl",
+    dependencies=[Depends(expensive)],
+    response_model=ShaclReportOut,
+    summary="SHACL validation of the entity graph",
+)
 def shacl(c: AppContext = Depends(ctx)) -> ShaclReportOut:
     built = c.graphs.get()
     report = c.shacl.report(built)
@@ -220,6 +226,7 @@ def _matches(f: Fact, entity: str | None) -> bool:
 
 @router.get(
     "/inferences",
+    dependencies=[Depends(expensive)],
     response_model=InferencesOut,
     summary="Facts inferred from the ontology axioms, each with its rule and proof",
 )

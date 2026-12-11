@@ -1,0 +1,65 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/*
+ * End-to-end tests (Mission 4). Everything here runs against the labelled synthetic FIXTURE
+ * data source: these runs prove the UI and API work together, never that Snowflake works.
+ *
+ * Two stacks run side by side on a production build (`next build` first, see `make e2e`):
+ *   analyst  web :3100 → API :8100  (the default development role)
+ *   editor   web :3101 → API :8101  (REVORA_DEV_ROLE=semantic_model_editor, for proposal writes)
+ * Both use the development auth mode ("disabled"), which production settings refuse to start
+ * with; no test-only auth path exists in the app.
+ *
+ * Browser: the installed Google Chrome (channel "chrome"), so no browser download is needed.
+ */
+const CI = Boolean(process.env.CI);
+
+// Generous limits so a full run never trips the per-IP limiter; limiter behaviour itself is
+// covered by backend/tests/test_ratelimit.py and one e2e check that 429s carry Retry-After.
+const API_ENV = [
+  "REVORA_DATA_SOURCE=fixture",
+  "REVORA_RATE_LIMIT_IP_PER_MINUTE=20000",
+  "REVORA_RATE_LIMIT_IP_BURST=5000",
+  "REVORA_RATE_LIMIT_EXPENSIVE_PER_MINUTE=2000",
+  "REVORA_RATE_LIMIT_EXPENSIVE_BURST=500",
+].join(" ");
+
+const api = (port: number, extra = "") => ({
+  command: `cd ../backend && ${API_ENV} ${extra} uv run uvicorn --factory revora_api.main:app_factory --host 127.0.0.1 --port ${port}`,
+  url: `http://127.0.0.1:${port}/health`,
+  reuseExistingServer: !CI,
+  timeout: 60_000,
+});
+const web = (port: number, apiPort: number) => ({
+  command: `REVORA_API_URL=http://127.0.0.1:${apiPort} npx next start --hostname 127.0.0.1 --port ${port}`,
+  url: `http://127.0.0.1:${port}/`,
+  reuseExistingServer: !CI,
+  timeout: 60_000,
+});
+
+export default defineConfig({
+  testDir: "./e2e",
+  outputDir: "./e2e/.results",
+  fullyParallel: true,
+  forbidOnly: CI,
+  retries: CI ? 1 : 0,
+  workers: CI ? 2 : 4,
+  reporter: CI ? [["list"], ["html", { open: "never", outputFolder: "e2e/.report" }]] : [["list"]],
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
+  use: {
+    baseURL: "http://127.0.0.1:3100",
+    channel: "chrome",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"], channel: "chrome", viewport: { width: 1440, height: 900 } } },
+    {
+      name: "phone",
+      use: { ...devices["Pixel 7"], channel: "chrome" },
+      testMatch: /(journeys|phone|responsive)\.spec\.ts/,
+    },
+  ],
+  webServer: [api(8100), api(8101, "REVORA_DEV_ROLE=semantic_model_editor"), web(3100, 8100), web(3101, 8101)],
+});

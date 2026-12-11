@@ -1,6 +1,6 @@
 # Revora developer commands. Nothing here touches Snowflake unless you configure
 # REVORA_SNOWFLAKE_* yourself; the fixture data source is labelled synthetic data.
-.PHONY: setup backend backend-fixture web test test-backend test-web lint typecheck openapi record-fixtures openapi-drift check ossie-check build-web
+.PHONY: setup backend backend-fixture web test test-backend test-web lint typecheck openapi record-fixtures openapi-drift check ossie-check build-web e2e
 
 API_PORT ?= 8000
 WEB_PORT ?= 3000
@@ -56,5 +56,8 @@ ossie-check:        ## Validate the Ossie models and SQL batch safety
 
 build-web:
 	cd web && npx next build
+
+e2e: build-web     ## Playwright journeys on a production build against FIXTURE backends (installed Chrome)
+	cd web && npx playwright test
 
 check: lint typecheck test openapi-drift build-web

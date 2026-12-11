@@ -74,7 +74,7 @@ export function SemanticViews() {
                   return (
                     <li key={`${v.schema_name}.${v.name}`}>
                       <button type="button" onClick={() => setSel({ schema: String(v.schema_name), name: v.name })} aria-current={active ? "true" : undefined}
-                        className={`w-full rounded-[8px] border p-3 text-left ${active ? "border-accent bg-accent-soft" : "border-hairline bg-panel hover:bg-recessed"}`}>
+                        className={`w-full rounded-[8px] border p-3 text-left ${active ? "border-accent-fill bg-panel ring-1 ring-accent-fill" : "border-hairline bg-panel hover:bg-recessed"}`}>
                         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
                           {v.protected && <Lock size={12} className="text-warning" aria-label="protected" />}{v.name}
                         </p>

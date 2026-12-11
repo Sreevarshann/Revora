@@ -43,7 +43,7 @@ export function Studio() {
               return (
                 <li key={m.id}>
                   <button type="button" onClick={() => router.push(`/studio?model=${encodeURIComponent(m.id)}`)} aria-current={active ? "true" : undefined}
-                    className={`w-full rounded-[8px] border p-3 text-left transition-colors duration-150 ${active ? "border-accent bg-accent-soft" : "border-hairline bg-panel hover:bg-recessed"}`}>
+                    className={`w-full rounded-[8px] border p-3 text-left transition-colors duration-150 ${active ? "border-accent-fill bg-panel ring-1 ring-accent-fill" : "border-hairline bg-panel hover:bg-recessed"}`}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-[13px] font-semibold text-ink">{modelTitle(m)}</span>
                       <ValidationChip v={m.validation} />

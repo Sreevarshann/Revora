@@ -115,7 +115,7 @@ export function Button({ children, onClick, variant = "secondary", disabled, typ
     <button type={type} onClick={onClick} disabled={disabled} aria-label={ariaLabel} aria-pressed={ariaPressed}
       className={cx(
         "inline-flex h-8 items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
-        variant === "primary" && "bg-accent text-white hover:brightness-110",
+        variant === "primary" && "bg-accent text-on-accent hover:brightness-110",
         variant === "secondary" && "border border-hairline bg-panel text-ink hover:bg-recessed",
         variant === "ghost" && "text-body hover:bg-recessed",
         className,

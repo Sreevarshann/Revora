@@ -25,7 +25,7 @@ export function Studio() {
             <Link href="/studio/roundtrip" className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-hairline bg-panel px-3 text-[13px] font-medium text-ink hover:bg-recessed">
               <FlaskConical size={14} aria-hidden /> Round-trip lab
             </Link>
-            <Link href="/studio/compare" className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-accent px-3 text-[13px] font-medium text-white hover:brightness-110">
+            <Link href="/studio/compare" className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-accent px-3 text-[13px] font-medium text-on-accent hover:brightness-110">
               <GitCompareArrows size={14} aria-hidden /> Compare models
             </Link>
           </>

@@ -26,6 +26,8 @@
   --accent: #2563c4;
   --accent-fill: #4386e8;
   --accent-soft: #edf3fd;
+  /* Text on a solid --accent fill (primary buttons). */
+  --on-accent: #ffffff;
   --verified: #1d7a64;
   --verified-fill: #2ba98b;
   --verified-soft: #e8f6f2;
@@ -108,6 +110,7 @@
   --accent: #79a8f0;
   --accent-fill: #4386e8;
   --accent-soft: #1b2638;
+  --on-accent: #0e1013;
   --verified: #5cc7aa;
   --verified-fill: #2ba98b;
   --verified-soft: #12291f;
@@ -162,6 +165,7 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-fill: var(--accent-fill);
+  --color-on-accent: var(--on-accent);
   --color-verified-fill: var(--verified-fill);
   --color-warning-fill: var(--warning-fill);
   --color-danger-fill: var(--danger-fill);

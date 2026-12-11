@@ -3,19 +3,18 @@
 Read this first when resuming the engineering milestones. Update it after every milestone step.
 
 ## Current position
-- **Current milestone:** M0–M16 DONE. Next: queued mission 1 (UI clarity redesign). **Status: not started.**
+- **Current milestone:** M0–M16 DONE. Queued mission 1 (UI clarity redesign) DONE, see `docs/UI_CLARITY_REDESIGN_REPORT.md`. Next: queued mission 2 (Mission 4, end-to-end). **Status: not started.**
 - **Done:** M0 audit (`docs/security/THREAT_MODEL.md`, `docs/security/AUDIT_M0.md`). M1 fixes for F-02, F-03, F-04, F-07, F-08, F-09, F-10, F-11 and F-12, with regression tests in `backend/tests/test_security_inputs.py`. M2 auth (`docs/security/AUTH.md`). M3 bounded OWL 2 RL subset reasoner (`docs/ONTOLOGY_REASONING.md`). M4 SHACL bounds and shapes lint. M5 R2RML review (R009). M6 Ossie proposals (`docs/OSSIE_PROPOSALS.md`). M7 executable data contract and dry-run (`docs/DATA_QUALITY.md`). M8 intelligence counting fixes and data gaps. M9 provider-neutral AI boundary (`docs/AI_ARCHITECTURE.md`). M10 stdio MCP server (`docs/MCP_SERVER.md`). M11 rate limiting and metrics (`docs/OBSERVABILITY.md`). M12 property and fuzz tests. M13 local performance measurements (`docs/PERFORMANCE.md`). M14 CI hardening. M15 deployment artifacts (`docs/DEPLOYMENT.md`, not deployed). M16 final review (`docs/LOCAL_ENGINEERING_COMPLETION.md`, `docs/CHATGPT_HANDOFF.md`).
 - **Open findings:** F-01 auth: server side done in M2; the browser sign-in flow is pending an IdP choice (`docs/security/AUTH.md`); F-05 rate limiting: app-level done in M11, gateway or shared store → M15; F-06 CI pinning: done in M14 (branch protection not enabled; owner's decision); F-13 production auth/TLS requirements → M2/M15.
 
 ## Exact next step
-Queued mission 1, the UI clarity redesign. The brief is in the conversation; its summary is below.
-- Start with the design tokens: the monochrome set (#FFFFFF, #F6F7F8, #17191C, #667085, #E5E7EB) and the accents (blue #4386E8, green #2BA98B, amber #E4A54B, red ~#D95757), in `web/src/app/globals.css`.
-- Then add the Explorer graph modes Simple (default), Explore and Expert, with a left-to-right Department → Application → Infrastructure hierarchy and incidents shown as alerts.
-- Wire Studio to `/semantic/proposals`.
-- Report in `docs/UI_CLARITY_REDESIGN_REPORT.md`, with viewport evidence at 360, 390, 430, 768, 1024, 1280, 1440 and 1920.
+Queued mission 2 (Mission 4, end-to-end integration).
+- Add Playwright with journeys A–J against the fixture backend, labelled as fixture runs, never as live Snowflake.
+- Cover cross-feature consistency (Overview counts = Explorer alerts = Intelligence metrics), error and recovery paths, keyboard-only use, and phones.
+- Report in `docs/END_TO_END_QUALITY_REPORT.md`. Do not mark the release ready while live integrations are unverified. Do not deploy.
 
 ## Queued missions (in order, after M16)
-1. **UI clarity redesign:** monochrome tokens, Simple/Explore/Expert graph views, guided questions, Studio around contains/valid/changed, plain-language pass. Report in `docs/UI_CLARITY_REDESIGN_REPORT.md`.
+1. **UI clarity redesign:** DONE. Report in `docs/UI_CLARITY_REDESIGN_REPORT.md`.
 2. **Mission 4, end-to-end integration:** Playwright journeys A–J, cross-feature consistency, error/recovery, accessibility, responsive QA, performance, release checklist. Report in `docs/END_TO_END_QUALITY_REPORT.md`.
 
 ## Milestones

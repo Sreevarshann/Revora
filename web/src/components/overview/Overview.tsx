@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowUpRight, Boxes, CheckCircle2, Network, Radar } from "lucide-react";
+import { ArrowUpRight, Boxes, CheckCircle2, Network, Radar, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
-import { useIncidentSummary, useModelLibrary, useOntology, useRoundTrip } from "@/lib/api/hooks";
+import { useIncidents, useIncidentSummary, useModelLibrary, useOntology, useRoundTrip } from "@/lib/api/hooks";
 
 import { Chip, LoadingBlock, PageHeader, Panel, Stat } from "../ui/primitives";
 import { ErrorState, ProvenanceBar } from "../ui/states";
@@ -11,7 +11,7 @@ import { ErrorState, ProvenanceBar } from "../ui/states";
 function IncidentPanel() {
   const q = useIncidentSummary();
   return (
-    <Panel title="Service health" meta="SERVICE_HEALTH_V2 definitions" className="lg:col-span-2">
+    <Panel title="Incident metrics" meta="SERVICE_HEALTH_V2 definitions" className="lg:col-span-2">
       {q.isLoading && <LoadingBlock rows={3} />}
       {q.error && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
       {q.data && (
@@ -36,8 +36,8 @@ function IncidentPanel() {
 
 function SeverityBar({ m }: { m: Record<string, number> }) {
   const levels = [
-    ["Critical", m.critical_incidents, "var(--danger)"],
-    ["High", m.high_incidents, "var(--warning)"],
+    ["Critical", m.critical_incidents, "var(--danger-fill)"],
+    ["High", m.high_incidents, "var(--warning-fill)"],
     ["Medium", m.medium_incidents, "var(--text-muted)"],
     ["Low", m.low_incidents, "var(--text-faint)"],
   ] as const;
@@ -62,7 +62,7 @@ function SeverityBar({ m }: { m: Record<string, number> }) {
 function OntologyPanel() {
   const q = useOntology();
   return (
-    <Panel title="Ontology" meta={q.data ? `${q.data.triple_count} triples` : undefined}>
+    <Panel title="Shared vocabulary (ontology)" meta={q.data ? `${q.data.triple_count} triples` : undefined}>
       {q.isLoading && <LoadingBlock rows={3} />}
       {q.error && <ErrorState error={q.error} compact />}
       {q.data && (
@@ -75,7 +75,7 @@ function OntologyPanel() {
             {q.data.findings.length === 0
               ? <Chip tone="verified"><CheckCircle2 size={12} aria-hidden /> Structurally valid</Chip>
               : <Chip tone="warning">{q.data.findings.length} findings</Chip>}
-            <Chip title={q.data.reasoning}>Asserted hierarchy · no reasoner</Chip>
+            <Chip title={q.data.reasoning}>Asserted class hierarchy</Chip>
           </div>
           <Link href="/explorer" className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent hover:underline">
             Open the explorer <ArrowUpRight size={13} aria-hidden />
@@ -90,7 +90,7 @@ function OssiePanel() {
   const rt = useRoundTrip();
   const lib = useModelLibrary();
   return (
-    <Panel title="Apache Ossie interoperability" meta="Ossie 0.1.1">
+    <Panel title="Semantic models (Apache Ossie)" meta="Ossie 0.1.1">
       {(rt.isLoading || lib.isLoading) && <LoadingBlock rows={3} />}
       {rt.error && <ErrorState error={rt.error} compact />}
       {rt.data && (
@@ -115,33 +115,80 @@ function OssiePanel() {
 }
 
 const PATHS = [
-  { href: "/explorer", title: "Trace an incident", body: "From an incident to its application, resources, owners and dependants.", icon: Network },
-  { href: "/intelligence", title: "Explain exposure", body: "Deterministic impact analysis, with every path and calculation shown.", icon: Radar },
-  { href: "/studio/compare", title: "Compare semantic models", body: "Find formatting changes, semantic changes and metric loss between Ossie models.", icon: Boxes },
+  { href: "/explorer", title: "Which applications have problems?", body: "See departments, applications and infrastructure, with open incidents flagged.", icon: Network },
+  { href: "/intelligence", title: "What does an incident affect?", body: "Follow an incident to the applications, owners and resources it touches, with evidence.", icon: Radar },
+  { href: "/studio", title: "Has a metric definition changed?", body: "Check what a semantic model contains, whether it's valid, and what changed.", icon: Boxes },
 ];
+
+function RightNow() {
+  const sum = useIncidentSummary();
+  const list = useIncidents();
+  const open = (list.data?.incidents ?? []).filter((i) => i.unresolved)
+    .sort((a, b) => SEVERITY.indexOf(String(a.severity).toUpperCase()) - SEVERITY.indexOf(String(b.severity).toUpperCase()) || a.incident_id.localeCompare(b.incident_id));
+  const m = sum.data?.metrics;
+  return (
+    <section aria-labelledby="right-now" className="rounded-[10px] border border-hairline bg-panel p-5">
+      <h2 id="right-now" className="text-[12px] font-semibold text-muted">Right now</h2>
+      {sum.isLoading && <LoadingBlock rows={2} />}
+      {sum.error && <ErrorState error={sum.error} onRetry={() => void sum.refetch()} />}
+      {m && (
+        <p className="mt-1 font-display text-[20px] font-semibold leading-snug text-ink">
+          {m.unresolved_incidents === 0
+            ? "No incidents are open."
+            : <>{m.unresolved_incidents} incident{m.unresolved_incidents === 1 ? " is" : "s are"} open
+              {m.unresolved_critical_incidents ? <>, <span className="text-danger">{m.unresolved_critical_incidents} critical</span></> : null}.</>}
+          <span className="font-normal text-muted"> {m.resolved_incidents} resolved of {m.total_incidents} recorded.</span>
+        </p>
+      )}
+      {open.length > 0 && (
+        <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
+          {open.map((i) => {
+            const crit = String(i.severity).toUpperCase() === "CRITICAL";
+            return (
+              <li key={i.incident_id}>
+                <Link href={`/explorer?entity=${encodeURIComponent(`Application:${i.application_id}`)}`}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[13px] hover:bg-recessed">
+                  <span className={`inline-flex w-[78px] items-center gap-1 text-[12px] font-medium ${crit ? "text-danger" : "text-warning"}`}>
+                    <TriangleAlert size={12} aria-hidden />{String(i.severity).toLowerCase()}
+                  </span>
+                  <span className="font-mono text-[12px] text-muted">{i.incident_id}</span>
+                  <span className="text-body">affects <span className="font-medium text-ink">{i.application_id}</span></span>
+                  <span className="ml-auto text-[12px] text-muted">{String(i.status).toLowerCase()}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {sum.data && <ProvenanceBar provenance={sum.data.provenance} className="mt-3" />}
+    </section>
+  );
+}
+
+const SEVERITY = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
 
 export function Overview() {
   return (
     <div className="mx-auto max-w-[1200px] space-y-6 px-4 py-6 lg:px-8">
-      <PageHeader eyebrow="Revora" title="Enterprise semantic intelligence"
-        description="One ontology, one governed metric layer and one evidence trail across IT-operations data in Snowflake." />
+      <PageHeader eyebrow="Revora" title="See how your IT estate fits together"
+        description="Revora maps who owns what, what runs where and what each incident touches, using one shared vocabulary over IT-operations data. Every answer shows the rows it came from." />
+      <div className="grid gap-3 sm:grid-cols-3">
+        {PATHS.map(({ href, title, body, icon: Icon }) => (
+          <Link key={href} href={href}
+            className="group rounded-[10px] border border-hairline bg-panel p-4 transition-colors duration-[var(--dur-fast)] hover:border-accent-fill hover:bg-recessed">
+            <Icon size={18} className="text-muted transition-colors group-hover:text-accent" aria-hidden />
+            <h2 className="mt-3 text-[14px] font-semibold text-ink">{title}</h2>
+            <p className="mt-1 text-[12.5px] text-muted">{body}</p>
+            <span className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-accent">Open <ArrowUpRight size={12} aria-hidden /></span>
+          </Link>
+        ))}
+      </div>
+      <RightNow />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
         <IncidentPanel />
         <OntologyPanel />
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
-        <OssiePanel />
-        <div className="grid gap-3 sm:grid-cols-3 lg:col-span-2">
-          {PATHS.map(({ href, title, body, icon: Icon }) => (
-            <Link key={href} href={href}
-              className="group rounded-[10px] border border-hairline bg-panel p-4 transition-colors duration-150 hover:border-accent">
-              <Icon size={18} className="text-muted group-hover:text-accent" aria-hidden />
-              <h2 className="mt-3 text-[14px] font-semibold text-ink">{title}</h2>
-              <p className="mt-1 text-[12.5px] text-muted">{body}</p>
-            </Link>
-          ))}
-        </div>
-      </div>
+      <OssiePanel />
     </div>
   );
 }

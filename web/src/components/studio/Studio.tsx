@@ -19,7 +19,7 @@ export function Studio() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 lg:px-8">
       <PageHeader eyebrow="Apache Ossie 0.1.1" title="Ossie Studio"
-        description="Inspect, validate and compare semantic models. Validation uses the pinned official schema and the same checker as the CLI. Imports into Snowflake are disabled here."
+        description="See what each semantic model contains, whether it is valid, and what has changed. Validation uses the pinned Ossie schema and the same checker as the CLI. Nothing here writes to Snowflake."
         actions={
           <>
             <Link href="/studio/roundtrip" className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-hairline bg-panel px-3 text-[13px] font-medium text-ink hover:bg-recessed">

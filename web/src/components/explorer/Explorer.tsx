@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 
 import { fetchNeighborhood, fetchPath, useGraph, useOntology } from "@/lib/api/hooks";
 import type { NodeOut } from "@/lib/api/types";
+import { alertText, applyMode, GRAPH_MODES, incidentAlerts, MODE_COPY, type GraphMode } from "@/lib/graph/modes";
 import { initialState, neighbourhoodOf, pathNodeIds, reducer, visibleGraph } from "@/lib/graph/state";
 import { visualFor } from "@/lib/graph/visual";
 import { DESKTOP_QUERY, useMedia } from "@/lib/ui/useMedia";
@@ -17,6 +18,8 @@ import { GraphCanvas } from "./GraphCanvas";
 import { EdgeInspector, NodeInspector, PathPanel } from "./Inspector";
 import { ClassTree, RelationshipFilter } from "./OntologySidebar";
 
+const MODE_KEY = "revora.explorer.mode";
+
 export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   const graphQ = useGraph();
   const ontoQ = useOntology();
@@ -27,7 +30,18 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [full, setFull] = useState(false);
   const [minimisedFor, setMinimisedFor] = useState<string | null>(null);
+  // The chosen mode survives reloads; Simple is the default for first-time visitors. The graph
+  // is never server-rendered (it waits on a query), so reading storage here can't mismatch hydration.
+  const [mode, setModeState] = useState<GraphMode>(() => {
+    const saved = typeof window === "undefined" ? null : window.localStorage.getItem(MODE_KEY);
+    return saved && (GRAPH_MODES as string[]).includes(saved) ? (saved as GraphMode) : "simple";
+  });
   const wide = useMedia(DESKTOP_QUERY);
+
+  const setMode = (m: GraphMode) => {
+    setModeState(m);
+    window.localStorage.setItem(MODE_KEY, m);
+  };
 
   // Full-screen graph: Escape leaves it unless a dialog inside handles Escape first.
   useEffect(() => {
@@ -75,7 +89,10 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
         graph: { nodes: p.nodes, edges: p.edges, findings: [], provenance: p.provenance, truncated: false } });
     });
 
-  const { nodes, edges } = useMemo(() => visibleGraph(state), [state]);
+  const filtered = useMemo(() => visibleGraph(state), [state]);
+  const { nodes, edges } = useMemo(() => applyMode(mode, filtered.nodes, filtered.edges), [mode, filtered]);
+  // Alerts count every loaded incident link, so hiding incidents never hides an outage.
+  const alerts = useMemo(() => incidentAlerts(state.nodes, Object.values(state.edges)), [state.nodes, state.edges]);
   const highlight = useMemo(
     () => (state.selectedEdge && state.edges[state.selectedEdge]
       ? new Set([state.edges[state.selectedEdge].source, state.edges[state.selectedEdge].target])
@@ -85,7 +102,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   const pathNodes = useMemo(() => new Set(pathNodeIds(state)), [state]);
   const pathEdges = useMemo(() => new Set(state.path?.steps.map((s) => s.edge_id) ?? []), [state.path]);
   const expanded = useMemo(() => new Set(Object.keys(state.expansions)), [state.expansions]);
-  const fitKey = `${state.mode}:${nodes.length}:${state.hidden.classes.join(",")}`;
+  const fitKey = `${state.mode}:${mode}:${nodes.length}:${state.hidden.classes.join(",")}`;
 
   const selected = state.selectedNode ? state.nodes[state.selectedNode] : null;
   const selectedEdge = state.selectedEdge ? state.edges[state.selectedEdge] : null;
@@ -165,9 +182,21 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             </Button>
             <ProvenanceBar provenance={graph.provenance} compact />
           </div>
+          <div role="radiogroup" aria-label="Graph detail" className="order-last flex w-full rounded-[8px] bg-recessed p-0.5 sm:order-none sm:w-auto">
+            {GRAPH_MODES.map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
+                title={MODE_COPY[m].hint}
+                className={cx(
+                  "h-11 flex-1 rounded-[6px] px-3 text-[13px] font-medium transition-colors duration-[var(--dur-fast)] sm:h-7 sm:flex-none sm:text-[12.5px]",
+                  mode === m ? "bg-panel text-ink shadow-elev-1" : "text-muted hover:text-ink",
+                )}>
+                {MODE_COPY[m].label}
+              </button>
+            ))}
+          </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {busy && <span role="status" className="text-[12px] text-muted">Traversing…</span>}
-            <Chip>{nodes.length} entities · {edges.length} edges</Chip>
+            <span className="hidden sm:contents"><Chip>{nodes.length} entities · {edges.length} links</Chip></span>
             <Button variant="ghost" ariaLabel="Show graph" ariaPressed={view === "graph"} onClick={() => setView("graph")}><LayoutGrid size={14} /></Button>
             <Button variant="ghost" ariaLabel="Show as list" ariaPressed={view === "list"} onClick={() => setView("list")}><List size={14} /></Button>
             <Button onClick={() => dispatch({ type: "reset", graph })}><RotateCcw size={13} aria-hidden /> Reset</Button>
@@ -186,13 +215,13 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             <GraphCanvas nodes={nodes} edges={edges} selectedNode={state.selectedNode} selectedEdge={state.selectedEdge}
               highlight={highlight} pathNodes={pathNodes} pathEdges={pathEdges} expanded={expanded}
               onSelectNode={(id) => dispatch({ type: "select-node", id })} onSelectEdge={(id) => dispatch({ type: "select-edge", id })}
-              onExpand={expand} fitKey={`${fitKey}|${full}`} compact={!wide} />
+              onExpand={expand} fitKey={`${fitKey}|${full}`} compact={!wide} mode={mode} alerts={alerts} />
           ) : (
             <div className="h-full overflow-auto p-3">
               <table className="w-full text-left text-[13px]">
                 <caption className="sr-only">Visible entities</caption>
                 <thead className="text-[11.5px] uppercase tracking-[0.06em] text-muted">
-                  <tr><th className="py-1.5 pr-3">Entity</th><th className="pr-3">Class</th><th className="pr-3">Id</th><th className="text-right">Links</th></tr>
+                  <tr><th className="py-1.5 pr-3">Entity</th><th className="pr-3">Class</th><th className="pr-3">Id</th><th className="pr-3">Open incidents</th><th className="text-right">Links</th></tr>
                 </thead>
                 <tbody>
                   {[...nodes].sort((a, b) => a.class_name.localeCompare(b.class_name) || a.label.localeCompare(b.label)).map((n) => (
@@ -202,6 +231,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
                       </td>
                       <td className="pr-3 text-body"><span aria-hidden className="mr-1 text-muted">{visualFor(n.class_name).glyph}</span>{visualFor(n.class_name).label}</td>
                       <td className="pr-3 font-mono text-[12px] text-muted">{n.entity_id}</td>
+                      <td className="pr-3 text-[12px]">{alerts.get(n.id) ? <span className={alerts.get(n.id)!.critical ? "text-danger" : "text-warning"}>{alertText(alerts.get(n.id)!)}</span> : <span className="text-muted">None</span>}</td>
                       <td className="tnum text-right text-body">{n.degree}</td>
                     </tr>
                   ))}
@@ -210,8 +240,10 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             </div>
           )}
         </div>
-        <p className="hidden border-t border-hairline px-3 py-1.5 text-[11.5px] text-muted sm:block">
-          Click to select · double-click or <kbd className="font-mono">E</kbd> to expand · Tab to move between entities · dashed edges violate the ontology&apos;s domain/range
+        <p className="hidden border-t border-hairline px-3 py-1.5 text-[11.5px] text-muted sm:block" aria-live="polite">
+          <span className="font-medium text-body">{MODE_COPY[mode].label}:</span> {MODE_COPY[mode].hint}{" "}
+          <span className="text-faint" aria-hidden>·</span> Click to select · double-click or <kbd className="font-mono">E</kbd> to expand
+          {mode === "expert" && <> · dashed links violate the ontology&apos;s domain/range</>}
         </p>
       </section>
 

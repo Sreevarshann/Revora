@@ -88,16 +88,49 @@ describe("explorer", () => {
     expect(await within(inspector).findByText("Passes every SHACL shape that targets it.")).toBeInTheDocument();
   });
 
-  it("hides a class when its checkbox is cleared", async () => {
+  it("starts in Simple mode: incidents become alerts on the applications they affect", async () => {
+    window.localStorage.clear();
     mockFetch(routes);
     const user = userEvent.setup();
     renderWithQuery(<Explorer />);
+    expect(await screen.findByRole("radio", { name: "Simple" })).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("button", { name: "Show as list" }));
+    expect(screen.queryByRole("button", { name: /Ledger replication lag/ })).toBeNull();
+    const atlas = screen.getByRole("button", { name: "Atlas Billing" }).closest("tr")!;
+    expect(within(atlas).getByText(/open incident/)).toBeInTheDocument();
+  });
+
+  it("hides a class when its checkbox is cleared", async () => {
+    window.localStorage.clear();
+    mockFetch(routes);
+    const user = userEvent.setup();
+    renderWithQuery(<Explorer />);
+    await user.click(await screen.findByRole("radio", { name: "Explore" }));
     await user.click(await screen.findByRole("button", { name: "Show as list" }));
+    expect(screen.getByRole("button", { name: /Ledger replication lag/ })).toBeInTheDocument();
     const tree = await screen.findAllByRole("list", { name: "Ontology class hierarchy" });
     const before = screen.getAllByRole("row").length;
     await user.click(within(tree[0]).getByRole("checkbox", { name: /Incident/ }));
     await waitFor(() => expect(screen.getAllByRole("row").length).toBeLessThan(before));
     expect(screen.queryByRole("button", { name: /Ledger replication lag/ })).toBeNull();
+    window.localStorage.clear();
+  });
+
+  it("answers a guided question from recorded relationships and passes axe with the inspector open", async () => {
+    window.localStorage.clear();
+    mockFetch(routes);
+    const user = userEvent.setup();
+    const { container } = renderWithQuery(<Explorer />);
+    await user.click(await screen.findByRole("button", { name: "Show as list" }));
+    await user.click(screen.getByRole("button", { name: "Atlas Billing" }));
+    const inspector = screen.getByRole("complementary", { name: "Inspector" });
+    const q = await within(inspector).findByRole("button", { name: "Who owns this?" });
+    expect(q).toHaveAttribute("aria-expanded", "false");
+    await user.click(q);
+    expect(q).toHaveAttribute("aria-expanded", "true");
+    expect(within(inspector).getAllByRole("button", { name: "Payments" }).length).toBeGreaterThan(0);
+    const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(res.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });
 
   it("shows the configuration error instead of an empty graph", async () => {

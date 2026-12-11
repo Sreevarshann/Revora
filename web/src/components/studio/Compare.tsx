@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 
-import { useCompare, useModelLibrary } from "@/lib/api/hooks";
+import { useCompare, useModel, useModelLibrary } from "@/lib/api/hooks";
 import type { Change, CompareOut } from "@/lib/api/types";
+import { describeRefs, inventory, summarise, type ObjectRef } from "@/lib/ossie/summary";
 
 import { Button, Chip, EmptyState, PageHeader, Panel } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
@@ -44,17 +45,39 @@ function ChangeTable({ changes }: { changes: Change[] }) {
   );
 }
 
-export function CompareResult({ r }: { r: CompareOut }) {
+export function ChangeSummary({ changes, baseline }: { changes: Change[]; baseline?: ObjectRef[] }) {
+  const s = summarise(changes, baseline);
+  const cells: { label: string; refs: ObjectRef[] | null; n: number | null; tone: string; help: string }[] = [
+    { label: "Added", refs: s.added, n: s.added.length, tone: "bg-verified-fill", help: "New in B" },
+    { label: "Removed", refs: s.removed, n: s.removed.length, tone: "bg-danger-fill", help: "In A, gone from B" },
+    { label: "Modified", refs: s.modified, n: s.modified.length, tone: "bg-warning-fill", help: "In both, but different" },
+    { label: "Unchanged", refs: null, n: s.unchanged, tone: "bg-hairline", help: "In both and identical" },
+  ];
+  return (
+    <section aria-label="Change summary" className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-hairline bg-hairline sm:grid-cols-4">
+      {cells.map((c) => (
+        <div key={c.label} className="bg-panel p-3">
+          <p className="flex items-center gap-1.5 text-[12px] text-muted"><span aria-hidden className={`h-2 w-2 rounded-full ${c.tone}`} />{c.label}</p>
+          <p className="tnum mt-0.5 font-display text-[22px] font-semibold text-ink">{c.n ?? "–"}</p>
+          <p className="text-[11.5px] text-muted">{c.refs && c.refs.length ? describeRefs(c.refs) : c.n === null ? "Baseline inventory unavailable" : c.help}</p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export function CompareResult({ r, baseline }: { r: CompareOut; baseline?: ObjectRef[] }) {
   const all = r.pairs.flatMap((p) => p.changes);
   return (
     <div className="space-y-4">
+      <ChangeSummary changes={all} baseline={baseline} />
       <div className="flex flex-wrap items-center gap-2">
         {r.identical_text && <Chip tone="verified">Byte-identical</Chip>}
         {r.equivalent === true && <Chip tone="verified">Metric-equivalent (validator)</Chip>}
         {r.equivalent === false && <Chip tone="danger">Not metric-equivalent (validator)</Chip>}
         {KINDS.map((k) => {
           const n = all.filter((c) => c.kind === k.kind).length;
-          return <Chip key={k.kind} tone={n ? k.tone : "neutral"} title={k.help}>{k.label} {n}</Chip>;
+          return n ? <Chip key={k.kind} tone={k.tone} title={k.help}>{k.label} {n}</Chip> : null;
         })}
       </div>
       {r.unpaired_a.length + r.unpaired_b.length > 0 && (
@@ -87,6 +110,8 @@ export function Compare() {
   const [mode, setMode] = useState<"version" | "export">("version");
   const aId = a || models[0]?.id || "";
   const bId = b || models[1]?.id || models[0]?.id || "";
+  const aDoc = useModel(aId || null);
+  const baseline = aDoc.data ? inventory(aDoc.data.document) : undefined;
   const run = () => cmp.mutate(useText ? { a_id: aId, b_yaml: bYaml, mode } : { a_id: aId, b_id: bId, mode });
   const select = "h-8 w-full rounded-[6px] border border-hairline bg-panel px-2 text-[13px] text-ink";
   return (
@@ -136,7 +161,7 @@ export function Compare() {
       </Panel>
       {lib.error && <ErrorState error={lib.error} />}
       {cmp.error && <ErrorState error={cmp.error} />}
-      {cmp.data ? <CompareResult r={cmp.data} /> : !cmp.isPending && (
+      {cmp.data ? <CompareResult r={cmp.data} baseline={cmp.data.a === aId ? baseline : undefined} /> : !cmp.isPending && (
         <EmptyState title="Choose two models and compare">Select the same model on both sides to confirm a no-op, or paste a Snowflake export as B to check what the round trip preserved.</EmptyState>
       )}
     </div>

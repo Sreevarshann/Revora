@@ -207,7 +207,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <span
                           aria-hidden
                           className={cx(
-                            "absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-accent transition-transform duration-[var(--dur)] ease-[var(--ease-out)]",
+                            "absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-accent-fill transition-transform duration-[var(--dur)] ease-[var(--ease-out)]",
                             active ? "scale-y-100" : "scale-y-0",
                           )}
                         />

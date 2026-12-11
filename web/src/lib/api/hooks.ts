@@ -133,3 +133,23 @@ export const useInsight = <R,>(kind: InsightKind | null, id: string | null) =>
     enabled: Boolean(kind && id),
     retry: false,
   });
+
+/** Proposed versions of one library model (immutable, validated, never applied). */
+export const useProposals = (model: string | null) =>
+  useQuery({
+    queryKey: ["semantic", "proposals", model],
+    queryFn: ({ signal }) => apiGet<T.ProposalHistory>("api/v1/semantic/proposals", { query: { model: model ?? "" }, signal }),
+    enabled: Boolean(model),
+    retry: false,
+  });
+
+export const useProposalDiff = (id: string | null) =>
+  useQuery({
+    queryKey: ["semantic", "proposal-diff", id],
+    queryFn: ({ signal }) => apiGet<T.ProposalDiff>(`api/v1/semantic/proposals/${encodeURIComponent(id ?? "")}/diff`, { signal }),
+    enabled: Boolean(id),
+    retry: false,
+  });
+
+export const useCreateProposal = () =>
+  useMutation({ mutationFn: (body: T.ProposalRequest) => apiPost<T.Proposal>("api/v1/semantic/proposals", body) });

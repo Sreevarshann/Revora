@@ -37,3 +37,7 @@ export type ShaclReport = S["ShaclReportOut"];
 export type ShaclResult = S["ShaclResultOut"];
 export type Bridge = S["BridgeOut"];
 export type BridgeClass = S["BridgeClassOut"];
+export type Proposal = S["ProposalOut"];
+export type ProposalHistory = S["ProposalHistoryOut"];
+export type ProposalDiff = S["ProposalDiffOut"];
+export type ProposalRequest = S["ProposalRequest"];

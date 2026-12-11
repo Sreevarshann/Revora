@@ -1,6 +1,6 @@
 # Revora Design System — "Porcelain & Ink" (proposal v0.1)
 
-Status: **Proposal** (Phase 1). Nothing is implemented yet. Tokens will be built as CSS variables + Tailwind theme in Phase 3.
+Status: **Proposal** (Phase 1), now partly superseded. The colour tokens were replaced by the monochrome set in `docs/UI_CLARITY_REDESIGN_REPORT.md` §1 (the graph canvas now follows the theme). The type, spacing and motion rules below still apply.
 
 ## 1. Principles
 

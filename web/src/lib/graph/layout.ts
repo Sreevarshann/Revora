@@ -18,6 +18,11 @@ const BANDS: Record<string, [column: number, band: number]> = {
   CloudResource: [2, 0],
 };
 export const COLUMN_GAP = 300;
+
+/** Column a class is drawn in (left to right: organisation, applications, infrastructure). */
+export function columnOf(className: string): number {
+  return (BANDS[className] ?? [3, 0])[0];
+}
 export const ROW_GAP = 84;
 const BAND_GAP = 56;
 

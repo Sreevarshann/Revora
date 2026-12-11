@@ -182,5 +182,7 @@ Evidence levels: **Verified locally** means automated tests and/or a manual brow
 
 | Engineering milestones M3–M15 (reasoner, SHACL bounds, R2RML R009, Ossie proposals, data contract and dry run, intelligence fixes, AI tool boundary, stdio MCP server, rate limits, property and fuzz tests, benchmarks, CI hardening, container artifacts) | Done locally | Verified locally: 352 backend + 44 web tests; CI green; fixture data only. Details and commits in `docs/LOCAL_ENGINEERING_COMPLETION.md` | `85af681`…`1f387fe` |
 
-**Not started:** Cortex Search, Cortex Agents, any model provider, deployment. MCP exists only as a local stdio server (`docs/MCP_SERVER.md`). The milestones are tracked in `docs/ENGINEERING_STATE.md`. **Next:** the queued UI clarity redesign, then Mission 4 (end-to-end).
+| UI clarity redesign (monochrome tokens, Explorer Simple/Explore/Expert modes, sectioned Inspector with deterministic guided questions, Studio contains/valid/changed with proposals, added/removed/modified/unchanged diff summary, Overview) | Done on fixture | Verified locally: `make check` green (352 backend, 60 web tests incl. axe with the inspector open); browser checks with 0 px overflow on 7 routes × 8 widths (360–1920). Not a WCAG conformance claim; editor proposal flow not exercised in the browser. Details in `docs/UI_CLARITY_REDESIGN_REPORT.md` | `feat(web): …` (this change) |
+
+**Not started:** Cortex Search, Cortex Agents, any model provider, deployment. MCP exists only as a local stdio server (`docs/MCP_SERVER.md`). The milestones are tracked in `docs/ENGINEERING_STATE.md`. **Next:** Mission 4 (end-to-end integration, `docs/END_TO_END_QUALITY_REPORT.md`).
 

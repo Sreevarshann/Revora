@@ -1,11 +1,17 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, ChevronRight, GitCompareArrows } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
-import { useModel, useValidate } from "@/lib/api/hooks";
+import { useCreateProposal, useModel, useModelLibrary, useProposalDiff, useProposals, useValidate } from "@/lib/api/hooks";
+import type { Proposal } from "@/lib/api/types";
+import { inventory, modelSentence } from "@/lib/ossie/summary";
 
-import { Button, Chip, LoadingBlock, Panel } from "../ui/primitives";
+import { Button, Chip, EmptyState, LoadingBlock, Panel } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
+import { ChangeSummary } from "./Compare";
 import { CodeView, Findings, ORIGIN_LABEL, ValidationChip } from "./shared";
 
 type Dialect = { dialect?: string; expression?: string };
@@ -22,7 +28,7 @@ function Dialects({ expr }: { expr: Expr }) {
     <ul className="space-y-0.5">
       {ds.map((d, i) => (
         <li key={i} className="flex items-baseline gap-2">
-          <span className="w-[74px] shrink-0 text-[11px] font-semibold uppercase tracking-[0.05em] text-muted">{d.dialect}</span>
+          <span className="w-[88px] shrink-0 text-[11px] font-semibold uppercase tracking-[0.04em] text-muted">{d.dialect}</span>
           <code className="break-all font-mono text-[12px] text-ink">{d.expression}</code>
         </li>
       ))}
@@ -86,66 +92,184 @@ function Structure({ model }: { model: SemanticModel }) {
   );
 }
 
-function Scratchpad({ initial }: { initial: string }) {
+function Scratchpad({ initial, baseId, onProposed }: { initial: string; baseId: string; onProposed: () => void }) {
   const [text, setText] = useState(initial);
+  const [message, setMessage] = useState("");
   const v = useValidate();
+  const propose = useCreateProposal();
+  const qc = useQueryClient();
+  const changed = text !== initial;
   return (
     <div className="space-y-3">
       <p className="text-[12.5px] text-muted">
-        Edit a copy and validate it against the pinned schema and Revora&apos;s lint. Nothing is saved or imported. Snowflake imports run only through reviewed Snowsight batches.
+        Edit a copy and check it against the pinned schema and Revora&apos;s lint. Validating saves nothing. Proposing stores an
+        immutable, validated version for review (semantic model editors only); nothing is ever applied to Snowflake from here.
       </p>
       <label htmlFor="ossie-scratch" className="sr-only">Ossie YAML</label>
       <textarea id="ossie-scratch" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false}
         className="h-[360px] w-full rounded-[8px] border border-hairline bg-recessed p-3 font-mono text-[12px] text-ink" />
-      <div className="flex items-center gap-2">
-        <Button variant="primary" onClick={() => v.mutate(text)} disabled={v.isPending}>{v.isPending ? "Validating…" : "Validate"}</Button>
-        <Button variant="ghost" onClick={() => { setText(initial); v.reset(); }}>Reset to original</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary" onClick={() => v.mutate(text)} disabled={v.isPending}>{v.isPending ? "Checking…" : "Check"}</Button>
+        <Button variant="ghost" onClick={() => { setText(initial); v.reset(); propose.reset(); }}>Reset to original</Button>
         {v.data && <ValidationChip v={v.data} />}
       </div>
       {v.error && <ErrorState error={v.error} compact />}
       {v.data && <Findings report={v.data} />}
+      <div className="flex flex-wrap items-end gap-2 border-t border-hairline pt-3">
+        <div className="min-w-[220px] flex-1">
+          <label htmlFor="proposal-msg" className="mb-1 block text-[12px] text-muted">Why this change?</label>
+          <input id="proposal-msg" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={500}
+            className="h-8 w-full rounded-[6px] border border-hairline bg-panel px-2 text-[13px] text-ink" placeholder="e.g. Count only unresolved critical incidents" />
+        </div>
+        <Button disabled={!changed || propose.isPending}
+          onClick={() => propose.mutate({ base_id: baseId, yaml: text, message }, {
+            onSuccess: () => { void qc.invalidateQueries({ queryKey: ["semantic", "proposals"] }); onProposed(); },
+          })}>
+          {propose.isPending ? "Proposing…" : "Propose this version"}
+        </Button>
+      </div>
+      {!changed && <p className="text-[12px] text-muted">Edit the YAML to propose a new version.</p>}
+      {propose.error && <ErrorState error={propose.error} compact />}
+      {propose.data && (
+        <p className="text-[12.5px] text-verified">
+          {propose.data.created ? "Stored" : "Already proposed"} as <span className="font-mono">{propose.data.id}</span>. It appears under Changes.
+        </p>
+      )}
     </div>
   );
 }
 
-const TABS = ["Structure", "YAML", "Validation", "Scratchpad"] as const;
+function ProposalRow({ p }: { p: Proposal }) {
+  const [open, setOpen] = useState(false);
+  const diff = useProposalDiff(open ? p.id : null);
+  const parent = useModel(open && !p.parent_id.startsWith("prop_") ? p.parent_id : null);
+  const changes = diff.data?.pairs.flatMap((x) => x.changes) ?? [];
+  return (
+    <li className="rounded-[8px] border border-hairline">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        className="flex w-full flex-wrap items-center gap-2 px-3 py-2 text-left hover:bg-recessed">
+        <ChevronRight size={13} aria-hidden className={`text-muted transition-transform duration-[var(--dur-fast)] ${open ? "rotate-90" : ""}`} />
+        <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{p.message || <span className="text-muted">No message</span>}</span>
+        <ValidationChip v={p.validation} />
+        <span className="text-[11.5px] text-muted">v{p.generation + 1} · {p.author} · {new Date(p.created_at).toLocaleString()}</span>
+      </button>
+      {open && (
+        <div className="space-y-3 border-t border-hairline p-3">
+          {diff.isLoading && <LoadingBlock rows={2} label="Loading changes" />}
+          {diff.error && <ErrorState error={diff.error} compact />}
+          {diff.data && (
+            <>
+              <ChangeSummary changes={changes} baseline={parent.data ? inventory(parent.data.document) : undefined} />
+              <ul className="space-y-1 text-[12.5px]">
+                {changes.map((c, i) => (
+                  <li key={i}><span className="text-muted">{c.object_type}</span> <span className="font-mono text-ink">{c.path}</span>: {c.message}</li>
+                ))}
+              </ul>
+              <a href={`/api/v1/semantic/proposals/${encodeURIComponent(p.id)}/export`} className="inline-block text-[12px] font-medium text-accent hover:underline">
+                Download this version (YAML)
+              </a>
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Changes({ id }: { id: string }) {
+  const q = useProposals(id);
+  return (
+    <div className="space-y-3">
+      <p className="text-[12.5px] text-muted">
+        Proposed versions of this model, oldest first. Each is validated and immutable, and none is applied anywhere.{" "}
+        {q.data && <>Stored in {q.data.storage} ({q.data.used} of {q.data.capacity} slots used).</>}
+      </p>
+      {q.isLoading && <LoadingBlock rows={3} label="Loading proposals" />}
+      {q.error && <ErrorState error={q.error} compact />}
+      {q.data && q.data.proposals.length === 0 && (
+        <EmptyState title="No proposed changes" icon={<GitCompareArrows size={20} />}>
+          Use <span className="font-medium">Try an edit</span> to propose a version, or compare this model with another.
+        </EmptyState>
+      )}
+      <ul className="space-y-1.5">{q.data?.proposals.map((p) => <ProposalRow key={p.id} p={p} />)}</ul>
+      <Link href={`/studio/compare`} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent hover:underline">
+        Compare with another model <ArrowRight size={12} aria-hidden />
+      </Link>
+    </div>
+  );
+}
+
+const TABS = ["Contains", "Valid?", "Changes", "YAML", "Try an edit"] as const;
+type Tab = (typeof TABS)[number];
+
+function Glance({ label, value, detail, onClick, tone }: { label: string; value: React.ReactNode; detail: string; onClick: () => void; tone?: string }) {
+  return (
+    <button type="button" onClick={onClick} className="rounded-[10px] border border-hairline bg-panel p-3 text-left transition-colors duration-[var(--dur-fast)] hover:bg-recessed">
+      <p className="flex items-center gap-1.5 text-[12px] text-muted">{tone && <span aria-hidden className={`h-2 w-2 rounded-full ${tone}`} />}{label}</p>
+      <p className="mt-0.5 text-[15px] font-semibold text-ink">{value}</p>
+      <p className="mt-0.5 text-[11.5px] text-muted">{detail}</p>
+    </button>
+  );
+}
 
 export function ModelInspector({ id }: { id: string }) {
   const q = useModel(id);
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Structure");
+  const lib = useModelLibrary();
+  const props = useProposals(id);
+  const [tab, setTab] = useState<Tab>("Contains");
   if (q.isLoading) return <LoadingBlock rows={8} label="Loading model" />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const m = q.data!;
   const models = ((m.document as { semantic_model?: SemanticModel[] }).semantic_model ?? []);
+  const summaries = lib.data?.models.find((x) => x.id === id)?.models ?? [];
+  const totals = summaries.reduce((a, s) => ({ datasets: a.datasets + s.datasets, fields: a.fields + s.fields, relationships: a.relationships + s.relationships, metrics: a.metrics + s.metrics }),
+    { datasets: 0, fields: 0, relationships: 0, metrics: 0 });
+  const vr = m.validation_report;
+  const valid = vr.status === "pass";
+  const nProps = props.data?.proposals.length;
   return (
     <div className="space-y-4">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-display text-[22px] font-semibold text-ink">{models.map((x) => x.name).join(", ") || m.location}</h2>
-          <ValidationChip v={m.validation} />
           <Chip>{ORIGIN_LABEL[m.origin] ?? m.origin}</Chip>
-          <Chip>Ossie {m.ossie_version ?? "?"}</Chip>
         </div>
-        <p className="mt-1 font-mono text-[11.5px] text-muted">{m.location}{m.revision ? ` @ ${m.revision}` : ""} · sha256 {m.sha256.slice(0, 16)}…</p>
+        {summaries.map((s) => <p key={s.name ?? ""} className="mt-1 max-w-3xl text-[13px] text-body">{modelSentence(s)}</p>)}
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3" aria-label="Model at a glance">
+        <Glance label="Contains" onClick={() => setTab("Contains")}
+          value={`${totals.metrics} metrics`} detail={`${totals.datasets} datasets · ${totals.fields} fields · ${totals.relationships} relationships`} />
+        <Glance label="Valid?" onClick={() => setTab("Valid?")} tone={valid ? "bg-verified-fill" : "bg-danger-fill"}
+          value={valid ? "Valid" : `${vr.error_count} errors`}
+          detail={`Ossie ${m.ossie_version ?? "?"} schema + lint${vr.warning_count ? ` · ${vr.warning_count} warnings` : ""}`} />
+        <Glance label="Changed?" onClick={() => setTab("Changes")} tone={nProps ? "bg-warning-fill" : undefined}
+          value={nProps === undefined ? "–" : nProps === 0 ? "No proposals" : `${nProps} proposed version${nProps === 1 ? "" : "s"}`}
+          detail="Proposals are reviewed, never auto-applied" />
       </div>
       <div role="tablist" aria-label="Model views" className="flex gap-1 overflow-x-auto border-b border-hairline [scrollbar-width:none]">
         {TABS.map((t) => (
           <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] lg:min-h-0 ${tab === t ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
-            {t}{t === "Validation" && m.validation_report.findings.length ? ` (${m.validation_report.findings.length})` : ""}
+            className={`-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] lg:min-h-0 ${tab === t ? "border-accent-fill font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+            {t}{t === "Valid?" && m.validation_report.findings.length ? ` (${m.validation_report.findings.length})` : ""}
           </button>
         ))}
       </div>
       <div role="tabpanel" aria-label={tab}>
-        {tab === "Structure" && models.map((x) => <Structure key={x.name} model={x} />)}
-        {tab === "YAML" && <CodeView text={m.yaml} label="Model YAML" />}
-        {tab === "Validation" && (
+        {tab === "Contains" && models.map((x) => <Structure key={x.name} model={x} />)}
+        {tab === "YAML" && (
+          <div className="space-y-2">
+            <p className="font-mono text-[11.5px] text-muted">{m.location}{m.revision ? ` @ ${m.revision}` : ""} · sha256 {m.sha256.slice(0, 16)}…</p>
+            <CodeView text={m.yaml} label="Model YAML" />
+          </div>
+        )}
+        {tab === "Valid?" && (
           <div className="space-y-2">
             <p className="text-[12px] text-muted">revora-ossie-check {m.validation_report.tool_version} · Ossie {m.validation_report.ossie_version} · same validator as the CLI and CI</p>
             <Findings report={m.validation_report} />
           </div>
         )}
-        {tab === "Scratchpad" && <Scratchpad initial={m.yaml} />}
+        {tab === "Changes" && <Changes id={id} />}
+        {tab === "Try an edit" && <Scratchpad initial={m.yaml} baseId={id} onProposed={() => undefined} />}
       </div>
     </div>
   );

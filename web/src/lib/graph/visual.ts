@@ -5,14 +5,14 @@
 export type Shape = "hexagon" | "diamond" | "square" | "triangle" | "circle";
 
 export const CLASS_VISUAL: Record<string, { shape: Shape; glyph: string; label: string; hue: string }> = {
-  Department: { shape: "hexagon", glyph: "⬡", label: "Department", hue: "#9db0ff" },
-  Application: { shape: "diamond", glyph: "◆", label: "Application", hue: "#e7eaf0" },
-  CloudResource: { shape: "square", glyph: "■", label: "Cloud resource", hue: "#8fd8cf" },
-  Incident: { shape: "triangle", glyph: "▲", label: "Incident", hue: "#f2a49b" },
+  Department: { shape: "hexagon", glyph: "⬡", label: "Department", hue: "var(--class-department)" },
+  Application: { shape: "diamond", glyph: "◆", label: "Application", hue: "var(--class-application)" },
+  CloudResource: { shape: "square", glyph: "■", label: "Cloud resource", hue: "var(--class-resource)" },
+  Incident: { shape: "triangle", glyph: "▲", label: "Incident", hue: "var(--class-incident)" },
 };
 
 export function visualFor(className: string) {
-  return CLASS_VISUAL[className] ?? { shape: "circle" as Shape, glyph: "●", label: className, hue: "#c3c9d4" };
+  return CLASS_VISUAL[className] ?? { shape: "circle" as Shape, glyph: "●", label: className, hue: "var(--class-other)" };
 }
 
 export function shapePath(shape: Shape, s: number): string {

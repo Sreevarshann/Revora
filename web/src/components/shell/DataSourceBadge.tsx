@@ -10,20 +10,20 @@ export function DataSourceBadge() {
   let label = "Checking data source…";
   let detail = "";
   if (data?.status === "ok" && data.data_source === "fixture") {
-    dot = "bg-warning";
+    dot = "bg-warning-fill";
     label = "Fixture data";
     detail = "Synthetic local fixture: not Snowflake";
   } else if (data?.status === "ok") {
-    dot = "bg-verified";
+    dot = "bg-verified-fill";
     label = "Snowflake · live";
     detail = `${data.snowflake?.role ?? ""} · ${data.snowflake?.warehouse ?? ""}`;
   } else if (error instanceof ApiError) {
     const body = error.status === 503 ? "Snowflake not configured or unavailable" : error.message;
-    dot = "bg-danger";
+    dot = "bg-danger-fill";
     label = error.code === "BACKEND_UNREACHABLE" ? "Backend offline" : "Data source unavailable";
     detail = body;
   } else if (!isLoading && error) {
-    dot = "bg-danger";
+    dot = "bg-danger-fill";
     label = "Data source unavailable";
   }
   return (

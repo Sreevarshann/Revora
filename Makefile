@@ -43,7 +43,7 @@ lint:
 
 typecheck:
 	cd backend && uv run mypy
-	cd web && npx tsc --noEmit
+	cd web && npm run typecheck
 
 ossie-check:        ## Validate the Ossie models and SQL batch safety
 	cd backend && uv run python ../tools/ossie_check.py validate ../semantic/service_health_v2.ossie.yaml

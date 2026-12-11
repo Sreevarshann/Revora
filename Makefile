@@ -32,7 +32,7 @@ test: test-backend test-web ossie-check
 
 test-backend:
 	cd backend && uv run pytest -q
-	python3 -m unittest tests/test_ossie_check.py
+	cd backend && uv run python -m unittest discover -s ../tests -p 'test_ossie_check.py'
 
 test-web:
 	cd web && npx vitest run

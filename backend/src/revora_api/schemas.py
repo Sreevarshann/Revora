@@ -447,3 +447,61 @@ class ShaclReportOut(BaseModel):
     engine: str
     method: str
     provenance: Provenance
+
+
+class BridgeColumnOut(BaseModel):
+    predicate: str
+    column: str
+    datatype: str | None
+    status: str = Field(description="verified | candidate | unknown, against the data contract")
+
+
+class BridgeRelationOut(BaseModel):
+    property: str
+    target_class: str | None
+    triples_map: str
+    source: str = Field(description="foreign_key | relationship_table")
+    columns: list[str]
+    column_status: list[str]
+    codes: list[str] = Field(description="Relationship codes the SQL filter accepts (relationship_table only)")
+
+
+class BridgeFieldOut(BaseModel):
+    name: str
+    expression: str
+    is_time: bool
+    column: str | None = Field(description="Source column, when the expression is a bare column")
+    predicate: str | None = Field(description="Ontology predicate mapped from that column by R2RML")
+
+
+class BridgeOssieOut(BaseModel):
+    model_id: str
+    location: str
+    model: str
+    dataset: str
+    source: str
+    fields: list[BridgeFieldOut]
+    metrics: list[str]
+
+
+class BridgeClassOut(BaseModel):
+    class_name: str
+    label: str
+    ancestors: list[str]
+    triples_map: str
+    table: str | None
+    subject_template: str
+    attributes: list[BridgeColumnOut]
+    relationships: list[BridgeRelationOut]
+    ossie: list[BridgeOssieOut]
+    findings: list[Finding]
+
+
+class BridgeOut(BaseModel):
+    conforms: bool = Field(description="True when the mapping has no errors (warnings allowed)")
+    mapping_source: str
+    triples_maps: int
+    columns: dict[str, int] = Field(description="Distinct mapped columns by contract status")
+    classes: list[BridgeClassOut]
+    findings: list[Finding]
+    method: str

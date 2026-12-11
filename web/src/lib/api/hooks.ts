@@ -30,6 +30,9 @@ export const useShacl = () =>
     retry: false,
   });
 
+export const useBridge = () =>
+  useQuery({ queryKey: ["ontology", "bridge"], queryFn: ({ signal }) => apiGet<T.Bridge>("api/v1/ontology/bridge", { signal }) });
+
 export const useRelationshipTypes = () =>
   useQuery({
     queryKey: ["ontology", "relationships"],

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
 
+import bridge from "@/test/recorded/bridge.json";
 import entity from "@/test/recorded/entity_atlas.json";
 import graph from "@/test/recorded/graph.json";
 import insight from "@/test/recorded/insight_atlas.json";
@@ -14,6 +15,7 @@ import models from "@/test/recorded/models.json";
 import { ApiError } from "@/lib/api/client";
 import { mockFetch, renderWithQuery } from "@/test/utils";
 
+import { ModelBridge } from "../bridge/ModelBridge";
 import { Explorer } from "../explorer/Explorer";
 import { Overview } from "../overview/Overview";
 import { NodeConstraints, ShaclReportView } from "../quality/Shacl";
@@ -122,6 +124,24 @@ describe("SHACL", () => {
     renderWithQuery(<NodeConstraints nodeId="Application:A-ATLAS" />);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.queryByText(/Passes every SHACL shape/)).toBeNull();
+  });
+});
+
+describe("model bridge", () => {
+  it("links each Ossie field through its column to an ontology predicate, marks unverified columns, and passes axe", async () => {
+    mockFetch({ "api/v1/ontology/bridge": bridge });
+    const { container } = renderWithQuery(<ModelBridge />);
+    const ossie = await screen.findByRole("region", { name: "Incident: Ossie" });
+    expect(within(ossie).getByText("SERVICE_HEALTH_V2")).toBeInTheDocument();
+    const severity = within(ossie).getByText("severity").closest("tr")!;
+    expect(severity).toHaveTextContent("SEVERITY");
+    expect(severity).toHaveTextContent("rev:severity");
+    const cols = screen.getByRole("region", { name: "Incident: Snowflake columns" });
+    expect(within(cols).getAllByText("verified")).toHaveLength(4);
+    expect(within(cols).getByText("TITLE").closest("tr")).toHaveTextContent("candidate");
+    expect(screen.getByRole("region", { name: "Cloud Resource: Ossie" })).toHaveTextContent("No Ossie dataset in Git reads");
+    const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(res.violations.map((v) => v.id)).toEqual([]);
   });
 });
 

@@ -18,7 +18,7 @@ docs/                    design system, roadmap, research notes (with sources)
 snowflake/discovery/     read-only discovery SQL
 snowflake/batches/       numbered, idempotent SQL batches you run in Snowsight
 tools/ossie_check.py     Ossie lint, SQL safety, embed and round-trip diff checks
-ontology/                revora.ttl (OWL classes and relationships), shapes.ttl (SHACL); R2RML planned
+ontology/                revora.ttl (OWL), shapes.ttl (SHACL), mappings.r2rml.ttl (R2RML)
 semantic/                Apache Ossie 0.1.1 YAML (fixtures/ + production models)
 backend/                 FastAPI (read-only Snowflake repositories, ontology engine, Ossie studio API)
 web/                     Next.js workspace (Explorer, Ossie Studio, intelligence, system pages)

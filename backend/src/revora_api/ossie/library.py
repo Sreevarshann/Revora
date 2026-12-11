@@ -77,6 +77,9 @@ class ModelLibrary:
     def __init__(self, settings: Settings, repo: Repository) -> None:
         self.settings, self.repo = settings, repo
 
+    def git_entries(self) -> list[ModelEntry]:
+        return self._git_entries()
+
     def _git_entries(self) -> list[ModelEntry]:
         root = self.settings.repo_root
         entries: list[ModelEntry] = []

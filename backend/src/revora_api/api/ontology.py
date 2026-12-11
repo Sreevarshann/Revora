@@ -9,6 +9,8 @@ from pyshacl import __version__ as PYSHACL_VERSION
 from ..deps import AppContext, ctx
 from ..errors import ApiError, NotFound
 from ..schemas import (
+    BridgeClassOut,
+    BridgeOut,
     OntologyClassOut,
     OntologyOut,
     OntologyPropertyOut,
@@ -17,6 +19,7 @@ from ..schemas import (
     ShaclReportOut,
     ShaclResultOut,
 )
+from ..services.bridge import build_bridge
 from .convert import findings, prov
 
 router = APIRouter(prefix="/api/v1/ontology", tags=["ontology"])
@@ -163,3 +166,34 @@ def shacl(c: AppContext = Depends(ctx)) -> ShaclReportOut:
 @router.get("/shapes", response_class=PlainTextResponse, summary="The SHACL shapes source (Turtle)")
 def shapes(c: AppContext = Depends(ctx)) -> PlainTextResponse:
     return PlainTextResponse(c.settings.shapes_path.read_text(encoding="utf-8"), media_type="text/turtle")
+
+
+BRIDGE_METHOD = (
+    "ontology/mappings.r2rml.ttl (W3C R2RML) is parsed and checked against the ontology (classes, properties, "
+    "domain and range through IRI templates), the data contract (each column verified, candidate or unknown) and "
+    "the relationship vocabulary (SQL code filters must equal rev:relationshipCode). Ossie datasets are joined by "
+    "source table; a field links to a predicate when its expression is a bare mapped column. Read from Git only."
+)
+
+
+@router.get("/bridge", response_model=BridgeOut, summary="Ontology ↔ R2RML columns ↔ Ossie fields")
+def bridge(c: AppContext = Depends(ctx)) -> BridgeOut:
+    report = c.mapping.report()
+    entries = [e for e in c.library.git_entries() if e.origin == "git"]
+    counts: dict[str, int] = {"verified": 0, "candidate": 0, "unknown": 0}
+    for status in {(u.table, u.column): u.status for u in report.columns}.values():
+        counts[status] = counts.get(status, 0) + 1
+    return BridgeOut(
+        conforms=report.conforms,
+        mapping_source="ontology/mappings.r2rml.ttl",
+        triples_maps=len(report.maps),
+        columns=counts,
+        classes=[BridgeClassOut.model_validate(k) for k in build_bridge(c.ontology, report, entries)],
+        findings=findings(report.findings),
+        method=BRIDGE_METHOD,
+    )
+
+
+@router.get("/mappings", response_class=PlainTextResponse, summary="The R2RML mapping source (Turtle)")
+def mappings(c: AppContext = Depends(ctx)) -> PlainTextResponse:
+    return PlainTextResponse(c.settings.mappings_path.read_text(encoding="utf-8"), media_type="text/turtle")

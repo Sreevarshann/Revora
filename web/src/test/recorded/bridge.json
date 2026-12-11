@@ -1,0 +1,304 @@
+{
+ "classes": [
+  {
+   "ancestors": [
+    "OrganizationUnit",
+    "BusinessEntity"
+   ],
+   "attributes": [
+    {
+     "column": "DEPARTMENT_ID",
+     "datatype": null,
+     "predicate": "rev:entityId",
+     "status": "candidate"
+    },
+    {
+     "column": "DEPARTMENT_NAME",
+     "datatype": null,
+     "predicate": "rdfs:label",
+     "status": "candidate"
+    }
+   ],
+   "class_name": "Department",
+   "findings": [],
+   "label": "Department",
+   "ossie": [],
+   "relationships": [
+    {
+     "codes": [
+      "OWNS"
+     ],
+     "column_status": [
+      "candidate",
+      "candidate"
+     ],
+     "columns": [
+      "SOURCE_ENTITY_ID",
+      "TARGET_ENTITY_ID"
+     ],
+     "property": "rev:owns",
+     "source": "relationship_table",
+     "target_class": "Application",
+     "triples_map": "Owns"
+    }
+   ],
+   "subject_template": "https://revora.dev/data/Department/{DEPARTMENT_ID}",
+   "table": "REVORA_DB.CORE.DEPARTMENTS",
+   "triples_map": "Departments"
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": [
+    {
+     "column": "APPLICATION_ID",
+     "datatype": null,
+     "predicate": "rev:entityId",
+     "status": "candidate"
+    },
+    {
+     "column": "APPLICATION_NAME",
+     "datatype": null,
+     "predicate": "rdfs:label",
+     "status": "candidate"
+    }
+   ],
+   "class_name": "Application",
+   "findings": [],
+   "label": "Application",
+   "ossie": [],
+   "relationships": [
+    {
+     "codes": [
+      "DEPENDS_ON"
+     ],
+     "column_status": [
+      "candidate",
+      "candidate"
+     ],
+     "columns": [
+      "SOURCE_ENTITY_ID",
+      "TARGET_ENTITY_ID"
+     ],
+     "property": "rev:dependsOn",
+     "source": "relationship_table",
+     "target_class": "Application",
+     "triples_map": "DependsOn"
+    },
+    {
+     "codes": [
+      "BELONGS_TO",
+      "OWNED_BY"
+     ],
+     "column_status": [
+      "candidate",
+      "candidate"
+     ],
+     "columns": [
+      "SOURCE_ENTITY_ID",
+      "TARGET_ENTITY_ID"
+     ],
+     "property": "rev:ownedBy",
+     "source": "relationship_table",
+     "target_class": "Department",
+     "triples_map": "OwnedBy"
+    },
+    {
+     "codes": [
+      "HOSTED_ON",
+      "RUNS_ON",
+      "USES"
+     ],
+     "column_status": [
+      "candidate",
+      "candidate"
+     ],
+     "columns": [
+      "SOURCE_ENTITY_ID",
+      "TARGET_ENTITY_ID"
+     ],
+     "property": "rev:runsOn",
+     "source": "relationship_table",
+     "target_class": "CloudResource",
+     "triples_map": "RunsOn"
+    }
+   ],
+   "subject_template": "https://revora.dev/data/Application/{APPLICATION_ID}",
+   "table": "REVORA_DB.CORE.APPLICATIONS",
+   "triples_map": "Applications"
+  },
+  {
+   "ancestors": [
+    "TechnologyAsset",
+    "BusinessEntity"
+   ],
+   "attributes": [
+    {
+     "column": "RESOURCE_ID",
+     "datatype": null,
+     "predicate": "rev:entityId",
+     "status": "candidate"
+    },
+    {
+     "column": "RESOURCE_NAME",
+     "datatype": null,
+     "predicate": "rdfs:label",
+     "status": "candidate"
+    }
+   ],
+   "class_name": "CloudResource",
+   "findings": [],
+   "label": "Cloud Resource",
+   "ossie": [],
+   "relationships": [],
+   "subject_template": "https://revora.dev/data/CloudResource/{RESOURCE_ID}",
+   "table": "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "triples_map": "CloudResources"
+  },
+  {
+   "ancestors": [
+    "OperationalEvent",
+    "BusinessEntity"
+   ],
+   "attributes": [
+    {
+     "column": "INCIDENT_ID",
+     "datatype": null,
+     "predicate": "rev:entityId",
+     "status": "verified"
+    },
+    {
+     "column": "TITLE",
+     "datatype": null,
+     "predicate": "rdfs:label",
+     "status": "candidate"
+    },
+    {
+     "column": "OPENED_AT",
+     "datatype": "xsd:dateTime",
+     "predicate": "rev:openedAt",
+     "status": "verified"
+    },
+    {
+     "column": "SEVERITY",
+     "datatype": null,
+     "predicate": "rev:severity",
+     "status": "verified"
+    },
+    {
+     "column": "STATUS",
+     "datatype": null,
+     "predicate": "rev:status",
+     "status": "verified"
+    }
+   ],
+   "class_name": "Incident",
+   "findings": [],
+   "label": "Incident",
+   "ossie": [
+    {
+     "dataset": "incidents",
+     "fields": [
+      {
+       "column": "INCIDENT_ID",
+       "expression": "incident_id",
+       "is_time": false,
+       "name": "incident_id",
+       "predicate": "rev:entityId"
+      },
+      {
+       "column": "APPLICATION_ID",
+       "expression": "application_id",
+       "is_time": false,
+       "name": "application_id",
+       "predicate": "rev:affects"
+      },
+      {
+       "column": "SEVERITY",
+       "expression": "severity",
+       "is_time": false,
+       "name": "severity",
+       "predicate": "rev:severity"
+      },
+      {
+       "column": "STATUS",
+       "expression": "status",
+       "is_time": false,
+       "name": "status",
+       "predicate": "rev:status"
+      },
+      {
+       "column": "OPENED_AT",
+       "expression": "opened_at",
+       "is_time": true,
+       "name": "opened_at",
+       "predicate": "rev:openedAt"
+      }
+     ],
+     "location": "semantic/service_health_v2.ossie.yaml",
+     "metrics": [
+      "total_incidents",
+      "unresolved_incidents",
+      "resolved_incidents",
+      "critical_incidents",
+      "high_incidents",
+      "medium_incidents",
+      "low_incidents",
+      "unresolved_critical_incidents"
+     ],
+     "model": "SERVICE_HEALTH_V2",
+     "model_id": "git:semantic/service_health_v2.ossie.yaml",
+     "source": "REVORA_DB.CORE.INCIDENTS"
+    }
+   ],
+   "relationships": [
+    {
+     "codes": [
+      "AFFECTS",
+      "IMPACTS"
+     ],
+     "column_status": [
+      "candidate",
+      "candidate"
+     ],
+     "columns": [
+      "SOURCE_ENTITY_ID",
+      "TARGET_ENTITY_ID"
+     ],
+     "property": "rev:affects",
+     "source": "relationship_table",
+     "target_class": "Application",
+     "triples_map": "IncidentAffectsRel"
+    },
+    {
+     "codes": [],
+     "column_status": [
+      "verified"
+     ],
+     "columns": [
+      "APPLICATION_ID"
+     ],
+     "property": "rev:affects",
+     "source": "foreign_key",
+     "target_class": "Application",
+     "triples_map": "Incidents"
+    }
+   ],
+   "subject_template": "https://revora.dev/data/Incident/{INCIDENT_ID}",
+   "table": "REVORA_DB.CORE.INCIDENTS",
+   "triples_map": "Incidents"
+  }
+ ],
+ "columns": {
+  "candidate": 12,
+  "unknown": 0,
+  "verified": 5
+ },
+ "conforms": true,
+ "findings": [],
+ "mapping_source": "ontology/mappings.r2rml.ttl",
+ "method": "ontology/mappings.r2rml.ttl (W3C R2RML) is parsed and checked against the ontology (classes, properties, domain and range through IRI templates), the data contract (each column verified, candidate or unknown) and the relationship vocabulary (SQL code filters must equal rev:relationshipCode). Ossie datasets are joined by source table; a field links to a predicate when its expression is a bare mapped column. Read from Git only.",
+ "triples_maps": 9
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, GitCompareArrows, LayoutDashboard, Network, Radar, Settings2, Sigma } from "lucide-react";
+import { Boxes, Cable, GitCompareArrows, LayoutDashboard, Network, Radar, Settings2, Sigma } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -12,6 +12,7 @@ import { ThemeToggle } from "./ThemeToggle";
 export const NAV = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/explorer", label: "Ontology Explorer", icon: Network },
+  { href: "/bridge", label: "Model Bridge", icon: Cable },
   { href: "/intelligence", label: "Intelligence", icon: Radar },
   { href: "/studio", label: "Ossie Studio", icon: Boxes },
   { href: "/studio/compare", label: "Model Compare", icon: GitCompareArrows },

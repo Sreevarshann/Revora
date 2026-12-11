@@ -189,6 +189,335 @@
     "title": "ApplicationHealthOut",
     "type": "object"
    },
+   "BridgeClassOut": {
+    "properties": {
+     "ancestors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Ancestors",
+      "type": "array"
+     },
+     "attributes": {
+      "items": {
+       "$ref": "#/components/schemas/BridgeColumnOut"
+      },
+      "title": "Attributes",
+      "type": "array"
+     },
+     "class_name": {
+      "title": "Class Name",
+      "type": "string"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "ossie": {
+      "items": {
+       "$ref": "#/components/schemas/BridgeOssieOut"
+      },
+      "title": "Ossie",
+      "type": "array"
+     },
+     "relationships": {
+      "items": {
+       "$ref": "#/components/schemas/BridgeRelationOut"
+      },
+      "title": "Relationships",
+      "type": "array"
+     },
+     "subject_template": {
+      "title": "Subject Template",
+      "type": "string"
+     },
+     "table": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Table"
+     },
+     "triples_map": {
+      "title": "Triples Map",
+      "type": "string"
+     }
+    },
+    "required": [
+     "class_name",
+     "label",
+     "ancestors",
+     "triples_map",
+     "table",
+     "subject_template",
+     "attributes",
+     "relationships",
+     "ossie",
+     "findings"
+    ],
+    "title": "BridgeClassOut",
+    "type": "object"
+   },
+   "BridgeColumnOut": {
+    "properties": {
+     "column": {
+      "title": "Column",
+      "type": "string"
+     },
+     "datatype": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Datatype"
+     },
+     "predicate": {
+      "title": "Predicate",
+      "type": "string"
+     },
+     "status": {
+      "description": "verified | candidate | unknown, against the data contract",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "predicate",
+     "column",
+     "datatype",
+     "status"
+    ],
+    "title": "BridgeColumnOut",
+    "type": "object"
+   },
+   "BridgeFieldOut": {
+    "properties": {
+     "column": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Source column, when the expression is a bare column",
+      "title": "Column"
+     },
+     "expression": {
+      "title": "Expression",
+      "type": "string"
+     },
+     "is_time": {
+      "title": "Is Time",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "predicate": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Ontology predicate mapped from that column by R2RML",
+      "title": "Predicate"
+     }
+    },
+    "required": [
+     "name",
+     "expression",
+     "is_time",
+     "column",
+     "predicate"
+    ],
+    "title": "BridgeFieldOut",
+    "type": "object"
+   },
+   "BridgeOssieOut": {
+    "properties": {
+     "dataset": {
+      "title": "Dataset",
+      "type": "string"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/BridgeFieldOut"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "location": {
+      "title": "Location",
+      "type": "string"
+     },
+     "metrics": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Metrics",
+      "type": "array"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "model_id": {
+      "title": "Model Id",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "model_id",
+     "location",
+     "model",
+     "dataset",
+     "source",
+     "fields",
+     "metrics"
+    ],
+    "title": "BridgeOssieOut",
+    "type": "object"
+   },
+   "BridgeOut": {
+    "properties": {
+     "classes": {
+      "items": {
+       "$ref": "#/components/schemas/BridgeClassOut"
+      },
+      "title": "Classes",
+      "type": "array"
+     },
+     "columns": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "description": "Distinct mapped columns by contract status",
+      "title": "Columns",
+      "type": "object"
+     },
+     "conforms": {
+      "description": "True when the mapping has no errors (warnings allowed)",
+      "title": "Conforms",
+      "type": "boolean"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "mapping_source": {
+      "title": "Mapping Source",
+      "type": "string"
+     },
+     "method": {
+      "title": "Method",
+      "type": "string"
+     },
+     "triples_maps": {
+      "title": "Triples Maps",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "conforms",
+     "mapping_source",
+     "triples_maps",
+     "columns",
+     "classes",
+     "findings",
+     "method"
+    ],
+    "title": "BridgeOut",
+    "type": "object"
+   },
+   "BridgeRelationOut": {
+    "properties": {
+     "codes": {
+      "description": "Relationship codes the SQL filter accepts (relationship_table only)",
+      "items": {
+       "type": "string"
+      },
+      "title": "Codes",
+      "type": "array"
+     },
+     "column_status": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Status",
+      "type": "array"
+     },
+     "columns": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Columns",
+      "type": "array"
+     },
+     "property": {
+      "title": "Property",
+      "type": "string"
+     },
+     "source": {
+      "description": "foreign_key | relationship_table",
+      "title": "Source",
+      "type": "string"
+     },
+     "target_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Class"
+     },
+     "triples_map": {
+      "title": "Triples Map",
+      "type": "string"
+     }
+    },
+    "required": [
+     "property",
+     "target_class",
+     "triples_map",
+     "source",
+     "columns",
+     "column_status",
+     "codes"
+    ],
+    "title": "BridgeRelationOut",
+    "type": "object"
+   },
    "ChangeOut": {
     "properties": {
      "a": {
@@ -3268,6 +3597,27 @@
     ]
    }
   },
+  "/api/v1/ontology/bridge": {
+   "get": {
+    "operationId": "bridge_api_v1_ontology_bridge_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BridgeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Ontology \u2194 R2RML columns \u2194 Ossie fields",
+    "tags": [
+     "ontology"
+    ]
+   }
+  },
   "/api/v1/ontology/classes": {
    "get": {
     "operationId": "classes_api_v1_ontology_classes_get",
@@ -3330,6 +3680,27 @@
      }
     },
     "summary": "One Class",
+    "tags": [
+     "ontology"
+    ]
+   }
+  },
+  "/api/v1/ontology/mappings": {
+   "get": {
+    "operationId": "mappings_api_v1_ontology_mappings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "The R2RML mapping source (Turtle)",
     "tags": [
      "ontology"
     ]

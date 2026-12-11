@@ -176,5 +176,7 @@ Evidence levels: **Verified locally** means automated tests and/or a manual brow
 
 | SHACL validation (`ontology/shapes.ttl`, pySHACL, `/api/v1/ontology/shacl`, System page and Explorer inspector) | Done on fixture | Verified locally: 13 backend SHACL tests (each shape fires and does not over-fire), 3 web tests incl. axe, browser check of System → Explorer link. The fixture has one planted violation (A-FERRO, no owner). Not yet run on Snowflake data | `feat(ontology): validate the entity graph with SHACL shapes` |
 
-**Not started:** R2RML mappings, Cortex Search, Cortex Agents, MCP, deployment.
+| R2RML mapping and Model Bridge (`ontology/mappings.r2rml.ttl`, `/api/v1/ontology/bridge`, `/bridge` page) | Done | Verified locally: applying the mapping to the fixture rows yields exactly the backend's RDF view (106 triples); 6 mutation tests show each check (R001–R008) fires; bridge served from Git even with Snowflake unconfigured; web test incl. axe; browser check. 5 columns verified in Snowflake, 12 are contract candidates. Not executed against Snowflake | `feat(ontology): add R2RML mapping and model bridge` |
+
+**Not started:** Cortex Search, Cortex Agents, MCP, deployment.
 

@@ -9,6 +9,7 @@ from fastapi import Request
 from .data.base import Repository
 from .domain.ontology import Ontology
 from .ossie.library import ModelLibrary
+from .services.bridge import MappingService
 from .services.graph_service import GraphService
 from .services.shacl_service import ShaclService
 from .settings import Settings
@@ -22,6 +23,7 @@ class AppContext:
     graphs: GraphService
     library: ModelLibrary
     shacl: ShaclService
+    mapping: MappingService
 
 
 def ctx(request: Request) -> AppContext:

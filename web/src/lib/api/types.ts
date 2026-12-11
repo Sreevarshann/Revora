@@ -35,3 +35,5 @@ export type InsightPath = S["InsightPath"];
 export type EntityRef = S["EntityRef"];
 export type ShaclReport = S["ShaclReportOut"];
 export type ShaclResult = S["ShaclResultOut"];
+export type Bridge = S["BridgeOut"];
+export type BridgeClass = S["BridgeClassOut"];

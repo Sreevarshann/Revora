@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ontology/bridge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ontology ↔ R2RML columns ↔ Ossie fields */
+        get: operations["bridge_api_v1_ontology_bridge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ontology/classes": {
         parameters: {
             query?: never;
@@ -217,6 +234,23 @@ export interface paths {
         };
         /** One Class */
         get: operations["one_class_api_v1_ontology_classes__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ontology/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The R2RML mapping source (Turtle) */
+        get: operations["mappings_api_v1_ontology_mappings_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -540,6 +574,127 @@ export interface components {
             /** Semantic Metric */
             semantic_metric: string;
             subject: components["schemas"]["EntityRef"];
+        };
+        /** BridgeClassOut */
+        BridgeClassOut: {
+            /** Ancestors */
+            ancestors: string[];
+            /** Attributes */
+            attributes: components["schemas"]["BridgeColumnOut"][];
+            /** Class Name */
+            class_name: string;
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+            /** Label */
+            label: string;
+            /** Ossie */
+            ossie: components["schemas"]["BridgeOssieOut"][];
+            /** Relationships */
+            relationships: components["schemas"]["BridgeRelationOut"][];
+            /** Subject Template */
+            subject_template: string;
+            /** Table */
+            table: string | null;
+            /** Triples Map */
+            triples_map: string;
+        };
+        /** BridgeColumnOut */
+        BridgeColumnOut: {
+            /** Column */
+            column: string;
+            /** Datatype */
+            datatype: string | null;
+            /** Predicate */
+            predicate: string;
+            /**
+             * Status
+             * @description verified | candidate | unknown, against the data contract
+             */
+            status: string;
+        };
+        /** BridgeFieldOut */
+        BridgeFieldOut: {
+            /**
+             * Column
+             * @description Source column, when the expression is a bare column
+             */
+            column: string | null;
+            /** Expression */
+            expression: string;
+            /** Is Time */
+            is_time: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Predicate
+             * @description Ontology predicate mapped from that column by R2RML
+             */
+            predicate: string | null;
+        };
+        /** BridgeOssieOut */
+        BridgeOssieOut: {
+            /** Dataset */
+            dataset: string;
+            /** Fields */
+            fields: components["schemas"]["BridgeFieldOut"][];
+            /** Location */
+            location: string;
+            /** Metrics */
+            metrics: string[];
+            /** Model */
+            model: string;
+            /** Model Id */
+            model_id: string;
+            /** Source */
+            source: string;
+        };
+        /** BridgeOut */
+        BridgeOut: {
+            /** Classes */
+            classes: components["schemas"]["BridgeClassOut"][];
+            /**
+             * Columns
+             * @description Distinct mapped columns by contract status
+             */
+            columns: {
+                [key: string]: number;
+            };
+            /**
+             * Conforms
+             * @description True when the mapping has no errors (warnings allowed)
+             */
+            conforms: boolean;
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+            /** Mapping Source */
+            mapping_source: string;
+            /** Method */
+            method: string;
+            /** Triples Maps */
+            triples_maps: number;
+        };
+        /** BridgeRelationOut */
+        BridgeRelationOut: {
+            /**
+             * Codes
+             * @description Relationship codes the SQL filter accepts (relationship_table only)
+             */
+            codes: string[];
+            /** Column Status */
+            column_status: string[];
+            /** Columns */
+            columns: string[];
+            /** Property */
+            property: string;
+            /**
+             * Source
+             * @description foreign_key | relationship_table
+             */
+            source: string;
+            /** Target Class */
+            target_class: string | null;
+            /** Triples Map */
+            triples_map: string;
         };
         /** ChangeOut */
         ChangeOut: {
@@ -1656,6 +1811,26 @@ export interface operations {
             };
         };
     };
+    bridge_api_v1_ontology_bridge_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeOut"];
+                };
+            };
+        };
+    };
     classes_api_v1_ontology_classes_get: {
         parameters: {
             query?: never;
@@ -1703,6 +1878,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mappings_api_v1_ontology_mappings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };

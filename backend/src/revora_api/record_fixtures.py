@@ -24,6 +24,7 @@ CALLS = {
     "roundtrip": "/api/v1/semantic/roundtrip",
     "models": "/api/v1/semantic/models",
     "shacl": "/api/v1/ontology/shacl",
+    "bridge": "/api/v1/ontology/bridge",
 }
 
 

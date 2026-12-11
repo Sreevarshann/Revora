@@ -22,6 +22,7 @@ from .domain.ontology import load_ontology
 from .errors import ApiError
 from .logging_setup import configure_logging, log
 from .ossie.library import ModelLibrary
+from .services.bridge import MappingService
 from .services.graph_service import GraphService
 from .services.shacl_service import ShaclService
 from .settings import DataSource, Settings, get_settings
@@ -70,6 +71,7 @@ def create_app(
         graphs=GraphService(repo, onto, settings, ttl_seconds=graph_ttl_seconds),
         library=ModelLibrary(settings, repo),
         shacl=ShaclService(settings.shapes_path, onto),
+        mapping=MappingService(settings.mappings_path, onto),
     )
     app.add_middleware(
         CORSMiddleware,

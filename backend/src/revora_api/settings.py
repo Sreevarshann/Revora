@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     repo_root: Path = REPO_ROOT
     ontology_path: Path = REPO_ROOT / "ontology" / "revora.ttl"
     shapes_path: Path = REPO_ROOT / "ontology" / "shapes.ttl"
+    mappings_path: Path = REPO_ROOT / "ontology" / "mappings.r2rml.ttl"
     semantic_dir: Path = REPO_ROOT / "semantic"
     captures_dir: Path = REPO_ROOT / "snowflake" / "captures"
     ossie_schema_path: Path = REPO_ROOT / "vendor" / "ossie-0.1.1" / "osi-schema.json"

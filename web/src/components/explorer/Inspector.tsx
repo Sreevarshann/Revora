@@ -202,11 +202,11 @@ export function NodeInspector({ node, expanded, onExpand, onCollapse, onFocus, o
                 {g.items.map(({ edge, other, otherId }) => (
                   <span key={edge.id} className="inline-flex items-center rounded-full border border-hairline">
                     <button type="button" onClick={() => onSelectNode(otherId)}
-                      className="rounded-l-full py-0.5 pl-2 pr-1 text-[12px] text-ink hover:bg-recessed">
+                      className="inline-flex min-h-6 items-center rounded-l-full pl-2 pr-1 text-[12px] text-ink hover:bg-recessed">
                       {other?.label ?? otherId}
                     </button>
                     <button type="button" onClick={() => onSelectEdge(edge.id)} aria-label={`Relationship details: ${edge.label} ${other?.label ?? otherId}`}
-                      className="rounded-r-full py-0.5 pl-0.5 pr-1.5 text-muted hover:bg-recessed hover:text-ink">
+                      className="inline-flex h-6 min-w-6 items-center justify-center rounded-r-full pr-0.5 text-muted hover:bg-recessed hover:text-ink">
                       <ArrowRight size={11} aria-hidden />
                     </button>
                   </span>

@@ -133,7 +133,7 @@ Each fix is its own commit and was verified on the staged tree (`next typegen`, 
 
 ## 6. CI gate
 
-- The `e2e` job runs on every push and pull request. Status of its first run: see `PROJECT_STATE.md`.
+- The `e2e` job runs on every push and pull request. Its first run (commit `ab83474`, GitHub Actions run 48807878521) passed, alongside the backend, web and secrets jobs, using the runner's preinstalled Chrome.
 - Branch protection is **not** enabled on `main` (confirmed earlier through the GitHub API). Until the owner enables it, CI reports but cannot block a merge.
 
 ## 7. Release checklist
@@ -141,7 +141,7 @@ Each fix is its own commit and was verified on the staged tree (`next typegen`, 
 | Item | State |
 |---|---|
 | Lint, types, unit, component and backend tests green (`make check`) | Done locally and in CI |
-| Playwright journeys green on a production build | Done locally (152/152 over two runs); CI job added |
+| Playwright journeys green on a production build | Done locally (152/152 over two runs) and in CI (run 48807878521) |
 | Accessibility: axe clean in both themes, keyboard flows, phone readability | Done (automated); **human screen-reader pass outstanding** |
 | Dependency audits | Done (pip-audit, npm audit: 0 known) |
 | Secrets scan | Runs in CI (gitleaks, full history) |

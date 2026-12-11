@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     # "oidc" verifies bearer JWTs from one OpenID Connect issuer. Production requires "oidc".
     auth_mode: Literal["disabled", "oidc"] = "disabled"
     dev_role: Role = Role.ANALYST
+    # Fixed role of the stdio MCP server (M10); never above analyst.
+    mcp_role: Role = Role.VIEWER
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
@@ -100,13 +102,20 @@ class Settings(BaseSettings):
             raise ValueError(f"{v} is an administrative role; use a least-privilege read role")
         return v
 
-    @field_validator("dev_role", mode="before")
+    @field_validator("dev_role", "mcp_role", mode="before")
     @classmethod
     def _role_name(cls, v: object) -> object:
         if isinstance(v, str) and not v.isdigit():
             if v.lower() not in ROLE_NAMES:
                 raise ValueError(f"unknown role {v!r}; use one of {sorted({r.label for r in Role})}")
             return ROLE_NAMES[v.lower()]
+        return v
+
+    @field_validator("mcp_role")
+    @classmethod
+    def _mcp_role_cap(cls, v: Role) -> Role:
+        if v > Role.ANALYST:
+            raise ValueError("mcp_role may not be above analyst; the MCP server is read-only")
         return v
 
     @model_validator(mode="after")

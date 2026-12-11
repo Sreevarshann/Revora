@@ -55,3 +55,8 @@ Docs were read through a summarising fetch tool, so exact wording is paraphrased
 ## Security references (checked 2026-12-11)
 - OWASP ASVS: the current stable release is **5.0.0** (May 2025), replacing 4.0.3. <https://asvs.owasp.org/>, <https://github.com/OWASP/ASVS/releases>
 - OWASP API Security Top 10, 2023 edition. <https://owasp.org/API-Security/editions/2023/en/0x11-t10/>
+
+## MCP Python SDK (checked 2026-12-11)
+- PyPI `mcp` **2.3.0** (requires Python ≥ 3.10, repository `modelcontextprotocol/python-sdk`), docs at https://py.sdk.modelcontextprotocol.io/ ("v2, the current stable release line").
+- 2.x breaking changes that matter here: `FastMCP` was renamed to `MCPServer` (`mcp.server.fastmcp` removed); the low-level `Server` takes handlers as constructor kwargs (`on_list_tools`, `on_call_tool`) with `(ctx, params)` signatures instead of decorators; the SDK does **not** validate tool arguments against `input_schema`; exceptions in low-level handlers become JSON-RPC `-32603` errors, not `is_error` results; Python field names are snake_case (`input_schema`, `is_error`, `structured_content`); `create_connected_server_and_client_session` was removed in favour of `mcp.Client(server)`.
+- Verified by installing 2.3.0 in an isolated environment and inspecting signatures: `Server.__init__(name, *, version, instructions, on_list_tools, on_call_tool, …)`, `Server.run(read_stream, write_stream, initialization_options)`, `Server.create_initialization_options()`, `mcp.server.stdio.stdio_server`, `mcp.Client(server | StdioServerParameters, *, read_timeout_seconds, …)`, `Client.call_tool(name, arguments)`, and `ToolAnnotations(read_only_hint, destructive_hint, idempotent_hint, open_world_hint)`.

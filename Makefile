@@ -6,7 +6,7 @@ API_PORT ?= 8000
 WEB_PORT ?= 3000
 
 setup:
-	cd backend && uv sync
+	cd backend && uv sync --all-extras
 	cd web && npm ci
 
 backend:            ## FastAPI against Snowflake (needs backend/.env)

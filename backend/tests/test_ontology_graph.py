@@ -208,3 +208,25 @@ def test_cycle_detection_handles_long_chains_without_recursion():
     adj[f"N{n}"] = ["N0"]
     comps = _strongly_connected(adj)
     assert len(comps) == 1 and len(comps[0]) == n + 1
+
+
+def test_bounded_neighbourhood_does_not_depend_on_source_row_order(onto):
+    import random
+
+    def make(seed: int) -> tuple[list[str], list[str] | None]:
+        g = EntityGraph(onto)
+        g.add_node("Department", {"DEPARTMENT_ID": "D1", "NAME": "D"}, "DEPARTMENT_ID", "T")
+        ids = [f"A{i}" for i in range(12)]
+        random.Random(seed).shuffle(ids)
+        for a in ids:
+            g.add_node("Application", {"APPLICATION_ID": a, "NAME": a}, "APPLICATION_ID", "T")
+            g.add_edge(f"Application:{a}", "Department:D1", "OWNED_BY", Evidence("relationship_table", "ER"))
+        nb = g.neighborhood("Department:D1", depth=1, max_nodes=4)
+        assert nb["truncated"]
+        return sorted(nb["hops"]), g.shortest_path("Application:A3", "Application:A7", max_depth=3)
+
+    results = {repr(make(seed)) for seed in range(8)}
+    assert len(results) == 1
+    hops, path = make(0)
+    assert hops == ["Application:A0", "Application:A1", "Application:A10", "Department:D1"]
+    assert path is not None and len(path) == 2

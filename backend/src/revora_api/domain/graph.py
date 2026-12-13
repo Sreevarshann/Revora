@@ -208,13 +208,14 @@ class EntityGraph:
 
     # ---------------------------------------------------------------- traversal
     def _incident(self, nid: str, direction: Direction) -> list[tuple[str, str]]:
-        """(edge_id, neighbour) pairs for one node."""
+        """(edge_id, neighbour) pairs for one node, ordered by neighbour then edge id, so a
+        bounded traversal keeps the same entities whatever order the source rows arrived in."""
         pairs: list[tuple[str, str]] = []
         if direction in ("out", "both"):
             pairs += [(e, self.edges[e].target) for e in self.out.get(nid, [])]
         if direction in ("in", "both"):
             pairs += [(e, self.edges[e].source) for e in self.inc.get(nid, [])]
-        return pairs
+        return sorted(pairs, key=lambda p: (p[1], p[0]))
 
     def neighborhood(
         self,
@@ -266,7 +267,7 @@ class EntityGraph:
             cur, d = q.popleft()
             if d >= max_depth:
                 continue
-            for eid, nb in sorted(self._incident(cur, "out" if directed else "both")):
+            for eid, nb in self._incident(cur, "out" if directed else "both"):
                 if nb in seen:
                     continue
                 seen.add(nb)

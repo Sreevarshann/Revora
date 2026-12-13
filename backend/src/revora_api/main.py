@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -34,6 +35,8 @@ from .services.shacl_service import ShaclService
 from .settings import DataSource, Settings, get_settings
 
 logger = logging.getLogger("revora.api")
+# Caller-supplied correlation IDs are echoed into headers and logs, so only plain ASCII is kept.
+REQUEST_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}")
 
 
 def _error(
@@ -130,7 +133,7 @@ def create_app(
     @app.middleware("http")
     async def request_context(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         incoming = request.headers.get("x-request-id", "")
-        rid = incoming if incoming.replace("-", "").isalnum() and len(incoming) <= 64 else uuid.uuid4().hex
+        rid = incoming if REQUEST_ID.fullmatch(incoming) else uuid.uuid4().hex
         request.state.request_id = rid
         started = time.perf_counter()
         ip_limiter: Limiter | None = request.app.state.ip_limiter

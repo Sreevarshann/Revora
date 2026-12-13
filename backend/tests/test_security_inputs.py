@@ -195,3 +195,23 @@ def test_development_docs_page_keeps_its_own_scripts(client: TestClient) -> None
     r = client.get("/docs")
     assert r.status_code == 200
     assert "content-security-policy" not in r.headers
+
+
+@pytest.mark.parametrize(
+    ("sent", "kept"),
+    [
+        ("abc-123", True),
+        ("A" * 64, True),
+        ("A" * 65, False),
+        ("-leading-dash", False),
+        ("café", False),  # non-ASCII letters pass str.isalnum() but are not echoed
+        ("x²", False),
+        ("a b", False),
+        ("", False),
+    ],
+)
+def test_request_id_is_echoed_only_when_plain_ascii(client: TestClient, sent: str, kept: bool) -> None:
+    r = client.get("/health", headers={"X-Request-ID": sent.encode("latin-1")})  # type: ignore[dict-item]
+    rid = r.headers["x-request-id"]
+    assert (rid == sent) is kept
+    assert rid.isascii()

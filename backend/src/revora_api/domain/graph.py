@@ -184,6 +184,28 @@ class EntityGraph:
                 Evidence("relationship_table", table, f"row {i + 1}"),
             )
 
+    def report_cycles(self) -> None:
+        """G009 (info) for each group of entities that reach one another through a transitive
+        property, e.g. A dependsOn B dependsOn A. Such cycles are valid graph data, unlike an
+        rdfs:subClassOf cycle (O002, an error), but they mean "depends on" no longer orders the
+        entities, so they are surfaced. Iterative Tarjan; members and properties are sorted."""
+        for prop in sorted((p for p in self.ontology.properties.values() if p.transitive), key=lambda p: p.name):
+            adj: dict[str, list[str]] = {}
+            for e in self.edges.values():
+                if e.property == prop.name and e.source != e.target:
+                    adj.setdefault(e.source, []).append(e.target)
+            for comp in _strongly_connected(adj):
+                if len(comp) > 1:
+                    members = sorted(comp)
+                    self.findings.append(
+                        GraphFinding(
+                            "G009",
+                            "info",
+                            f"{len(members)} entities form a {prop.name} cycle: {', '.join(members)}",
+                            members[0],
+                        )
+                    )
+
     # ---------------------------------------------------------------- traversal
     def _incident(self, nid: str, direction: Direction) -> list[tuple[str, str]]:
         """(edge_id, neighbour) pairs for one node."""
@@ -282,3 +304,46 @@ class EntityGraph:
             )
             cur = nxt
         return steps
+
+
+def _strongly_connected(adj: Mapping[str, list[str]]) -> list[list[str]]:
+    """Tarjan's algorithm without recursion, so deep dependency chains cannot hit the stack limit."""
+    index: dict[str, int] = {}
+    low: dict[str, int] = {}
+    on_stack: set[str] = set()
+    stack: list[str] = []
+    out: list[list[str]] = []
+    counter = 0
+    for start in sorted(adj):
+        if start in index:
+            continue
+        work: list[tuple[str, int]] = [(start, 0)]
+        while work:
+            node, i = work.pop()
+            if i == 0:
+                index[node] = low[node] = counter
+                counter += 1
+                stack.append(node)
+                on_stack.add(node)
+            succ = sorted(adj.get(node, []))
+            if i < len(succ):
+                work.append((node, i + 1))
+                nxt = succ[i]
+                if nxt not in index:
+                    work.append((nxt, 0))
+                elif nxt in on_stack:
+                    low[node] = min(low[node], index[nxt])
+                continue
+            if low[node] == index[node]:
+                comp = []
+                while True:
+                    w = stack.pop()
+                    on_stack.discard(w)
+                    comp.append(w)
+                    if w == node:
+                        break
+                out.append(comp)
+            if work:
+                parent = work[-1][0]
+                low[parent] = min(low[parent], low[node])
+    return out

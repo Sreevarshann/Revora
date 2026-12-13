@@ -181,3 +181,17 @@ def test_routing_errors_use_the_error_envelope(
     assert "detail" not in r.json()
     if status == 405:
         assert "GET" in r.headers["allow"] or "POST" in r.headers["allow"]
+
+
+@pytest.mark.parametrize("path", ["/health", "/api/v1/ontology", "/api/v1/ontology/turtle", "/api/v1/nope"])
+def test_api_responses_forbid_framing_and_active_content(client: TestClient, path: str) -> None:
+    h = client.get(path).headers
+    assert h["content-security-policy"] == "default-src 'none'; frame-ancestors 'none'"
+    assert h["x-frame-options"] == "DENY"
+    assert h["x-content-type-options"] == "nosniff"
+
+
+def test_development_docs_page_keeps_its_own_scripts(client: TestClient) -> None:
+    r = client.get("/docs")
+    assert r.status_code == 200
+    assert "content-security-policy" not in r.headers

@@ -153,6 +153,10 @@ def create_app(
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
+        if not request.url.path.startswith("/docs"):
+            # JSON and Turtle responses are data, never documents: nothing may run or frame them.
+            response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+            response.headers["X-Frame-Options"] = "DENY"
         ms = (time.perf_counter() - started) * 1000
         matched = request.scope.get("route")
         route = getattr(matched, "path", None) or "unmatched"

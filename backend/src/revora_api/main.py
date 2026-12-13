@@ -80,6 +80,9 @@ def create_app(
         ),
         docs_url="/docs" if settings.env.value != "production" else None,
         redoc_url=None,
+        # The schema stays exportable offline (export_openapi.py calls app.openapi()), but a
+        # production deployment does not publish its own route map.
+        openapi_url="/openapi.json" if settings.env.value != "production" else None,
     )
     app.state.ctx = AppContext(
         settings=settings,

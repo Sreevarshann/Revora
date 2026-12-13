@@ -315,3 +315,19 @@ def test_authorization_denials_are_audited_without_tokens(
     assert {"event": "authorization_denied", "required": "analyst"}.items() <= events[0].items()
     assert events[1]["event"] == "authentication_failed" and events[1]["reason"] == "UNAUTHENTICATED"
     assert all(t not in json.dumps(e) for e in events)
+
+
+def test_production_does_not_publish_the_api_schema_or_docs() -> None:
+    s = Settings(**PROD, auth_mode="oidc", oidc_issuer=ISSUER, oidc_audience=AUDIENCE, oidc_jwks_url=ISSUER + "/certs")
+    app = create_app(s, FixtureRepository())
+    c = TestClient(app)
+    for path in ("/openapi.json", "/docs", "/redoc"):
+        r = c.get(path)
+        assert r.status_code == 404, path
+        assert r.json()["error"]["code"] == "NOT_FOUND"
+    # The schema can still be generated offline for docs/openapi.json.
+    assert app.openapi()["info"]["title"] == "Revora API"
+
+
+def test_development_still_publishes_the_api_schema(client: TestClient) -> None:
+    assert client.get("/openapi.json").status_code == 200

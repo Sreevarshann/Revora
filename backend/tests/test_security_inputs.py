@@ -159,3 +159,59 @@ def test_compare_does_not_print(client: TestClient, capsys: pytest.CaptureFixtur
     ids = [m["id"] for m in client.get("/api/v1/semantic/models").json()["models"]][:2]
     client.post("/api/v1/semantic/compare", json={"a_id": ids[0], "b_id": ids[-1]})
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "status", "code"),
+    [
+        ("GET", "/api/v1/does-not-exist", 404, "NOT_FOUND"),
+        ("GET", "/api/v1/../../pyproject.toml", 404, "NOT_FOUND"),
+        ("DELETE", "/api/v1/ontology", 405, "METHOD_NOT_ALLOWED"),
+        ("PUT", "/api/v1/semantic/validate", 405, "METHOD_NOT_ALLOWED"),
+    ],
+)
+def test_routing_errors_use_the_error_envelope(
+    client: TestClient, method: str, path: str, status: int, code: str
+) -> None:
+    r = client.request(method, path)
+    assert r.status_code == status
+    err = r.json()["error"]
+    assert err["code"] == code
+    assert err["request_id"] == r.headers["x-request-id"]
+    assert "detail" not in r.json()
+    if status == 405:
+        assert "GET" in r.headers["allow"] or "POST" in r.headers["allow"]
+
+
+@pytest.mark.parametrize("path", ["/health", "/api/v1/ontology", "/api/v1/ontology/turtle", "/api/v1/nope"])
+def test_api_responses_forbid_framing_and_active_content(client: TestClient, path: str) -> None:
+    h = client.get(path).headers
+    assert h["content-security-policy"] == "default-src 'none'; frame-ancestors 'none'"
+    assert h["x-frame-options"] == "DENY"
+    assert h["x-content-type-options"] == "nosniff"
+
+
+def test_development_docs_page_keeps_its_own_scripts(client: TestClient) -> None:
+    r = client.get("/docs")
+    assert r.status_code == 200
+    assert "content-security-policy" not in r.headers
+
+
+@pytest.mark.parametrize(
+    ("sent", "kept"),
+    [
+        ("abc-123", True),
+        ("A" * 64, True),
+        ("A" * 65, False),
+        ("-leading-dash", False),
+        ("café", False),  # non-ASCII letters pass str.isalnum() but are not echoed
+        ("x²", False),
+        ("a b", False),
+        ("", False),
+    ],
+)
+def test_request_id_is_echoed_only_when_plain_ascii(client: TestClient, sent: str, kept: bool) -> None:
+    r = client.get("/health", headers={"X-Request-ID": sent.encode("latin-1")})  # type: ignore[dict-item]
+    rid = r.headers["x-request-id"]
+    assert (rid == sent) is kept
+    assert rid.isascii()

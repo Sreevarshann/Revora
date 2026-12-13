@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -11,6 +12,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import __version__
 from .api import ai, data, graph, incidents, intelligence, ontology, semantic, system
@@ -33,6 +35,8 @@ from .services.shacl_service import ShaclService
 from .settings import DataSource, Settings, get_settings
 
 logger = logging.getLogger("revora.api")
+# Caller-supplied correlation IDs are echoed into headers and logs, so only plain ASCII is kept.
+REQUEST_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}")
 
 
 def _error(
@@ -79,6 +83,9 @@ def create_app(
         ),
         docs_url="/docs" if settings.env.value != "production" else None,
         redoc_url=None,
+        # The schema stays exportable offline (export_openapi.py calls app.openapi()), but a
+        # production deployment does not publish its own route map.
+        openapi_url="/openapi.json" if settings.env.value != "production" else None,
     )
     app.state.ctx = AppContext(
         settings=settings,
@@ -126,7 +133,7 @@ def create_app(
     @app.middleware("http")
     async def request_context(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         incoming = request.headers.get("x-request-id", "")
-        rid = incoming if incoming.replace("-", "").isalnum() and len(incoming) <= 64 else uuid.uuid4().hex
+        rid = incoming if REQUEST_ID.fullmatch(incoming) else uuid.uuid4().hex
         request.state.request_id = rid
         started = time.perf_counter()
         ip_limiter: Limiter | None = request.app.state.ip_limiter
@@ -149,6 +156,10 @@ def create_app(
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
+        if not request.url.path.startswith("/docs"):
+            # JSON and Turtle responses are data, never documents: nothing may run or frame them.
+            response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+            response.headers["X-Frame-Options"] = "DENY"
         ms = (time.perf_counter() - started) * 1000
         matched = request.scope.get("route")
         route = getattr(matched, "path", None) or "unmatched"
@@ -173,6 +184,18 @@ def create_app(
             resp.headers["WWW-Authenticate"] = 'Bearer realm="revora"'
         if exc.status_code == 429:
             resp.headers["Retry-After"] = str(exc.details.get("retry_after_seconds", 60))
+        return resp
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        # Routing errors (unknown path, wrong method) use the same envelope as every other error,
+        # with a fixed message so nothing from the request is echoed back.
+        codes = {404: ("NOT_FOUND", "No such endpoint."), 405: ("METHOD_NOT_ALLOWED", "Method not allowed.")}
+        code, message = codes.get(exc.status_code, ("HTTP_ERROR", "The request could not be served."))
+        resp = _error(exc.status_code, code, message, request)
+        for name, value in (exc.headers or {}).items():
+            if name.lower() == "allow":
+                resp.headers["Allow"] = value
         return resp
 
     @app.exception_handler(RequestValidationError)

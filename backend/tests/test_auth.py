@@ -315,3 +315,82 @@ def test_authorization_denials_are_audited_without_tokens(
     assert {"event": "authorization_denied", "required": "analyst"}.items() <= events[0].items()
     assert events[1]["event"] == "authentication_failed" and events[1]["reason"] == "UNAUTHENTICATED"
     assert all(t not in json.dumps(e) for e in events)
+
+
+def test_production_does_not_publish_the_api_schema_or_docs() -> None:
+    s = Settings(**PROD, auth_mode="oidc", oidc_issuer=ISSUER, oidc_audience=AUDIENCE, oidc_jwks_url=ISSUER + "/certs")
+    app = create_app(s, FixtureRepository())
+    c = TestClient(app)
+    for path in ("/openapi.json", "/docs", "/redoc"):
+        r = c.get(path)
+        assert r.status_code == 404, path
+        assert r.json()["error"]["code"] == "NOT_FOUND"
+    # The schema can still be generated offline for docs/openapi.json.
+    assert app.openapi()["info"]["title"] == "Revora API"
+
+
+def test_development_still_publishes_the_api_schema(client: TestClient) -> None:
+    assert client.get("/openapi.json").status_code == 200
+
+
+# ---------------------------------------------------------------- route-level coverage
+PUBLIC_ROUTES = {"/health", "/health/ready", "/openapi.json", "/docs", "/docs/oauth2-redirect"}
+
+
+def _routes(app: Any) -> list[tuple[str, str]]:
+    # The generated schema lists every API route with its full path, however routers are nested.
+    paths: dict[str, dict[str, Any]] = app.openapi()["paths"]
+    return sorted((m.upper(), p) for p, ops in paths.items() for m in ops)
+
+
+def test_every_non_public_route_requires_authentication(oidc_client: TestClient) -> None:
+    """A new router or endpoint that forgets its auth dependency fails here, whatever the UI shows."""
+    routes = [(m, p) for m, p in _routes(oidc_client.app) if p not in PUBLIC_ROUTES]
+    assert len(routes) > 30
+    for method, path in routes:
+        url = re.sub(r"\{[^}]+\}", "x", path)
+        r = oidc_client.request(method, url, json={})
+        assert r.status_code == 401, f"{method} {path} answered {r.status_code} without a token"
+        assert r.json()["error"]["code"] == "UNAUTHENTICATED"
+
+
+def test_public_routes_are_only_liveness_readiness_and_dev_docs(oidc_client: TestClient) -> None:
+    public = {p for _, p in _routes(oidc_client.app)} & PUBLIC_ROUTES
+    assert public <= PUBLIC_ROUTES
+    assert {"/health", "/health/ready"} <= public
+
+
+# Minimum role per route. Everything not listed needs viewer. Lowering an entry is a security
+# decision and must be made here on purpose, not by editing a router.
+MINIMUM_ROLE = {
+    ("GET", "/api/v1/system/metrics"): Role.ADMIN,
+    ("GET", "/api/v1/system/whoami"): None,  # any authenticated caller, even with no Revora role
+    ("POST", "/api/v1/ai/tools/{name}"): Role.ANALYST,
+    ("POST", "/api/v1/data/dry-run"): Role.ANALYST,
+    ("POST", "/api/v1/semantic/compare"): Role.ANALYST,
+    ("POST", "/api/v1/semantic/validate"): Role.ANALYST,
+    ("POST", "/api/v1/semantic/proposals"): Role.EDITOR,
+}
+
+
+def test_every_route_enforces_its_minimum_role() -> None:
+    s = oidc_settings(rate_limit_enabled=False)
+    c = TestClient(
+        create_app(s, FixtureRepository(), graph_ttl_seconds=0, authenticator=OidcAuthenticator(s, FakeJwks()))
+    )
+    seen = set()
+    for method, path in _routes(c.app):
+        if path in PUBLIC_ROUTES:
+            continue
+        seen.add((method, path))
+        need = MINIMUM_ROLE.get((method, path), Role.VIEWER)
+        url = re.sub(r"\{[^}]+\}", "x", path)
+        roleless = c.request(method, url, json={}, headers=auth(token(())))
+        assert (roleless.status_code == 403) is (need is not None), f"{method} {path} without a role"
+        for role in Role:
+            r = c.request(method, url, json={}, headers=auth(token((role.label,))))
+            denied = r.status_code == 403
+            assert denied is (need is not None and role < need), f"{method} {path} as {role.label}: {r.status_code}"
+            if denied:
+                assert r.json()["error"]["details"]["required_role"] == need.label  # type: ignore[union-attr]
+    assert set(MINIMUM_ROLE) <= seen, "MINIMUM_ROLE names a route that no longer exists"

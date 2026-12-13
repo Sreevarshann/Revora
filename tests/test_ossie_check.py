@@ -249,3 +249,27 @@ class TestToolErrors(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDuplicateModels(Base):
+    def doc_with_case_duplicate(self) -> dict:
+        doc = copy.deepcopy(self.model)
+        twin = copy.deepcopy(self.m(doc))
+        twin["name"] = str(twin["name"]).swapcase()
+        twin["metrics"] = twin["metrics"][:1]
+        doc["semantic_model"].append(twin)
+        return doc
+
+    def test_validate_rejects_model_names_differing_only_in_case(self):
+        code, rep, _ = run("validate", self.write("dup.yaml", self.doc_with_case_duplicate()))
+        self.assertEqual(code, 1)
+        self.assertIn("V003", codes(rep))
+        self.assertEqual([f["path"] for f in rep["findings"] if f["code"] == "V003"], ["semantic_model/1"])
+
+    def test_distinct_model_names_still_validate(self):
+        doc = copy.deepcopy(self.model)
+        twin = copy.deepcopy(self.m(doc))
+        twin["name"] = str(twin["name"]) + "_copy"
+        doc["semantic_model"].append(twin)
+        code, rep, _ = run("validate", self.write("two.yaml", doc))
+        self.assertNotIn("V003", codes(rep))

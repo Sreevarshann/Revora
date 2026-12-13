@@ -177,6 +177,16 @@ def cmd_validate(rep: Report, path: str, schema_path: str | None, no_schema: boo
     if not models(doc):
         rep.add("V002", "0.1.1 requires a non-empty 'semantic_model' list", "semantic_model")
 
+    # Model names are matched case-insensitively wherever models are paired (compare, diff),
+    # so two models whose names differ only in case would silently shadow each other.
+    seen_models: set[str] = set()
+    for mi, m in enumerate(models(doc)):
+        key = str(m.get("name", "")).upper()
+        if key in seen_models:
+            rep.add("V003", f"duplicate semantic model name '{m.get('name')}' (names are compared "
+                            "case-insensitively)", f"semantic_model/{mi}")
+        seen_models.add(key)
+
     summary = []
     for mi, m in enumerate(models(doc)):
         mname = str(m.get("name", f"#{mi}"))

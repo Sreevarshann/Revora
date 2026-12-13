@@ -358,3 +358,39 @@ def test_public_routes_are_only_liveness_readiness_and_dev_docs(oidc_client: Tes
     public = {p for _, p in _routes(oidc_client.app)} & PUBLIC_ROUTES
     assert public <= PUBLIC_ROUTES
     assert {"/health", "/health/ready"} <= public
+
+
+# Minimum role per route. Everything not listed needs viewer. Lowering an entry is a security
+# decision and must be made here on purpose, not by editing a router.
+MINIMUM_ROLE = {
+    ("GET", "/api/v1/system/metrics"): Role.ADMIN,
+    ("GET", "/api/v1/system/whoami"): None,  # any authenticated caller, even with no Revora role
+    ("POST", "/api/v1/ai/tools/{name}"): Role.ANALYST,
+    ("POST", "/api/v1/data/dry-run"): Role.ANALYST,
+    ("POST", "/api/v1/semantic/compare"): Role.ANALYST,
+    ("POST", "/api/v1/semantic/validate"): Role.ANALYST,
+    ("POST", "/api/v1/semantic/proposals"): Role.EDITOR,
+}
+
+
+def test_every_route_enforces_its_minimum_role() -> None:
+    s = oidc_settings(rate_limit_enabled=False)
+    c = TestClient(
+        create_app(s, FixtureRepository(), graph_ttl_seconds=0, authenticator=OidcAuthenticator(s, FakeJwks()))
+    )
+    seen = set()
+    for method, path in _routes(c.app):
+        if path in PUBLIC_ROUTES:
+            continue
+        seen.add((method, path))
+        need = MINIMUM_ROLE.get((method, path), Role.VIEWER)
+        url = re.sub(r"\{[^}]+\}", "x", path)
+        roleless = c.request(method, url, json={}, headers=auth(token(())))
+        assert (roleless.status_code == 403) is (need is not None), f"{method} {path} without a role"
+        for role in Role:
+            r = c.request(method, url, json={}, headers=auth(token((role.label,))))
+            denied = r.status_code == 403
+            assert denied is (need is not None and role < need), f"{method} {path} as {role.label}: {r.status_code}"
+            if denied:
+                assert r.json()["error"]["details"]["required_role"] == need.label  # type: ignore[union-attr]
+    assert set(MINIMUM_ROLE) <= seen, "MINIMUM_ROLE names a route that no longer exists"

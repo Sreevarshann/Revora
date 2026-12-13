@@ -12,6 +12,7 @@ that reaches outside Revora, needs a separate review.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -23,9 +24,13 @@ from ..deps import AppContext
 from ..domain.quality import check_tables
 from ..domain.reasoner import TYPE
 from ..errors import NotFound
+from ..ossie.guards import dicts
+from ..ossie.library import dialects_of, parse
 from ..services import intelligence as intel
 from ..services.tables import load_tables
 
+# Same pattern the validator uses for dataset.field references (tools/ossie_check.py).
+QUALIFIED_REF = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\b")
 ENTITY_ID = Field(min_length=3, max_length=200, pattern=r"^[A-Za-z]+:[^\s]{1,190}$")
 
 
@@ -50,6 +55,11 @@ class InferenceArgs(Args):
 
 class NoArgs(Args):
     pass
+
+
+class MetricArgs(Args):
+    model_id: str = Field(min_length=3, max_length=300, pattern=r"^(git|capture|registry):[^\s]{1,290}$")
+    metric: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 class PathArgs(Args):
@@ -143,6 +153,53 @@ def _path(c: AppContext, a: PathArgs) -> dict[str, Any]:
     }
 
 
+def _models(c: AppContext, a: NoArgs) -> dict[str, Any]:
+    entries, registry_error = c.library.entries()
+    out = []
+    for e in entries:
+        doc = parse(e.text)
+        out.append(
+            {
+                "id": e.id,
+                "origin": e.origin,
+                "sha256": e.sha256,
+                "models": [
+                    {
+                        "name": m.get("name"),
+                        "datasets": sorted(str(d.get("name")) for d in dicts(m.get("datasets"))),
+                        "metrics": [str(x.get("name")) for x in dicts(m.get("metrics"))],
+                    }
+                    for m in dicts(doc.get("semantic_model"))
+                ],
+            }
+        )
+    return {"models": out, "registry_error": registry_error}
+
+
+def _metric(c: AppContext, a: MetricArgs) -> dict[str, Any]:
+    """A metric's definition exactly as written, with the dataset fields it reads and the model's
+    SHA-256. It describes the definition; it does not run it or report a value."""
+    e = c.library.get(a.model_id)
+    doc = parse(e.text)
+    for m in dicts(doc.get("semantic_model")):
+        datasets = {str(d.get("name")): d for d in dicts(m.get("datasets"))}
+        for met in dicts(m.get("metrics")):
+            if str(met.get("name")).upper() != a.metric.upper():
+                continue
+            expressions = dialects_of(met.get("expression"))
+            refs = sorted({r for x in expressions.values() for r in QUALIFIED_REF.findall(x) if r[0] in datasets})
+            return {
+                "model": m.get("name"),
+                "metric": met.get("name"),
+                "description": met.get("description"),
+                "expressions": dict(sorted(expressions.items())),
+                "reads": [{"dataset": ds, "field": f, "source": datasets[ds].get("source")} for ds, f in refs],
+                "evidence": {"model_id": e.id, "origin": e.origin, "sha256": e.sha256},
+                "executed": False,
+            }
+    raise NotFound("Metric not found in that model.", details={"model_id": a.model_id, "metric": a.metric})
+
+
 def _quality(c: AppContext, a: NoArgs) -> dict[str, Any]:
     tables, prov = load_tables(c)
     report = check_tables(tables, c.ontology)
@@ -199,6 +256,20 @@ TOOLS: dict[str, Tool] = {
             PathArgs,
             Role.VIEWER,
             _path,
+        ),
+        Tool(
+            "semantic_models",
+            "Ossie semantic models in the library with their datasets, metrics and checksums.",
+            NoArgs,
+            Role.VIEWER,
+            _models,
+        ),
+        Tool(
+            "metric_definition",
+            "One metric's exact expressions and the dataset fields it reads (definition only, not a value).",
+            MetricArgs,
+            Role.VIEWER,
+            _metric,
         ),
         Tool("data_quality", "Failing data-contract checks on the configured source.", NoArgs, Role.ANALYST, _quality),
     )

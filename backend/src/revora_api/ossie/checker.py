@@ -24,6 +24,15 @@ _TEMP_PATH = re.compile(r"\S*revora-ossie-[^/\s]+/(\w+)\.yaml")
 def _scrub(out: dict[str, Any]) -> dict[str, Any]:
     for f in out["findings"]:
         f["message"] = _TEMP_PATH.sub(lambda m: m.group(1), f["message"])
+    # The CLI reports the schema's absolute path, which would disclose the server's directory
+    # layout (and, on a workstation, the user name). Clients get the repo-relative path.
+    schema = out.get("details", {}).get("schema")
+    if isinstance(schema, str):
+        p = Path(schema)
+        try:
+            out["details"]["schema"] = p.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+        except ValueError:
+            out["details"]["schema"] = p.name
     return out
 
 

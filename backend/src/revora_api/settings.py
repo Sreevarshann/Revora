@@ -80,6 +80,9 @@ class Settings(BaseSettings):
     rate_limit_expensive_per_minute: int = Field(default=30, ge=1, le=10_000)
     rate_limit_expensive_burst: int = Field(default=10, ge=1, le=1_000)
     max_proposals: int = Field(default=500, ge=1, le=10_000)
+    # Optional append-only proposal log (development and test only). Unset keeps proposals in
+    # process memory. Keep the file outside the repository or under the ignored backend/.data/.
+    proposals_path: Path | None = None
     shacl_max_triples: int = Field(default=200_000, ge=100, le=5_000_000)
     shacl_max_results: int = Field(default=1_000, ge=10, le=50_000)
     shacl_deadline_seconds: float = Field(default=10.0, gt=0, le=120)
@@ -127,6 +130,10 @@ class Settings(BaseSettings):
     def _coherent(self) -> Settings:
         if self.data_source is DataSource.FIXTURE and self.env is Environment.PRODUCTION:
             raise ValueError("the fixture data source is only allowed in development and test")
+        if self.proposals_path is not None and self.env is Environment.PRODUCTION:
+            raise ValueError(
+                "REVORA_PROPOSALS_PATH is a local development log; production proposal storage needs a reviewed store"
+            )
         if self.env is Environment.PRODUCTION and any("*" in o for o in self.cors_origins):
             raise ValueError("wildcard CORS origins are not allowed in production")
         if self.env is Environment.PRODUCTION:

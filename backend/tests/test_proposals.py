@@ -149,3 +149,50 @@ def test_diff_refuses_when_the_library_parent_changed(editor, base_text, monkeyp
     assert r.status_code == 409 and r.json()["error"]["code"] == "PARENT_CHANGED"
     assert r.json()["error"]["details"]["recorded_sha256"] == sha256(base_text)
     assert editor.get(f"{P}/{body['id']}/export").status_code == 200  # the proposal itself is still intact
+
+
+# ---------------------------------------------------------------- optional local log
+def test_proposals_survive_an_api_restart_when_a_log_is_configured(settings, base_text, tmp_path):
+    log = tmp_path / "proposals.jsonl"
+    first = make(settings, proposals_path=log)
+    status, body = propose(first, BASE, base_text.replace(OLD, "Persisted identifier."), "persist me")
+    assert status == 201
+    assert "append-only log" in body["storage"] and str(tmp_path) not in body["storage"]
+
+    restarted = make(settings, proposals_path=log)
+    history = restarted.get(P).json()
+    assert [p["id"] for p in history["proposals"]] == [body["id"]]
+    assert "append-only log" in history["storage"]
+    assert restarted.get(f"{P}/{body['id']}/export").text == base_text.replace(OLD, "Persisted identifier.")
+    # A further edit on the restarted API builds on the persisted proposal.
+    status, child = propose(
+        restarted, body["id"], base_text.replace(OLD, "Persisted identifier, again."), "second generation"
+    )
+    assert status == 201 and child["generation"] == 2
+
+
+def test_a_tampered_log_stops_the_api_from_starting(settings, base_text, tmp_path):
+    from revora_api.ossie.proposals import ProposalLogCorrupt
+
+    log = tmp_path / "proposals.jsonl"
+    propose(make(settings, proposals_path=log), BASE, base_text.replace(OLD, "Original."))
+    log.write_text(log.read_text().replace("Original.", "Rewritten."))
+    with pytest.raises(ProposalLogCorrupt):
+        make(settings, proposals_path=log)
+
+
+def test_production_refuses_the_local_proposal_log(tmp_path):
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="REVORA_PROPOSALS_PATH"):
+        Settings(
+            env="production",
+            data_source="snowflake",
+            auth_mode="oidc",
+            oidc_issuer="https://idp.example",
+            oidc_jwks_url="https://idp.example/jwks",
+            oidc_audience="revora",
+            cors_origins=["https://revora.example"],
+            proposals_path=tmp_path / "p.jsonl",
+            _env_file=None,
+        )  # type: ignore[call-arg]

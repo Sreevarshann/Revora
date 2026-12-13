@@ -43,11 +43,33 @@ Before M6, a description-only edit showed up as "no changes".
 
 ## Storage, honestly
 
-Proposals live in **bounded process memory** (`REVORA_MAX_PROPOSALS`, default 500). They are
-lost on restart and are not shared between workers. When the store is full, it returns 503
-`PROPOSAL_STORE_FULL` rather than evicting anything silently. Durable storage needs a decision
-first: a Git branch per proposal, a Snowflake table (which would be a live mutation and needs
-approval), or a database. Until then, the export endpoint is how a proposal leaves the system.
+By default, proposals live in **bounded process memory** (`REVORA_MAX_PROPOSALS`, default 500).
+They are lost on restart and are not shared between workers. When the store is full, it returns
+503 `PROPOSAL_STORE_FULL` rather than evicting anything silently.
+
+### Optional local log (development and test)
+
+Set `REVORA_PROPOSALS_PATH` (for example `.data/proposals.jsonl`, under the ignored
+`backend/.data/`) to keep proposals across restarts. The API's `storage` field then reads
+"local append-only log"; the file path itself is never returned.
+
+- **Write-ahead.** A proposal is appended and `fsync`ed before it becomes visible, so an
+  acknowledged proposal is on disk.
+- **Append-only.** There is still no update or delete; an identical resubmission is not appended
+  twice.
+- **Tamper-evident.** Each JSON line carries `record_sha256` over all of its other fields and
+  `prev_record_sha256` linking it to the line before (the first links to 64 zeros). On start, the
+  log is re-verified: record checksums, the chain, the text SHA-256, unique ids, and that every
+  parent proposal precedes its child. Any failure raises `ProposalLogCorrupt` and the API does not
+  start, rather than serving a history that may have been altered. A log holding more than
+  `REVORA_MAX_PROPOSALS` records is also refused.
+- **Limits.** This is tamper-*evident*, not tamper-proof: anyone who can rewrite the file can
+  recompute the checksums. It is one file for one process; there is no locking across workers.
+  Production refuses the setting (`REVORA_ENV=production` fails validation).
+
+Durable production storage still needs a decision first: a Git branch per proposal, a Snowflake
+table (a live mutation that needs approval), or a database. Until then, the export endpoint is how
+a proposal leaves the system.
 
 ## Not done
 

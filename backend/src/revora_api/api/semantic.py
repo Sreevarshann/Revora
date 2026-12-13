@@ -153,7 +153,15 @@ def compare(body: CompareRequest, c: AppContext = Depends(ctx)) -> CompareOut:
 # ------------------------------------------------------------------ proposals (M6)
 AUDIT = logging.getLogger("revora.audit")
 REQUIRE_EDITOR = require(Role.EDITOR)
-STORAGE = "process memory (bounded; lost on restart; never written to Snowflake or Git)"
+STORAGE_MEMORY = "process memory (bounded; lost on restart; never written to Snowflake or Git)"
+STORAGE_LOG = (
+    "local append-only log (development only; checksummed and verified on start; never written to Snowflake or Git)"
+)
+
+
+def _storage(c: AppContext) -> str:
+    # The file path is a server detail and is never returned.
+    return STORAGE_LOG if c.proposals.persistent else STORAGE_MEMORY
 
 
 class ProposalInvalid(ApiError):
@@ -166,7 +174,7 @@ class ParentChanged(ApiError):
     code = "PARENT_CHANGED"
 
 
-def _proposal_out(p: Proposal, *, created: bool = True) -> ProposalOut:
+def _proposal_out(p: Proposal, c: AppContext, *, created: bool = True) -> ProposalOut:
     v = p.validation
     return ProposalOut(
         id=p.id,
@@ -182,7 +190,7 @@ def _proposal_out(p: Proposal, *, created: bool = True) -> ProposalOut:
             status=v["status"], error_count=v["error_count"], warning_count=v["warning_count"]
         ),
         created=created,
-        storage=STORAGE,
+        storage=_storage(c),
     )
 
 
@@ -240,7 +248,7 @@ def create_proposal(
         log(AUDIT, logging.INFO, "proposal_created", proposal=p.id, parent=p.parent_id, subject=principal.subject)
     else:
         response.status_code = 200
-    return _proposal_out(p, created=created)
+    return _proposal_out(p, c, created=created)
 
 
 @router.get("/proposals", response_model=ProposalHistoryOut, summary="Proposal history, oldest first")
@@ -249,10 +257,10 @@ def proposal_history(
 ) -> ProposalHistoryOut:
     return ProposalHistoryOut(
         root_model_id=model,
-        proposals=[_proposal_out(p) for p in c.proposals.history(model)],
+        proposals=[_proposal_out(p, c) for p in c.proposals.history(model)],
         capacity=c.proposals.max_items,
         used=len(c.proposals),
-        storage=STORAGE,
+        storage=_storage(c),
     )
 
 
@@ -260,7 +268,7 @@ def proposal_history(
 def proposal(proposal_id: str, c: AppContext = Depends(ctx)) -> ProposalDetailOut:
     p = c.proposals.get(proposal_id)
     return ProposalDetailOut(
-        **_proposal_out(p).model_dump(), yaml=p.text, validation_report=ValidationOut(**p.validation)
+        **_proposal_out(p, c).model_dump(), yaml=p.text, validation_report=ValidationOut(**p.validation)
     )
 
 

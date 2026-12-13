@@ -33,7 +33,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from ..contracts import ENTITY_TABLES, RELATIONSHIP_CANDIDATES, SEVERITIES, first_present, normalize_type
+from ..contracts import (
+    ENTITY_TABLES,
+    INCIDENT_STATUSES,
+    RELATIONSHIP_CANDIDATES,
+    SEVERITIES,
+    first_present,
+    normalize_type,
+)
 from .ontology import Ontology
 
 Row = Mapping[str, Any]
@@ -58,6 +65,7 @@ CHECKS: dict[str, tuple[str, str]] = {
     "Q011": ("error", "Relationship endpoints exist"),
     "Q012": ("warning", "No duplicate relationship rows"),
     "Q013": ("warning", "No formula-like cells (CSV injection)"),
+    "Q014": ("error", "STATUS is a known lifecycle value (the batch 003 V01 vocabulary)"),
 }
 
 
@@ -212,6 +220,8 @@ def _incident_checks(rows: Sequence[Row], res: Any, applications: set[str] | Non
             ("Q005", str(_get(r, "SEVERITY") or "").strip().upper() in SEVERITIES),
             ("Q006", not _blank(_get(r, "STATUS"))),
             ("Q007", not _blank(_get(r, "OPENED_AT")) and _ts(_get(r, "OPENED_AT"))),
+            # A blank status is Q006's finding; Q014 judges only the values that are present.
+            ("Q014", _blank(_get(r, "STATUS")) or str(_get(r, "STATUS")).strip().upper() in INCIDENT_STATUSES),
         ):
             c = res(code, "INCIDENTS")
             c.checked += 1

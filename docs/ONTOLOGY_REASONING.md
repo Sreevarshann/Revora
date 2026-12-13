@@ -34,6 +34,31 @@ These run whenever the ontology is loaded or validated (`domain/ontology.py`):
 | O017 | error | A disjointness axiom that names an undeclared class |
 | O018 | warning | A class declared outside the Revora namespace |
 
+## Instance-graph findings
+
+These are raised while the entity graph is built from source rows (`domain/graph.py`) and are
+returned in `findings` by `GET /api/v1/graph`. They describe the data, not the ontology. An
+offending row is kept or skipped as stated; nothing is silently repaired.
+
+| Code | Severity | Condition | Row handling |
+|---|---|---|---|
+| G001 | error | A relationship names an entity that is not in the graph | Edge skipped |
+| G002 | warning | A relationship row has an unknown entity type or an empty relationship code | Row skipped |
+| G003 | warning | A relationship code has no ontology property mapping | Edge kept, unmapped |
+| G004 | warning | An edge's endpoints do not match the property's `rdfs:domain` / `rdfs:range` | Edge kept, `conforms: false` |
+| G005 | info | The same assertion appears twice from the same source | Merged into one edge |
+| G006 | warning | An entity row has no id | Row skipped |
+| G007 | warning | Two entity rows share an id | First row kept |
+| G008 | warning | An entity has a relationship to itself (usually a keying error) | Edge kept |
+| G009 | info | Entities reach one another through a transitive property (e.g. a `dependsOn` cycle) | Reported once per cycle |
+
+**Cycles.** An `rdfs:subClassOf` cycle is an ontology error (O002) because it makes classes
+equivalent by accident. A cycle in instance data is different: `A dependsOn B dependsOn A` is
+valid data, so G009 is only informational. It is still reported because the cycle means
+"depends on" no longer orders those applications, and the reasoner's `prp-trp` closure links
+every member to every other. Traversal is cycle-safe either way: breadth-first search visits each
+entity once, and a bounded result is the same whatever order the source rows arrived in.
+
 ## R2RML review against v0.2.0 (M5)
 
 `ontology/mappings.r2rml.ttl` was re-checked against the v0.2.0 axioms:

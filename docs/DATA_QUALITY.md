@@ -25,6 +25,7 @@ relationship codes. No column is invented.
 | Q011 | ENTITY_RELATIONSHIPS | error | Endpoint ids exist |
 | Q012 | ENTITY_RELATIONSHIPS | warning | No duplicate (source, code, target) rows |
 | Q013 | all | warning | No formula-like cells (`= + - @`, tab, CR); plain numbers such as `-5` are fine |
+| Q014 | INCIDENTS | error | STATUS, when present, is a known lifecycle value: the same 12 values batch 003's V01 gate accepts (OPEN … CLOSED). Otherwise a typo such as `Resolvd` would silently count as unresolved |
 
 Each result reports `checked`, `failed` and up to five sample ids. On the fixture dataset the only
 finding is the planted unmapped code `D-PLAT MONITORS R-K8S-01` (Q010 warning). These results are

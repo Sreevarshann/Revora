@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight, GitCompareArrows } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { buildUrl } from "@/lib/api/client";
 import { useCreateProposal, useModel, useModelLibrary, useProposalDiff, useProposals, useValidate } from "@/lib/api/hooks";
 import type { Proposal } from "@/lib/api/types";
 import { inventory, modelSentence } from "@/lib/ossie/summary";
@@ -166,7 +167,8 @@ function ProposalRow({ p }: { p: Proposal }) {
                   <li key={i}><span className="text-muted">{c.object_type}</span> <span className="font-mono text-ink">{c.path}</span>: {c.message}</li>
                 ))}
               </ul>
-              <a href={`/api/v1/semantic/proposals/${encodeURIComponent(p.id)}/export`} className="inline-block text-[12px] font-medium text-accent hover:underline">
+              {/* Through the same-origin proxy: the backend's /api/v1 paths don't exist on this origin. */}
+              <a href={buildUrl(`api/v1/semantic/proposals/${p.id}/export`)} download className="inline-block text-[12px] font-medium text-accent hover:underline">
                 Download this version (YAML)
               </a>
             </>

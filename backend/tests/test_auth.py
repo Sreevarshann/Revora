@@ -331,3 +331,30 @@ def test_production_does_not_publish_the_api_schema_or_docs() -> None:
 
 def test_development_still_publishes_the_api_schema(client: TestClient) -> None:
     assert client.get("/openapi.json").status_code == 200
+
+
+# ---------------------------------------------------------------- route-level coverage
+PUBLIC_ROUTES = {"/health", "/health/ready", "/openapi.json", "/docs", "/docs/oauth2-redirect"}
+
+
+def _routes(app: Any) -> list[tuple[str, str]]:
+    # The generated schema lists every API route with its full path, however routers are nested.
+    paths: dict[str, dict[str, Any]] = app.openapi()["paths"]
+    return sorted((m.upper(), p) for p, ops in paths.items() for m in ops)
+
+
+def test_every_non_public_route_requires_authentication(oidc_client: TestClient) -> None:
+    """A new router or endpoint that forgets its auth dependency fails here, whatever the UI shows."""
+    routes = [(m, p) for m, p in _routes(oidc_client.app) if p not in PUBLIC_ROUTES]
+    assert len(routes) > 30
+    for method, path in routes:
+        url = re.sub(r"\{[^}]+\}", "x", path)
+        r = oidc_client.request(method, url, json={})
+        assert r.status_code == 401, f"{method} {path} answered {r.status_code} without a token"
+        assert r.json()["error"]["code"] == "UNAUTHENTICATED"
+
+
+def test_public_routes_are_only_liveness_readiness_and_dev_docs(oidc_client: TestClient) -> None:
+    public = {p for _, p in _routes(oidc_client.app)} & PUBLIC_ROUTES
+    assert public <= PUBLIC_ROUTES
+    assert {"/health", "/health/ready"} <= public

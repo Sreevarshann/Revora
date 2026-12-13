@@ -107,3 +107,36 @@ def test_roundtrip_lab_reports_capture_origin(client):
     assert r["passed"] == 11 and r["verdict"] == "ROUND-TRIP VERIFIED"
     assert r["evidence_origin"].startswith("capture:") and "Transcribed" in r["note"]
     assert "fixture only" in r["scope"]
+
+
+def test_structural_pairing_never_picks_one_of_two_duplicate_models():
+    from revora_api.ossie.diff import pair_models
+
+    a = {"semantic_model": [{"name": "SH", "metrics": [{"name": "m1"}]}, {"name": "other"}]}
+    b = {
+        "semantic_model": [
+            {"name": "SH", "metrics": [{"name": "m1"}]},
+            {"name": "sh", "metrics": []},
+            {"name": "OTHER"},
+        ]
+    }
+    pairs = pair_models(a, b)
+    assert [(x["name"], y["name"]) for x, y in pairs] == [("other", "OTHER")]
+    # Unique names still pair case-insensitively, and the single-model rename rule is unchanged.
+    assert len(pair_models({"semantic_model": [{"name": "X"}]}, {"semantic_model": [{"name": "Y"}]})) == 1
+
+
+def test_compare_api_leaves_duplicate_models_unpaired(client):
+    import yaml
+
+    text = client.get("/api/v1/semantic/models/git:semantic/service_health_v2.ossie.yaml").json()["yaml"]
+    doc = yaml.safe_load(text)
+    import copy
+
+    twin = copy.deepcopy(doc["semantic_model"][0]) | {"name": doc["semantic_model"][0]["name"].lower(), "metrics": []}
+    doc["semantic_model"].append(twin)
+    r = client.post("/api/v1/semantic/compare", json={"a_yaml": text, "b_yaml": yaml.safe_dump(doc, sort_keys=False)})
+    body = r.json()
+    assert r.status_code == 200, body
+    assert body["pairs"] == [] and sorted(body["unpaired_b"]) == ["SERVICE_HEALTH_V2", "service_health_v2"]
+    assert "C002" in {f["code"] for f in body["validator"]["findings"]}

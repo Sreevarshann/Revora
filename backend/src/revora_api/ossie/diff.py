@@ -167,8 +167,13 @@ def _keys(object_type: str, x: dict[str, Any], y: dict[str, Any], known: set[str
 def pair_models(a_doc: dict[str, Any], b_doc: dict[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     am = [m for m in dicts(a_doc.get("semantic_model"))]
     bm = [m for m in dicts(b_doc.get("semantic_model"))]
-    by_b = {str(m.get("name")).lower(): m for m in bm}
-    pairs = [(m, by_b[str(m.get("name")).lower()]) for m in am if str(m.get("name")).lower() in by_b]
+    # A name that appears more than once on either side (V003/C002) is never paired: choosing
+    # one of the duplicates would compare against an arbitrary model. Both copies stay unpaired.
+    a_names = [str(m.get("name")).lower() for m in am]
+    b_names = [str(m.get("name")).lower() for m in bm]
+    dup = {n for n in a_names if a_names.count(n) > 1} | {n for n in b_names if b_names.count(n) > 1}
+    by_b = {n: m for n, m in zip(b_names, bm, strict=True) if n not in dup}
+    pairs = [(m, by_b[n]) for n, m in zip(a_names, am, strict=True) if n in by_b]
     if not pairs and len(am) == 1 and len(bm) == 1:  # an export may rename the model
         pairs = [(am[0], bm[0])]
     return pairs

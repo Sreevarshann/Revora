@@ -159,3 +159,25 @@ def test_compare_does_not_print(client: TestClient, capsys: pytest.CaptureFixtur
     ids = [m["id"] for m in client.get("/api/v1/semantic/models").json()["models"]][:2]
     client.post("/api/v1/semantic/compare", json={"a_id": ids[0], "b_id": ids[-1]})
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "status", "code"),
+    [
+        ("GET", "/api/v1/does-not-exist", 404, "NOT_FOUND"),
+        ("GET", "/api/v1/../../pyproject.toml", 404, "NOT_FOUND"),
+        ("DELETE", "/api/v1/ontology", 405, "METHOD_NOT_ALLOWED"),
+        ("PUT", "/api/v1/semantic/validate", 405, "METHOD_NOT_ALLOWED"),
+    ],
+)
+def test_routing_errors_use_the_error_envelope(
+    client: TestClient, method: str, path: str, status: int, code: str
+) -> None:
+    r = client.request(method, path)
+    assert r.status_code == status
+    err = r.json()["error"]
+    assert err["code"] == code
+    assert err["request_id"] == r.headers["x-request-id"]
+    assert "detail" not in r.json()
+    if status == 405:
+        assert "GET" in r.headers["allow"] or "POST" in r.headers["allow"]

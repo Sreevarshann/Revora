@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import __version__
 from .api import ai, data, graph, incidents, intelligence, ontology, semantic, system
@@ -173,6 +174,18 @@ def create_app(
             resp.headers["WWW-Authenticate"] = 'Bearer realm="revora"'
         if exc.status_code == 429:
             resp.headers["Retry-After"] = str(exc.details.get("retry_after_seconds", 60))
+        return resp
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        # Routing errors (unknown path, wrong method) use the same envelope as every other error,
+        # with a fixed message so nothing from the request is echoed back.
+        codes = {404: ("NOT_FOUND", "No such endpoint."), 405: ("METHOD_NOT_ALLOWED", "Method not allowed.")}
+        code, message = codes.get(exc.status_code, ("HTTP_ERROR", "The request could not be served."))
+        resp = _error(exc.status_code, code, message, request)
+        for name, value in (exc.headers or {}).items():
+            if name.lower() == "allow":
+                resp.headers["Allow"] = value
         return resp
 
     @app.exception_handler(RequestValidationError)

@@ -113,6 +113,12 @@ class EntityGraph:
                 GraphFinding("G001", "error", f"{rel} edge references missing entity {', '.join(missing)}", missing[0])
             )
             return None
+        if source == target:
+            # Kept (the source asserted it), but an entity that owns, runs on or depends on itself
+            # is almost always a keying error, and it would make every traversal through it trivial.
+            self.findings.append(
+                GraphFinding("G008", "warning", f"{source} has a {rel} relationship to itself", source)
+            )
         prop = self.ontology.property_for_code(rel)
         # Codes that map to the same ontology property are the same assertion.
         eid = _edge_id(source, prop.name if prop else rel, target)

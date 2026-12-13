@@ -136,3 +136,14 @@ def test_shortest_path_directed_vs_undirected_and_explained(onto):
 
 def test_node_id_is_stable():
     assert node_id("Application", 42) == "Application:42"
+
+
+def test_self_referencing_edge_is_kept_but_flagged(onto):
+    g = build(onto)
+    e = g.add_edge("Application:A2", "Application:A2", "DEPENDS_ON", Evidence("relationship_table", "ER", "row 9"))
+    assert e is not None and e.source == e.target
+    found = [f for f in g.findings if f.code == "G008"]
+    assert len(found) == 1 and found[0].severity == "warning" and found[0].subject == "Application:A2"
+    # Traversal still terminates and does not list the node twice.
+    nb = g.neighborhood("Application:A2", depth=2, max_nodes=50)
+    assert list(nb["hops"]).count("Application:A2") == 1

@@ -48,13 +48,20 @@ test("an editor proposes a version, sees it under Changes with a correct summary
   await expect(summary).toContainText("1 metric");
   await expect(page.getByText(/total_incidents: description changed/)).toBeVisible();
 
-  // the export link returns byte-identical YAML with a matching digest header
-  const href = await page.getByRole("link", { name: "Download this version (YAML)" }).getAttribute("href");
-  expect(href).toBe(`/api/v1/semantic/proposals/${id}/export`);
-  const res = await request.get(`${EDITOR_URL}/api/revora/api/v1/semantic/proposals/${id}/export`);
+  // Follow the link's real href (an earlier version asserted a dead path, then fetched a different
+  // URL). The download must be byte-identical YAML with its filename and digest intact.
+  const link = page.getByRole("link", { name: "Download this version (YAML)" });
+  const href = await link.getAttribute("href");
+  expect(href).toBe(`/api/revora/api/v1/semantic/proposals/${id}/export`);
+  const res = await request.get(`${EDITOR_URL}${href}`);
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("application/yaml");
+  expect(res.headers()["content-disposition"]).toMatch(/^attachment; filename=".+\.yaml"$/);
+  expect(res.headers()["x-content-sha256"]).toMatch(/^[0-9a-f]{64}$/);
   expect(await res.text()).toBe(edited);
+  const download = page.waitForEvent("download");
+  await link.click();
+  expect((await download).suggestedFilename()).toMatch(/\.yaml$/);
 });
 
 test("an invalid edit is refused and nothing is stored", async ({ page, request }) => {

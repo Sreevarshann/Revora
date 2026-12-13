@@ -334,7 +334,7 @@ class ProposalOut(BaseModel):
     created_at: datetime
     validation: ValidationSummary
     created: bool = Field(description="False when an identical proposal on the same parent already existed")
-    storage: str = Field(description="Where proposals live; currently process memory, lost on restart")
+    storage: str = Field(description="Where proposals live: process memory (lost on restart) or a local log")
 
 
 class ProposalDetailOut(ProposalOut):

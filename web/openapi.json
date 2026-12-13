@@ -2691,7 +2691,7 @@
       "type": "string"
      },
      "storage": {
-      "description": "Where proposals live; currently process memory, lost on restart",
+      "description": "Where proposals live: process memory (lost on restart) or a local log",
       "title": "Storage",
       "type": "string"
      },
@@ -2868,7 +2868,7 @@
       "type": "string"
      },
      "storage": {
-      "description": "Where proposals live; currently process memory, lost on restart",
+      "description": "Where proposals live: process memory (lost on restart) or a local log",
       "title": "Storage",
       "type": "string"
      },

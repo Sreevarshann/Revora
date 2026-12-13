@@ -63,7 +63,8 @@ FROM {{table}}
 def build_incident_query(table: str, flt: IncidentFilter, limit: int) -> tuple[str, dict[str, Any]]:
     """Return SQL + bound parameters. Filters are values, never identifiers."""
     clauses: list[str] = []
-    params: dict[str, Any] = {"limit": limit}
+    # One row more than the bound, so _run can tell "exactly `limit` rows" from "truncated".
+    params: dict[str, Any] = {"limit": limit + 1}
     if flt.severity:
         clauses.append("UPPER(SEVERITY) = %(severity)s")
         params["severity"] = flt.severity.upper()
@@ -238,11 +239,11 @@ class SnowflakeRepository:
 
     def fetch_entities(self, table: EntityTable, limit: int) -> QueryResult:
         sql = f"SELECT * FROM {table.fqn(self.db)} LIMIT %(limit)s"  # noqa: S608 - contract identifiers
-        return self._run(sql, {"limit": limit}, limit=limit, label=f"entities:{table.class_name}")
+        return self._run(sql, {"limit": limit + 1}, limit=limit, label=f"entities:{table.class_name}")
 
     def fetch_relationships(self, limit: int) -> QueryResult:
         sql = f"SELECT * FROM {_fqn(self.db, RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE)} LIMIT %(limit)s"  # noqa: S608
-        return self._run(sql, {"limit": limit}, limit=limit, label="relationships")
+        return self._run(sql, {"limit": limit + 1}, limit=limit, label="relationships")
 
     def fetch_incidents(self, flt: IncidentFilter, limit: int) -> QueryResult:
         sql, params = build_incident_query(_fqn(self.db, "CORE", "INCIDENTS"), flt, limit)

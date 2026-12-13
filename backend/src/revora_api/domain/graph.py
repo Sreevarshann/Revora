@@ -113,6 +113,12 @@ class EntityGraph:
                 GraphFinding("G001", "error", f"{rel} edge references missing entity {', '.join(missing)}", missing[0])
             )
             return None
+        if source == target:
+            # Kept (the source asserted it), but an entity that owns, runs on or depends on itself
+            # is almost always a keying error, and it would make every traversal through it trivial.
+            self.findings.append(
+                GraphFinding("G008", "warning", f"{source} has a {rel} relationship to itself", source)
+            )
         prop = self.ontology.property_for_code(rel)
         # Codes that map to the same ontology property are the same assertion.
         eid = _edge_id(source, prop.name if prop else rel, target)
@@ -178,15 +184,38 @@ class EntityGraph:
                 Evidence("relationship_table", table, f"row {i + 1}"),
             )
 
+    def report_cycles(self) -> None:
+        """G009 (info) for each group of entities that reach one another through a transitive
+        property, e.g. A dependsOn B dependsOn A. Such cycles are valid graph data, unlike an
+        rdfs:subClassOf cycle (O002, an error), but they mean "depends on" no longer orders the
+        entities, so they are surfaced. Iterative Tarjan; members and properties are sorted."""
+        for prop in sorted((p for p in self.ontology.properties.values() if p.transitive), key=lambda p: p.name):
+            adj: dict[str, list[str]] = {}
+            for e in self.edges.values():
+                if e.property == prop.name and e.source != e.target:
+                    adj.setdefault(e.source, []).append(e.target)
+            for comp in _strongly_connected(adj):
+                if len(comp) > 1:
+                    members = sorted(comp)
+                    self.findings.append(
+                        GraphFinding(
+                            "G009",
+                            "info",
+                            f"{len(members)} entities form a {prop.name} cycle: {', '.join(members)}",
+                            members[0],
+                        )
+                    )
+
     # ---------------------------------------------------------------- traversal
     def _incident(self, nid: str, direction: Direction) -> list[tuple[str, str]]:
-        """(edge_id, neighbour) pairs for one node."""
+        """(edge_id, neighbour) pairs for one node, ordered by neighbour then edge id, so a
+        bounded traversal keeps the same entities whatever order the source rows arrived in."""
         pairs: list[tuple[str, str]] = []
         if direction in ("out", "both"):
             pairs += [(e, self.edges[e].target) for e in self.out.get(nid, [])]
         if direction in ("in", "both"):
             pairs += [(e, self.edges[e].source) for e in self.inc.get(nid, [])]
-        return pairs
+        return sorted(pairs, key=lambda p: (p[1], p[0]))
 
     def neighborhood(
         self,
@@ -238,7 +267,7 @@ class EntityGraph:
             cur, d = q.popleft()
             if d >= max_depth:
                 continue
-            for eid, nb in sorted(self._incident(cur, "out" if directed else "both")):
+            for eid, nb in self._incident(cur, "out" if directed else "both"):
                 if nb in seen:
                     continue
                 seen.add(nb)
@@ -276,3 +305,46 @@ class EntityGraph:
             )
             cur = nxt
         return steps
+
+
+def _strongly_connected(adj: Mapping[str, list[str]]) -> list[list[str]]:
+    """Tarjan's algorithm without recursion, so deep dependency chains cannot hit the stack limit."""
+    index: dict[str, int] = {}
+    low: dict[str, int] = {}
+    on_stack: set[str] = set()
+    stack: list[str] = []
+    out: list[list[str]] = []
+    counter = 0
+    for start in sorted(adj):
+        if start in index:
+            continue
+        work: list[tuple[str, int]] = [(start, 0)]
+        while work:
+            node, i = work.pop()
+            if i == 0:
+                index[node] = low[node] = counter
+                counter += 1
+                stack.append(node)
+                on_stack.add(node)
+            succ = sorted(adj.get(node, []))
+            if i < len(succ):
+                work.append((node, i + 1))
+                nxt = succ[i]
+                if nxt not in index:
+                    work.append((nxt, 0))
+                elif nxt in on_stack:
+                    low[node] = min(low[node], index[nxt])
+                continue
+            if low[node] == index[node]:
+                comp = []
+                while True:
+                    w = stack.pop()
+                    on_stack.discard(w)
+                    comp.append(w)
+                    if w == node:
+                        break
+                out.append(comp)
+            if work:
+                parent = work[-1][0]
+                low[parent] = min(low[parent], low[node])
+    return out

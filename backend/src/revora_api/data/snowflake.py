@@ -38,6 +38,8 @@ from ..logging_setup import log
 from ..settings import Settings
 from .base import IncidentFilter, QueryResult, Row
 
+# Helper column used only to order bounded reads; never returned to callers.
+ORDER_COLUMN = "REVORA_ROW_ORDER"
 logger = logging.getLogger("revora.snowflake")
 
 # Snowflake error numbers that mean "object missing or not authorised" / "insufficient privileges".
@@ -63,7 +65,8 @@ FROM {{table}}
 def build_incident_query(table: str, flt: IncidentFilter, limit: int) -> tuple[str, dict[str, Any]]:
     """Return SQL + bound parameters. Filters are values, never identifiers."""
     clauses: list[str] = []
-    params: dict[str, Any] = {"limit": limit}
+    # One row more than the bound, so _run can tell "exactly `limit` rows" from "truncated".
+    params: dict[str, Any] = {"limit": limit + 1}
     if flt.severity:
         clauses.append("UPPER(SEVERITY) = %(severity)s")
         params["severity"] = flt.severity.upper()
@@ -236,13 +239,26 @@ class SnowflakeRepository:
         )
         return res.rows[0] if res.rows else {}
 
+    def _bounded_table(self, fqn: str, limit: int, label: str) -> QueryResult:
+        """`SELECT *` with a deterministic order, so a truncated read returns the same rows every
+        time. The id column isn't known before the read (contracts list candidates), so rows are
+        ordered by HASH(*) over all columns, computed in the select list where the Snowflake docs
+        place it, and the helper column is dropped before the rows leave this class.
+        Not yet run against live Snowflake (no service user exists)."""
+        sql = (
+            f"SELECT * FROM (SELECT *, HASH(*) AS {ORDER_COLUMN} FROM {fqn}) "  # noqa: S608 - contract identifiers
+            f"ORDER BY {ORDER_COLUMN} LIMIT %(limit)s"
+        )
+        res = self._run(sql, {"limit": limit + 1}, limit=limit, label=label)
+        res.rows = [{k: v for k, v in r.items() if k != ORDER_COLUMN} for r in res.rows]
+        res.columns = [c for c in res.columns if c != ORDER_COLUMN]
+        return res
+
     def fetch_entities(self, table: EntityTable, limit: int) -> QueryResult:
-        sql = f"SELECT * FROM {table.fqn(self.db)} LIMIT %(limit)s"  # noqa: S608 - contract identifiers
-        return self._run(sql, {"limit": limit}, limit=limit, label=f"entities:{table.class_name}")
+        return self._bounded_table(table.fqn(self.db), limit, f"entities:{table.class_name}")
 
     def fetch_relationships(self, limit: int) -> QueryResult:
-        sql = f"SELECT * FROM {_fqn(self.db, RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE)} LIMIT %(limit)s"  # noqa: S608
-        return self._run(sql, {"limit": limit}, limit=limit, label="relationships")
+        return self._bounded_table(_fqn(self.db, RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE), limit, "relationships")
 
     def fetch_incidents(self, flt: IncidentFilter, limit: int) -> QueryResult:
         sql, params = build_incident_query(_fqn(self.db, "CORE", "INCIDENTS"), flt, limit)

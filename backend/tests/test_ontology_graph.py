@@ -136,3 +136,97 @@ def test_shortest_path_directed_vs_undirected_and_explained(onto):
 
 def test_node_id_is_stable():
     assert node_id("Application", 42) == "Application:42"
+
+
+def test_self_referencing_edge_is_kept_but_flagged(onto):
+    g = build(onto)
+    e = g.add_edge("Application:A2", "Application:A2", "DEPENDS_ON", Evidence("relationship_table", "ER", "row 9"))
+    assert e is not None and e.source == e.target
+    found = [f for f in g.findings if f.code == "G008"]
+    assert len(found) == 1 and found[0].severity == "warning" and found[0].subject == "Application:A2"
+    # Traversal still terminates and does not list the node twice.
+    nb = g.neighborhood("Application:A2", depth=2, max_nodes=50)
+    assert list(nb["hops"]).count("Application:A2") == 1
+
+
+def test_transitive_cycles_are_reported_as_info_not_errors(onto):
+    g = build(onto)  # A1 → A3 → A2 → A1 through dependsOn
+    g.report_cycles()
+    cyc = [f for f in g.findings if f.code == "G009"]
+    assert len(cyc) == 1
+    assert cyc[0].severity == "info"
+    assert "Application:A1, Application:A2, Application:A3" in cyc[0].message
+    assert "dependsOn" in cyc[0].message
+
+
+def test_acyclic_dependencies_and_self_loops_report_no_cycle(onto):
+    g = EntityGraph(onto)
+    for i in range(1, 5):
+        g.add_node("Application", {"APPLICATION_ID": f"A{i}", "NAME": f"A{i}"}, "APPLICATION_ID", "T")
+    ev = Evidence("relationship_table", "ER")
+    for a, b in (("A1", "A2"), ("A2", "A3"), ("A1", "A3"), ("A4", "A4")):
+        g.add_edge(f"Application:{a}", f"Application:{b}", "DEPENDS_ON", ev)
+    g.report_cycles()
+    assert not [f for f in g.findings if f.code == "G009"]
+
+
+def test_strongly_connected_matches_mutual_reachability():
+    import random
+
+    from revora_api.domain.graph import _strongly_connected
+
+    rng = random.Random(7)
+    for _ in range(200):
+        n = rng.randint(1, 9)
+        nodes = [f"N{i}" for i in range(n)]
+        adj: dict[str, list[str]] = {}
+        for a in nodes:
+            for b in nodes:
+                if a != b and rng.random() < 0.25:
+                    adj.setdefault(a, []).append(b)
+
+        def reach(s: str, adj: dict[str, list[str]] = adj) -> set[str]:
+            seen, todo = {s}, [s]
+            while todo:
+                for nb in adj.get(todo.pop(), []):
+                    if nb not in seen:
+                        seen.add(nb)
+                        todo.append(nb)
+            return seen
+
+        r = {x: reach(x) for x in nodes}
+        expected = {frozenset(y for y in nodes if y in r[x] and x in r[y]) for x in adj}
+        got = {frozenset(c) for c in _strongly_connected(adj)}
+        assert {c for c in got if len(c) > 1} == {c for c in expected if len(c) > 1}
+
+
+def test_cycle_detection_handles_long_chains_without_recursion():
+    from revora_api.domain.graph import _strongly_connected
+
+    n = 20_000
+    adj = {f"N{i}": [f"N{i + 1}"] for i in range(n)}
+    adj[f"N{n}"] = ["N0"]
+    comps = _strongly_connected(adj)
+    assert len(comps) == 1 and len(comps[0]) == n + 1
+
+
+def test_bounded_neighbourhood_does_not_depend_on_source_row_order(onto):
+    import random
+
+    def make(seed: int) -> tuple[list[str], list[str] | None]:
+        g = EntityGraph(onto)
+        g.add_node("Department", {"DEPARTMENT_ID": "D1", "NAME": "D"}, "DEPARTMENT_ID", "T")
+        ids = [f"A{i}" for i in range(12)]
+        random.Random(seed).shuffle(ids)
+        for a in ids:
+            g.add_node("Application", {"APPLICATION_ID": a, "NAME": a}, "APPLICATION_ID", "T")
+            g.add_edge(f"Application:{a}", "Department:D1", "OWNED_BY", Evidence("relationship_table", "ER"))
+        nb = g.neighborhood("Department:D1", depth=1, max_nodes=4)
+        assert nb["truncated"]
+        return sorted(nb["hops"]), g.shortest_path("Application:A3", "Application:A7", max_depth=3)
+
+    results = {repr(make(seed)) for seed in range(8)}
+    assert len(results) == 1
+    hops, path = make(0)
+    assert hops == ["Application:A0", "Application:A1", "Application:A10", "Department:D1"]
+    assert path is not None and len(path) == 2

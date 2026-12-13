@@ -95,6 +95,7 @@ class GraphService:
             app = n.attributes.get("APPLICATION_ID")
             if app not in (None, ""):
                 g.add_edge(n.id, node_id("Application", app), "AFFECTS", Evidence("foreign_key", fk))
+        g.report_cycles()
         prov = Provenance(
             source=self.repo.source,
             generated_at=datetime.now(UTC).isoformat(timespec="seconds"),

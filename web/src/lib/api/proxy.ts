@@ -20,6 +20,29 @@ export function allowedPath(segments: string[]): string | null {
   return segments.map(encodeURIComponent).join("/");
 }
 
+/**
+ * Backend response headers the browser needs, copied through by name. Everything else is
+ * dropped (Next.js applies its own security headers to every response on this origin).
+ */
+export const FORWARDED_RESPONSE_HEADERS = [
+  "content-type",
+  "content-disposition", // proposal export filename
+  "x-content-sha256", // proposal export digest
+  "retry-after", // 429 rate limiting
+  "cache-control",
+  "x-request-id",
+  "www-authenticate",
+] as const;
+
+export function forwardedHeaders(backend: Headers): Headers {
+  const out = new Headers({ "Content-Type": backend.get("content-type") ?? "application/json" });
+  for (const name of FORWARDED_RESPONSE_HEADERS) {
+    const value = backend.get(name);
+    if (value !== null) out.set(name, value);
+  }
+  return out;
+}
+
 export function errorResponse(status: number, code: string, message: string): Response {
   return Response.json({ error: { code, message, request_id: null, details: {} } }, { status });
 }

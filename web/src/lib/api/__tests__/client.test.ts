@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { mockFetch } from "@/test/utils";
 
 import { ApiError, apiGet, buildUrl } from "../client";
-import { allowedPath } from "../proxy";
+import { allowedPath, forwardedHeaders } from "../proxy";
 
 describe("api client", () => {
   it("builds same-origin proxy URLs and encodes entity ids", () => {
@@ -34,5 +34,33 @@ describe("proxy path allow-list", () => {
     expect(allowedPath(["api", "v1", "graph", "entities", "a?b"])).toBeNull();
     expect(allowedPath(["api", "v1", "graph", "entities", "a#b"])).toBeNull();
     expect(allowedPath(["api", "v1", "graph", "entities", "c/d"])).toBe("api/v1/graph/entities/c%2Fd");
+  });
+});
+
+
+describe("proxy response headers", () => {
+  it("passes through what the browser needs: export filename and digest, retry hints, request id", () => {
+    const out = forwardedHeaders(new Headers({
+      "content-type": "application/yaml",
+      "content-disposition": 'attachment; filename="service_health_v2.prop_1.yaml"',
+      "x-content-sha256": "ab".repeat(32),
+      "retry-after": "12",
+      "cache-control": "no-store",
+      "x-request-id": "r1",
+      "www-authenticate": 'Bearer realm="revora"',
+    }));
+    expect(out.get("content-disposition")).toContain("attachment");
+    expect(out.get("x-content-sha256")).toBe("ab".repeat(32));
+    expect(out.get("retry-after")).toBe("12");
+    expect(out.get("cache-control")).toBe("no-store");
+    expect(out.get("x-request-id")).toBe("r1");
+    expect(out.get("www-authenticate")).toContain("Bearer");
+    expect(out.get("content-type")).toBe("application/yaml");
+  });
+
+  it("drops anything not on the list and defaults the content type", () => {
+    const out = forwardedHeaders(new Headers({ "set-cookie": "a=b", server: "uvicorn", "content-security-policy": "x" }));
+    expect([...out.keys()]).toEqual(["content-type"]);
+    expect(out.get("content-type")).toBe("application/json");
   });
 });

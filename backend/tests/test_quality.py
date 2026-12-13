@@ -58,6 +58,7 @@ def mutate(table: str, index: int, **changes: Any) -> dict[str, Any]:
         (mutate("ENTITY_RELATIONSHIPS", 0, RELATIONSHIP_TYPE="HAUNTS"), "Q010"),
         (mutate("ENTITY_RELATIONSHIPS", 0, TARGET_ENTITY_ID="D-GHOST"), "Q011"),
         (mutate("APPLICATIONS", 0, APPLICATION_NAME='=HYPERLINK("http://x")'), "Q013"),
+        (mutate("INCIDENTS", 0, STATUS="Resolvd"), "Q014"),
     ],
     ids=[
         "blank-id",
@@ -71,6 +72,7 @@ def mutate(table: str, index: int, **changes: Any) -> dict[str, Any]:
         "unknown-code",
         "dangling-endpoint",
         "formula",
+        "status-typo",
     ],
 )
 def test_each_check_fires_exactly_where_planted(onto, tables, code):
@@ -155,7 +157,7 @@ def test_quality_endpoint_is_labelled_fixture(client):
     body = client.get("/api/v1/data/quality").json()
     assert body["passed"] is True and body["errors"] == 0 and body["warnings"] == 1
     assert body["provenance"]["source"] == "fixture" and "FIXTURE" in body["provenance"]["notes"][0]
-    assert set(body["catalogue"]) == {f"Q{n:03d}" for n in range(1, 14)}
+    assert set(body["catalogue"]) == {f"Q{n:03d}" for n in range(1, 15)}
 
 
 def test_dry_run_reports_inserts_updates_and_rejections_without_writing(settings):
@@ -210,3 +212,24 @@ def test_dry_run_requires_analyst_and_a_known_table(settings):
     analyst = make(settings)
     assert analyst.post("/api/v1/data/dry-run", json=req | {"table": "USERS"}).status_code == 422
     assert analyst.post("/api/v1/data/dry-run", json=req | {"format": "xlsx"}).status_code == 422
+
+
+def test_status_vocabulary_matches_the_batch_003_gate():
+    """Q014 and batch 003's V01 must accept the same statuses, or the local contract and the
+    Snowflake gate would disagree about the same data."""
+    import re
+    from pathlib import Path
+
+    from revora_api.contracts import INCIDENT_STATUSES, RESOLVED_STATUSES
+
+    sql = (Path(__file__).resolve().parents[2] / "snowflake/batches/003_service_health_v2.sql").read_text()
+    block = re.search(r"UPPER\(status\) NOT IN \(([^)]*)\)", sql)
+    assert block is not None
+    assert tuple(re.findall(r"'([A-Z_]+)'", block.group(1))) == INCIDENT_STATUSES
+    assert set(RESOLVED_STATUSES) <= set(INCIDENT_STATUSES)
+
+
+def test_known_statuses_pass_case_insensitively(onto):
+    t = copy.deepcopy(DATA)
+    t["INCIDENTS"][0]["STATUS"] = " in_progress "
+    assert "Q014" not in failing(t, onto)

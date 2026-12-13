@@ -181,3 +181,16 @@ def test_truncation_is_reported_only_when_the_server_had_more_rows(available, tr
         repo.fetch_incidents(IncidentFilter(None, None, None), 3),
     ):
         assert len(res.rows) == min(available, 3) and res.truncated is truncated
+
+
+def test_bounded_table_reads_are_ordered_and_hide_the_helper_column():
+    from revora_api.contracts import ENTITY_TABLES
+
+    rows = [{"ID": i, "REVORA_ROW_ORDER": 100 - i} for i in range(5)]
+    conn = FakeConn(rows={"CLOUD_RESOURCES": rows})
+    res = repo_with(conn).fetch_entities(ENTITY_TABLES["CloudResource"], 3)
+    sql = conn.calls[0][0]
+    assert "HASH(*) AS REVORA_ROW_ORDER" in sql and "ORDER BY REVORA_ROW_ORDER LIMIT %(limit)s" in sql
+    assert all("REVORA_ROW_ORDER" not in r for r in res.rows)
+    assert "REVORA_ROW_ORDER" not in res.columns
+    assert res.truncated and len(res.rows) == 3

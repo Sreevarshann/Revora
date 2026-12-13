@@ -155,3 +155,27 @@ What was built, and where it differs from the proposal above:
 - **Ossie Studio:** reuses `tools/ossie_check.py` for validation and expression normalisation. Comparison classifies changes as formatting, semantic, portability, metric loss, vendor or unknown. Import into Snowflake is deliberately disabled in the UI; imports go through reviewed SQL batches in Snowsight.
 - **AI layer (§4–5):** not started. Intelligence views are deterministic and explainable (graph paths plus SQL-defined metrics); no LLM is called.
 
+
+## 11. Later changes (M3–Mission 5, to 2026-12-12)
+Section 10 describes the first sprint. These later changes supersede parts of it:
+- **Reasoning (M3).** A bounded OWL 2 RL *subset* reasoner now runs (`cax-sco`, `prp-dom`/`rng`,
+  `prp-inv1/2`, `prp-trp`, `cax-dw`), with inferred facts kept separate from asserted ones
+  (`docs/ONTOLOGY_REASONING.md`). It is not an OWL 2 DL reasoner.
+- **Graph integrity (Mission 5).** Instance findings G001–G009 are documented; G008 flags an
+  entity related to itself and G009 reports cycles through transitive properties. Traversal visits
+  neighbours in a stable order, so a node-capped result does not depend on source row order.
+- **Source reads (Mission 5).** Snowflake reads ask for one row beyond the bound so truncation is
+  reported, and bounded `SELECT *` reads are ordered by `HASH(*)`. Not yet run against live
+  Snowflake.
+- **AI boundary and MCP (M9, M10, Mission 5).** Ten typed, read-only, role-checked tools behind one
+  registry, used by `POST /api/v1/ai/tools/{name}` and a stdio MCP server. Output is wrapped as
+  untrusted data. No model provider is configured (`docs/AI_ARCHITECTURE.md`).
+- **Proposals (M6, Mission 5).** Immutable Ossie proposals with SHA-256 lineage, in memory by
+  default, or in an optional tamper-evident append-only log for development (`docs/OSSIE_PROPOSALS.md`).
+- **API surface (Mission 5).** Every error, including unknown routes and wrong methods, uses one
+  envelope with a request id. Production serves neither `/docs` nor `/openapi.json`. JSON responses
+  carry `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. Tests derive the
+  route list from the schema and require authentication and a pinned minimum role on each route.
+- **Proxy (Mission 5).** Besides the path allow-list, the web proxy forwards an allow-list of
+  response headers (export filename and digest, `Retry-After`, cache control, request id, auth
+  challenge) and drops the rest.

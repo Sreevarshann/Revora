@@ -22,6 +22,7 @@ from ..auth.model import Role
 from ..deps import AppContext
 from ..domain.quality import check_tables
 from ..domain.reasoner import TYPE
+from ..errors import NotFound
 from ..services import intelligence as intel
 from ..services.tables import load_tables
 
@@ -49,6 +50,13 @@ class InferenceArgs(Args):
 
 class NoArgs(Args):
     pass
+
+
+class PathArgs(Args):
+    from_id: str = ENTITY_ID
+    to_id: str = ENTITY_ID
+    max_depth: int = Field(default=4, ge=1, le=6)
+    directed: bool = False
 
 
 @dataclass(frozen=True)
@@ -94,6 +102,47 @@ def _inferences(c: AppContext, a: InferenceArgs) -> dict[str, Any]:
     return {"complete": r.complete, "items": items[: a.limit], "total": len(items)}
 
 
+def _classes(c: AppContext, a: NoArgs) -> dict[str, Any]:
+    o = c.ontology
+    return {
+        "classes": [
+            {
+                "name": k.name,
+                "label": k.label,
+                "description": k.comment,
+                "parents": sorted(k.parents),
+                "ancestors": o.ancestors(k.name),
+            }
+            for k in sorted(o.classes.values(), key=lambda k: k.name)
+        ],
+        "evidence": {"source": "ontology/revora.ttl", "kind": "asserted rdfs:subClassOf axioms"},
+    }
+
+
+def _path(c: AppContext, a: PathArgs) -> dict[str, Any]:
+    """Shortest relationship path. Every step names the edge it used and that edge's source
+    records, so an answer built on it can be traced back; nothing here is inferred."""
+    g = c.graphs.get().graph
+    for x in (a.from_id, a.to_id):
+        if x not in g.nodes:
+            raise NotFound("Entity not found.", details={"id": x})
+    depth = min(a.max_depth, c.settings.max_graph_depth + 1)
+    found = g.shortest_path(a.from_id, a.to_id, max_depth=depth, directed=a.directed)
+    steps = g.explain(found, a.from_id) if found is not None else []
+    return {
+        "found": found is not None,
+        "from": a.from_id,
+        "to": a.to_id,
+        "max_depth": depth,
+        "directed": a.directed,
+        "steps": [
+            {"edge_id": s["edge_id"], "statement": s["statement"], "forward": s["forward"], "evidence": s["evidence"]}
+            for s in steps
+        ],
+        "method": "breadth-first search over asserted edges (deterministic; not OWL reasoning)",
+    }
+
+
 def _quality(c: AppContext, a: NoArgs) -> dict[str, Any]:
     tables, prov = load_tables(c)
     report = check_tables(tables, c.ontology)
@@ -136,6 +185,20 @@ TOOLS: dict[str, Tool] = {
             InferenceArgs,
             Role.VIEWER,
             _inferences,
+        ),
+        Tool(
+            "ontology_classes",
+            "The ontology's classes with labels, descriptions, parents and ancestors.",
+            NoArgs,
+            Role.VIEWER,
+            _classes,
+        ),
+        Tool(
+            "relationship_path",
+            "Shortest chain of recorded relationships between two entities, with each edge's evidence.",
+            PathArgs,
+            Role.VIEWER,
+            _path,
         ),
         Tool("data_quality", "Failing data-contract checks on the configured source.", NoArgs, Role.ANALYST, _quality),
     )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -11,7 +12,7 @@ from fastapi.testclient import TestClient
 from revora_api.data.fixture import FixtureRepository
 from revora_api.limits import BodyLimitMiddleware
 from revora_api.main import create_app
-from revora_api.settings import Settings
+from revora_api.settings import REPO_ROOT, Settings
 
 # F-02: wrong-typed values at every Ossie position must yield a report or a 4xx, never a 500.
 BAD_VALUES = ["1", '"s"', "[1]", "[s]", "{a: 1}", "null", "[[1]]", "[{}]", "[null]"]
@@ -84,8 +85,18 @@ def test_moderate_nesting_is_still_accepted(client: TestClient) -> None:
 @pytest.mark.parametrize("doc", ["a: [", "- a list", "version: '0.1.1'\n"])
 def test_validator_messages_do_not_disclose_server_paths(client: TestClient, doc: str) -> None:
     body = client.post("/api/v1/semantic/validate", json={"yaml": doc}).text
-    for marker in ("revora-ossie-", "/var/", "/tmp", "\\\\Temp", "model.yaml"):
+    for marker in ("revora-ossie-", "/var/", "/tmp", "\\\\Temp", "model.yaml", str(REPO_ROOT), str(Path.home())):
         assert marker not in body
+
+
+def test_validation_reports_name_the_schema_relative_to_the_repository(client: TestClient) -> None:
+    """The schema path was returned absolute, disclosing the server layout and user name."""
+    for report in (
+        client.post("/api/v1/semantic/validate", json={"yaml": "version: '0.1.1'\n"}).json(),
+        client.get("/api/v1/semantic/models/git:semantic/service_health_v2.ossie.yaml").json()["validation_report"],
+    ):
+        assert report["details"]["schema"] == "vendor/ossie-0.1.1/osi-schema.json"
+        assert len(report["details"]["schema_sha256"]) == 64
 
 
 # F-03: oversized bodies are refused before they are parsed.

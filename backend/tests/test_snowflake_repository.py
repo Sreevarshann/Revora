@@ -139,3 +139,20 @@ def test_summary_uses_the_v2_metric_expressions():
     sql = conn.calls[0][0]
     assert "SUM(CASE WHEN UPPER(STATUS) IN ('RESOLVED', 'CLOSED') THEN 0 ELSE 1 END)" in sql
     assert "COALESCE(UPPER(STATUS), '') NOT IN ('RESOLVED', 'CLOSED')" in sql
+
+
+def test_fixture_orders_incidents_like_the_snowflake_query():
+    """ORDER BY OPENED_AT DESC NULLS LAST, INCIDENT_ID: ties break on ascending id in both sources."""
+    from revora_api.data.base import IncidentFilter
+    from revora_api.data.fixture import FixtureRepository
+
+    rows = [
+        {"INCIDENT_ID": "INC-3", "OPENED_AT": "2026-01-02T00:00:00"},
+        {"INCIDENT_ID": "INC-1", "OPENED_AT": "2026-01-02T00:00:00"},
+        {"INCIDENT_ID": "INC-2", "OPENED_AT": None},
+        {"INCIDENT_ID": "INC-4", "OPENED_AT": "2026-01-03T00:00:00"},
+        {"INCIDENT_ID": "INC-0", "OPENED_AT": None},
+    ]
+    repo = FixtureRepository(data={"INCIDENTS": rows})
+    got = [r["INCIDENT_ID"] for r in repo.fetch_incidents(IncidentFilter(None, None, None), 10).rows]
+    assert got == ["INC-4", "INC-1", "INC-3", "INC-0", "INC-2"]

@@ -266,6 +266,12 @@ class TestDuplicateModels(Base):
         self.assertIn("V003", codes(rep))
         self.assertEqual([f["path"] for f in rep["findings"] if f["code"] == "V003"], ["semantic_model/1"])
 
+    def test_compare_refuses_to_pair_duplicate_models_instead_of_reporting_false_losses(self):
+        b = self.write("dup.yaml", self.doc_with_case_duplicate())
+        code, rep, _ = run("compare", str(FIXTURE), b)
+        self.assertEqual(code, 1)
+        self.assertEqual(codes(rep), {"C002"})  # no spurious C012 "metric missing" findings
+
     def test_distinct_model_names_still_validate(self):
         doc = copy.deepcopy(self.model)
         twin = copy.deepcopy(self.m(doc))

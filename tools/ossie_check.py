@@ -420,6 +420,13 @@ def _model_index(doc: dict) -> dict[str, dict]:
 
 def cmd_compare(rep: Report, a_path: str, b_path: str, mode: str) -> None:
     a, b = load_yaml(a_path), load_yaml(b_path)
+    for doc, path in ((a, a_path), (b, b_path)):
+        names = [str(m.get("name", "")).upper() for m in models(doc)]
+        for dup in sorted({n for n in names if names.count(n) > 1}):
+            rep.add("C002", f"model name {dup} appears {names.count(dup)} times in {path}; the comparison "
+                            "would silently keep only the last one")
+    if rep.errors:
+        return
     am, bm = _model_index(a), _model_index(b)
     rep.details["mode"] = mode
     metric_rows, changes = [], []

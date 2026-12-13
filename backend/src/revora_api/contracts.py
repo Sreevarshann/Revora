@@ -73,6 +73,22 @@ ENTITY_TABLES: dict[str, EntityTable] = {
 INCIDENT_COLUMNS = ("INCIDENT_ID", "APPLICATION_ID", "SEVERITY", "STATUS", "OPENED_AT")  # verified (V01)
 RESOLVED_STATUSES = ("RESOLVED", "CLOSED")  # SERVICE_HEALTH_V2 rule
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+# Lifecycle vocabulary accepted by batch 003's V01 source-contract gate. A status outside it would
+# silently count as unresolved under the RESOLVED_STATUSES rule, so the data contract checks it too.
+INCIDENT_STATUSES = (
+    "OPEN",
+    "NEW",
+    "ACKNOWLEDGED",
+    "ASSIGNED",
+    "INVESTIGATING",
+    "IDENTIFIED",
+    "IN_PROGRESS",
+    "MITIGATED",
+    "MONITORING",
+    "ON_HOLD",
+    "RESOLVED",
+    "CLOSED",
+)
 
 RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE = "ONTOLOGY", "ENTITY_RELATIONSHIPS"
 RELATIONSHIP_CANDIDATES: dict[str, tuple[str, ...]] = {

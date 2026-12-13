@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { BACKEND_URL, MAX_BODY_BYTES, TIMEOUT_MS, allowedPath, errorResponse } from "@/lib/api/proxy";
+import { BACKEND_URL, MAX_BODY_BYTES, TIMEOUT_MS, allowedPath, errorResponse, forwardedHeaders } from "@/lib/api/proxy";
 
 const tooLarge = () => errorResponse(413, "PAYLOAD_TOO_LARGE", "Request body is too large.");
 
@@ -26,12 +26,7 @@ async function forward(request: NextRequest, segments: string[], method: "GET" |
   }
   try {
     const res = await fetch(url, { method, headers, body, signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
-    const out = new Headers({ "Content-Type": res.headers.get("content-type") ?? "application/json" });
-    const backendRid = res.headers.get("x-request-id");
-    if (backendRid) out.set("X-Request-ID", backendRid);
-    const challenge = res.headers.get("www-authenticate");
-    if (challenge) out.set("WWW-Authenticate", challenge);
-    return new Response(await res.arrayBuffer(), { status: res.status, headers: out });
+    return new Response(await res.arrayBuffer(), { status: res.status, headers: forwardedHeaders(res.headers) });
   } catch (err) {
     const timedOut = err instanceof DOMException && err.name === "TimeoutError";
     return timedOut

@@ -13,9 +13,9 @@ Storage is **process memory, bounded**, unless a local log file is configured. W
 proposal is appended as one JSON line before it becomes visible, and each line carries the
 SHA-256 of its own fields and of the previous record, so an edited, deleted or reordered record
 is detected when the log is loaded and the store refuses to start. This is tamper-evident, not
-tamper-proof: someone who can rewrite the file can also recompute every checksum. The log is for development and test; production
-storage still needs a decision (`docs/OSSIE_PROPOSALS.md`). Nothing here writes to Snowflake or
-to Git, and there is no "apply" path.
+tamper-proof: someone who can rewrite the file can also recompute every checksum. The log is for
+development and test; production storage still needs a decision (`docs/OSSIE_PROPOSALS.md`).
+Nothing here writes to Snowflake or to Git, and there is no "apply" path.
 """
 
 from __future__ import annotations

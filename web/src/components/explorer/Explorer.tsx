@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 
 import { fetchNeighborhood, fetchPath, useGraph, useOntology } from "@/lib/api/hooks";
 import type { NodeOut } from "@/lib/api/types";
+import { findingSummary, orderFindings, severityTone } from "@/lib/graph/findings";
 import { alertText, applyMode, GRAPH_MODES, incidentAlerts, MODE_COPY, type GraphMode } from "@/lib/graph/modes";
 import { initialState, neighbourhoodOf, pathNodeIds, reducer, visibleGraph } from "@/lib/graph/state";
 import { visualFor } from "@/lib/graph/visual";
@@ -180,10 +181,13 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
         </div>
         {graph.findings.length > 0 && (
           <details className="text-[12px]">
-            <summary className="cursor-pointer text-muted">Graph findings ({graph.findings.length})</summary>
+            <summary className="cursor-pointer text-muted">Graph findings ({findingSummary(graph.findings)})</summary>
             <ul className="mt-1.5 space-y-1">
-              {graph.findings.map((f, i) => (
-                <li key={i} className="text-body"><span className="font-mono text-muted">{f.code}</span> {f.message}</li>
+              {orderFindings(graph.findings).map((f, i) => (
+                <li key={i} className="text-body">
+                  <span className={cx("mr-1 font-medium uppercase tracking-wide text-[10.5px]", severityTone(f.severity))}>{f.severity}</span>
+                  <span className="font-mono text-muted">{f.code}</span> {f.message}
+                </li>
               ))}
             </ul>
           </details>

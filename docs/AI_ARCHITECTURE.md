@@ -25,6 +25,23 @@ implementation behind the same protocol.
 | `department_exposure` | viewer | same | paths omitted |
 | `ontology_inferences` | viewer | bounded reasoner | ≤ 50 facts, `rdf:type` excluded |
 | `data_quality` | analyst | data contract checks | failing checks only |
+| `ontology_classes` | viewer | asserted class hierarchy (`ontology/revora.ttl`) | classes only, sorted |
+| `relationship_path` | viewer | `EntityGraph.shortest_path` + `explain` (same as `GET /api/v1/graph/path`) | depth ≤ 6 and the graph setting; each step carries its edge id and source evidence |
+| `semantic_models` | viewer | Ossie model library | names, datasets, metric names and the SHA-256 of each document |
+| `metric_definition` | viewer | one metric in one library model | exact expressions and the `dataset.field` references they read; `executed: false`, no value is computed |
+
+### Evidence in tool output
+
+Tools that support an answer say where it came from, so an answer built on them can be traced:
+
+- `relationship_path` returns each edge's `evidence` (relationship-table row or foreign key) and
+  states its method: breadth-first search over asserted edges, not OWL reasoning.
+- `metric_definition` and `semantic_models` return the model id, origin and SHA-256, so a
+  citation can be checked against the exact document.
+- `ontology_inferences` names the rule behind each inferred fact; inferred facts are never mixed
+  with asserted ones.
+
+No tool output claims to be model-generated: there is no model, and every tool is deterministic.
 
 All tools are read-only. There are no SQL, write, delete or network tools, and a test fails if
 one is added under such a name. Argument models reject unknown keys (`extra=forbid`). Entity

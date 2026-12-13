@@ -22,7 +22,11 @@ class FakeCursor:
         self.conn.calls.append((sql, params, timeout))
         if self.conn.fail:
             raise self.conn.fail.pop(0)
-        self.rows = self.conn.rows_for(sql)
+        rows = self.conn.rows_for(sql)
+        # Behave like Snowflake: a bound LIMIT parameter caps what the server returns.
+        if "LIMIT %(limit)s" in sql and params and "limit" in params:
+            rows = rows[: params["limit"]]
+        self.rows = rows
 
     def fetchmany(self, n):
         return self.rows[:n]
@@ -78,7 +82,7 @@ def test_incident_filters_are_bound_parameters_not_sql_text():
         "REVORA_DB.CORE.INCIDENTS", IncidentFilter("critical", "open'; DROP TABLE X; --", "A-1"), 10
     )
     assert "DROP" not in sql and "%(status)s" in sql and "%(severity)s" in sql
-    assert params == {"limit": 10, "severity": "CRITICAL", "status": "OPEN'; DROP TABLE X; --", "application_id": "A-1"}
+    assert params == {"limit": 11, "severity": "CRITICAL", "status": "OPEN'; DROP TABLE X; --", "application_id": "A-1"}
     assert sql.startswith("SELECT INCIDENT_ID, APPLICATION_ID, SEVERITY, STATUS, OPENED_AT FROM")
 
 
@@ -89,7 +93,7 @@ def test_rows_are_bounded_and_truncation_reported():
     res = repo_with(conn).fetch_entities(ENTITY_TABLES["CloudResource"], 3)
     assert len(res.rows) == 3 and res.truncated
     sql, params, timeout = conn.calls[0]
-    assert params == {"limit": 3} and timeout == 30 and "REVORA_DB.CORE.CLOUD_RESOURCES" in sql
+    assert params == {"limit": 4} and timeout == 30 and "REVORA_DB.CORE.CLOUD_RESOURCES" in sql
     assert conn.closed == 1
 
 
@@ -139,3 +143,54 @@ def test_summary_uses_the_v2_metric_expressions():
     sql = conn.calls[0][0]
     assert "SUM(CASE WHEN UPPER(STATUS) IN ('RESOLVED', 'CLOSED') THEN 0 ELSE 1 END)" in sql
     assert "COALESCE(UPPER(STATUS), '') NOT IN ('RESOLVED', 'CLOSED')" in sql
+
+
+def test_fixture_orders_incidents_like_the_snowflake_query():
+    """ORDER BY OPENED_AT DESC NULLS LAST, INCIDENT_ID: ties break on ascending id in both sources."""
+    from revora_api.data.base import IncidentFilter
+    from revora_api.data.fixture import FixtureRepository
+
+    rows = [
+        {"INCIDENT_ID": "INC-3", "OPENED_AT": "2026-01-02T00:00:00"},
+        {"INCIDENT_ID": "INC-1", "OPENED_AT": "2026-01-02T00:00:00"},
+        {"INCIDENT_ID": "INC-2", "OPENED_AT": None},
+        {"INCIDENT_ID": "INC-4", "OPENED_AT": "2026-01-03T00:00:00"},
+        {"INCIDENT_ID": "INC-0", "OPENED_AT": None},
+    ]
+    repo = FixtureRepository(data={"INCIDENTS": rows})
+    got = [r["INCIDENT_ID"] for r in repo.fetch_incidents(IncidentFilter(None, None, None), 10).rows]
+    assert got == ["INC-4", "INC-1", "INC-3", "INC-0", "INC-2"]
+
+
+@pytest.mark.parametrize(("available", "truncated"), [(2, False), (3, False), (4, True), (50, True)])
+def test_truncation_is_reported_only_when_the_server_had_more_rows(available, truncated):
+    """The SQL asks for one row beyond the bound; exactly `limit` rows is not truncation."""
+    from revora_api.contracts import ENTITY_TABLES
+
+    conn = FakeConn(
+        rows={
+            "CLOUD_RESOURCES": [{"ID": i} for i in range(available)],
+            "ENTITY_RELATIONSHIPS": [{"ID": i} for i in range(available)],
+            "INCIDENTS": [{"ID": i} for i in range(available)],
+        }
+    )
+    repo = repo_with(conn)
+    for res in (
+        repo.fetch_entities(ENTITY_TABLES["CloudResource"], 3),
+        repo.fetch_relationships(3),
+        repo.fetch_incidents(IncidentFilter(None, None, None), 3),
+    ):
+        assert len(res.rows) == min(available, 3) and res.truncated is truncated
+
+
+def test_bounded_table_reads_are_ordered_and_hide_the_helper_column():
+    from revora_api.contracts import ENTITY_TABLES
+
+    rows = [{"ID": i, "REVORA_ROW_ORDER": 100 - i} for i in range(5)]
+    conn = FakeConn(rows={"CLOUD_RESOURCES": rows})
+    res = repo_with(conn).fetch_entities(ENTITY_TABLES["CloudResource"], 3)
+    sql = conn.calls[0][0]
+    assert "HASH(*) AS REVORA_ROW_ORDER" in sql and "ORDER BY REVORA_ROW_ORDER LIMIT %(limit)s" in sql
+    assert all("REVORA_ROW_ORDER" not in r for r in res.rows)
+    assert "REVORA_ROW_ORDER" not in res.columns
+    assert res.truncated and len(res.rows) == 3

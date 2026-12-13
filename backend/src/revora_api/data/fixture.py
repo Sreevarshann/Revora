@@ -45,7 +45,10 @@ class FixtureRepository:
             rows = [r for r in rows if str(r["STATUS"]).upper() == flt.status.upper()]
         if flt.application_id:
             rows = [r for r in rows if str(r["APPLICATION_ID"]) == flt.application_id]
-        rows.sort(key=lambda r: (str(r["OPENED_AT"] or ""), str(r["INCIDENT_ID"])), reverse=True)
+        # Same order as the Snowflake query: OPENED_AT DESC NULLS LAST, then INCIDENT_ID ascending.
+        # Two stable sorts, because the tie-breaker runs the opposite way to the primary key.
+        rows.sort(key=lambda r: str(r["INCIDENT_ID"]))
+        rows.sort(key=lambda r: (r["OPENED_AT"] is not None, str(r["OPENED_AT"] or "")), reverse=True)
         return QueryResult(rows[:limit], len(rows) > limit, list(INCIDENT_COLUMNS))
 
     def incident_summary(self) -> Row:

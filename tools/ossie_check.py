@@ -177,6 +177,16 @@ def cmd_validate(rep: Report, path: str, schema_path: str | None, no_schema: boo
     if not models(doc):
         rep.add("V002", "0.1.1 requires a non-empty 'semantic_model' list", "semantic_model")
 
+    # Model names are matched case-insensitively wherever models are paired (compare, diff),
+    # so two models whose names differ only in case would silently shadow each other.
+    seen_models: set[str] = set()
+    for mi, m in enumerate(models(doc)):
+        key = str(m.get("name", "")).upper()
+        if key in seen_models:
+            rep.add("V003", f"duplicate semantic model name '{m.get('name')}' (names are compared "
+                            "case-insensitively)", f"semantic_model/{mi}")
+        seen_models.add(key)
+
     summary = []
     for mi, m in enumerate(models(doc)):
         mname = str(m.get("name", f"#{mi}"))
@@ -410,6 +420,13 @@ def _model_index(doc: dict) -> dict[str, dict]:
 
 def cmd_compare(rep: Report, a_path: str, b_path: str, mode: str) -> None:
     a, b = load_yaml(a_path), load_yaml(b_path)
+    for doc, path in ((a, a_path), (b, b_path)):
+        names = [str(m.get("name", "")).upper() for m in models(doc)]
+        for dup in sorted({n for n in names if names.count(n) > 1}):
+            rep.add("C002", f"model name {dup} appears {names.count(dup)} times in {path}; the comparison "
+                            "would silently keep only the last one")
+    if rep.errors:
+        return
     am, bm = _model_index(a), _model_index(b)
     rep.details["mode"] = mode
     metric_rows, changes = [], []

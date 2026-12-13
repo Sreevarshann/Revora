@@ -1642,7 +1642,7 @@ export interface components {
             sha256: string;
             /**
              * Storage
-             * @description Where proposals live; currently process memory, lost on restart
+             * @description Where proposals live: process memory (lost on restart) or a local log
              */
             storage: string;
             validation: components["schemas"]["ValidationSummary"];
@@ -1712,7 +1712,7 @@ export interface components {
             sha256: string;
             /**
              * Storage
-             * @description Where proposals live; currently process memory, lost on restart
+             * @description Where proposals live: process memory (lost on restart) or a local log
              */
             storage: string;
             validation: components["schemas"]["ValidationSummary"];

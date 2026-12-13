@@ -104,7 +104,7 @@ def create_app(
         reasoner=ReasonerService(
             onto, max_facts=settings.max_inferred_facts, deadline_seconds=settings.reasoner_deadline_seconds
         ),
-        proposals=ProposalStore(max_items=settings.max_proposals),
+        proposals=ProposalStore(max_items=settings.max_proposals, log_path=settings.proposals_path),
     )
     app.state.authenticator = authenticator or build_authenticator(settings)
     app.state.metrics = Metrics()

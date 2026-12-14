@@ -130,18 +130,20 @@ jobs:
     timeout-minutes: 10
     env:
       GITLEAKS_VERSION: "8.24.3"
+      # Pinned here, not read from the release: a checksum file fetched from the same release
+      # proves integrity only, since whoever can replace the tarball can replace that file too.
+      GITLEAKS_SHA256: "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Install gitleaks (checksum-verified release)
+      - name: Install gitleaks (pinned SHA-256)
         run: |
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
           tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           curl -fsSLO "${base}/${tarball}"
-          curl -fsSLO "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
-          sha256sum --check --ignore-missing "gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum --check --strict
           tar -xzf "${tarball}" gitleaks
       - name: Scan full history
         run: ./gitleaks git --redact --verbose --exit-code 1 .

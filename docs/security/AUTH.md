@@ -16,6 +16,10 @@
   - Algorithm allow-list of RS/PS/ES only; `none` and HMAC are refused, both at configuration time and per token.
   - Required claims: `iss`, `aud`, `exp`, `iat` and `sub`. `nbf` is honoured, with 30 s clock leeway.
   - Rejections return `401 UNAUTHENTICATED` with `WWW-Authenticate: Bearer`. The reason is logged by exception class only; token contents never are.
+  - `sub` must be a non-blank string of at most 255 characters (OpenID Connect Core 1.0 §2). `aud` may be a list; it must contain the configured audience.
+  - The roles claim (`REVORA_OIDC_ROLES_CLAIM`) is the only source of roles. Unknown names, objects, numbers and empty values grant nothing; there is no default role.
+  - If the issuer's JWKS cannot be fetched, the request is refused with `503 IDENTITY_PROVIDER_UNAVAILABLE` (fail closed, but not reported as a bad token). Unknown `kid` values refetch the key set at most once per PyJWT's refresh cooldown, so random key ids can't turn requests into outbound fetches.
+  - Contract tests: `backend/tests/test_auth_contracts.py`. They fix what any issuer must send; no identity provider has been chosen or tested.
 - **Server-side enforcement** (`auth/policy.py`):
   - Every `/api/v1/*` router depends on `require(Role.VIEWER)`, and compute endpoints on `require(Role.ANALYST)`.
   - `/health` and `/health/ready` are public. Readiness hides Snowflake role and warehouse details in production.

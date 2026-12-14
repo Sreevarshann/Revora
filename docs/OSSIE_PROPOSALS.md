@@ -63,9 +63,30 @@ Set `REVORA_PROPOSALS_PATH` (for example `.data/proposals.jsonl`, under the igno
   parent proposal precedes its child. Any failure raises `ProposalLogCorrupt` and the API does not
   start, rather than serving a history that may have been altered. A log holding more than
   `REVORA_MAX_PROPOSALS` records is also refused.
+- **Failed writes (Mission 6).** If a write or `fsync` fails, the file is cut back to its previous
+  size and the request gets 503 `PROPOSAL_STORAGE_FAILED`; nothing was stored and a retry is safe.
+  If even the cut-back fails, the store refuses further writes until it is restarted.
+- **Interrupted writes (Mission 6).** A crash mid-append leaves an unterminated last line. That
+  record was never acknowledged, so on start it is moved to `proposals.jsonl.torn-<time>` and the
+  log is cut to its last complete line, with a warning in the log. A complete record that only lost
+  its newline is kept and verified like any other, so this path cannot hide an edited record.
+- **Other writers (Mission 6).** Appends take an exclusive POSIX `flock` and check that the file is
+  the size this process last left it. If another process appended, or the file was cut, the write
+  is refused with 409 `PROPOSAL_LOG_CONFLICT` instead of forking the hash chain. New log files are
+  created with mode `0600`.
 - **Limits.** This is tamper-*evident*, not tamper-proof: anyone who can rewrite the file can
-  recompute the checksums. It is one file for one process; there is no locking across workers.
-  Production refuses the setting (`REVORA_ENV=production` fails validation).
+  recompute the checksums, and removing whole records from the end cannot be detected without an
+  external anchor. It is still one log per process: a second process is detected and refused, not
+  supported. Production refuses the setting (`REVORA_ENV=production` fails validation).
+
+### Stale edits (Mission 6)
+
+`POST /api/v1/semantic/proposals` accepts an optional `base_sha256`: the SHA-256 of the base text
+the editor started from. If the base has changed since (for example, the Git model was updated
+while the edit was open), the request is refused with 409 `BASE_CHANGED`, so a proposal never
+records a parent its author did not see. Studio always sends it. Proposals themselves are
+immutable, so two editors proposing on the same base create two sibling proposals; that is
+branching, not a conflict.
 
 Durable production storage still needs a decision first: a Git branch per proposal, a Snowflake
 table (a live mutation that needs approval), or a database. Until then, the export endpoint is how

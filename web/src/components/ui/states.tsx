@@ -27,6 +27,11 @@ const HELP: Record<string, { title: string; body: ReactNode; icon: ReactNode }> 
     body: "This Revora backend requires sign-in. Your session may have expired; sign in again through your organisation's identity provider.",
     icon: <Lock size={20} />,
   },
+  BASE_CHANGED: {
+    title: "The model changed while you were editing",
+    body: "Your proposal was not stored, because it would record a base you never saw. Copy your edit, reload the model, and apply it again.",
+    icon: <AlertTriangle size={20} />,
+  },
   IDENTITY_PROVIDER_UNAVAILABLE: {
     title: "Sign-in can't be checked right now",
     body: "The backend couldn't reach your organisation's identity provider to verify your session. Your session was not rejected; try again shortly.",

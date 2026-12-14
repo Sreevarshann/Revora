@@ -1743,6 +1743,11 @@ export interface components {
              */
             base_id: string;
             /**
+             * Base Sha256
+             * @description SHA-256 of the base text the edit started from. If the base has changed since, the proposal is refused with 409 BASE_CHANGED instead of recording a parent the editor never saw.
+             */
+            base_sha256?: string | null;
+            /**
              * Message
              * @default
              */

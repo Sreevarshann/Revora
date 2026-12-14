@@ -289,9 +289,7 @@ def test_unloadable_private_key_is_a_configuration_error(tmp_path, content, pass
 
     path = tmp_path / "k.p8"
     path.write_bytes(content)
-    settings = Settings(
-        _env_file=None, snowflake_private_key_path=path, snowflake_private_key_passphrase=passphrase
-    )  # type: ignore[call-arg]
+    settings = Settings(_env_file=None, snowflake_private_key_path=path, snowflake_private_key_passphrase=passphrase)  # type: ignore[call-arg]
     with pytest.raises(DataSourceNotConfigured) as exc:
         _load_private_key(settings)
     assert "wrong" not in str(exc.value.details) and str(path) not in exc.value.message
@@ -302,7 +300,5 @@ def test_loadable_private_key_returns_der(tmp_path):
 
     path = tmp_path / "k.p8"
     path.write_bytes(_pem(b"right"))
-    settings = Settings(
-        _env_file=None, snowflake_private_key_path=path, snowflake_private_key_passphrase="right"
-    )  # type: ignore[call-arg]
+    settings = Settings(_env_file=None, snowflake_private_key_path=path, snowflake_private_key_passphrase="right")  # type: ignore[call-arg]
     assert _load_private_key(settings)[:1] == b"\x30"  # DER SEQUENCE

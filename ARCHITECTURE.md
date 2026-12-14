@@ -165,7 +165,8 @@ Section 10 describes the first sprint. These later changes supersede parts of it
   entity related to itself and G009 reports cycles through transitive properties. Traversal visits
   neighbours in a stable order, so a node-capped result does not depend on source row order.
 - **Source reads (Mission 5).** Snowflake reads ask for one row beyond the bound so truncation is
-  reported, and bounded `SELECT *` reads are ordered by `HASH(*)`. Not yet run against live
+  reported. Bounded `SELECT *` reads use `ORDER BY ALL` (Mission 6), a total order over distinct
+  rows; the Mission 5 `HASH(*)` order could tie on a 64-bit collision. Not yet run against live
   Snowflake.
 - **AI boundary and MCP (M9, M10, Mission 5).** Ten typed, read-only, role-checked tools behind one
   registry, used by `POST /api/v1/ai/tools/{name}` and a stdio MCP server. Output is wrapped as

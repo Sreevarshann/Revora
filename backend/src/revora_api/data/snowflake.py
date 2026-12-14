@@ -38,8 +38,6 @@ from ..logging_setup import log
 from ..settings import Settings
 from .base import IncidentFilter, QueryResult, Row
 
-# Helper column used only to order bounded reads; never returned to callers.
-ORDER_COLUMN = "REVORA_ROW_ORDER"
 logger = logging.getLogger("revora.snowflake")
 
 # Snowflake error numbers that mean "object missing or not authorised" / "insufficient privileges".
@@ -60,6 +58,45 @@ SELECT COUNT(INCIDENT_ID) AS TOTAL_INCIDENTS,
          AS UNRESOLVED_CRITICAL_INCIDENTS
 FROM {{table}}
 """  # noqa: S608 - built from constants only, no request data
+
+
+READ_KEYWORDS = frozenset({"SELECT", "WITH", "SHOW", "DESCRIBE"})
+
+
+def _strip_leading_comments(sql: str) -> str:
+    text = sql.lstrip()
+    while text.startswith(("--", "/*")):
+        if text.startswith("--"):
+            nl = text.find("\n")
+            text = "" if nl == -1 else text[nl + 1 :].lstrip()
+        else:
+            end = text.find("*/")
+            text = "" if end == -1 else text[end + 2 :].lstrip()
+    return text
+
+
+def _has_statement_separator(sql: str) -> bool:
+    """True if `;` appears outside single- or double-quoted text (a second statement)."""
+    quote: str | None = None
+    for ch in sql:
+        if quote:
+            if ch == quote:
+                quote = None  # a doubled quote closes and reopens: same result
+        elif ch in "'\"":
+            quote = ch
+        elif ch == ";":
+            return True
+    return False
+
+
+def assert_read_only(sql: str) -> None:
+    """Defence in depth on top of the least-privilege role: every statement this repository
+    sends is one SELECT / WITH / SHOW / DESCRIBE. A violation is a bug in Revora, so it is an
+    internal error and the statement never reaches the driver."""
+    body = _strip_leading_comments(sql)
+    keyword = body.split(None, 1)[0].upper() if body else ""
+    if keyword not in READ_KEYWORDS or _has_statement_separator(body):
+        raise ApiError("Refused a statement that is not a single read.", details={"keyword": keyword[:16]})
 
 
 def build_incident_query(table: str, flt: IncidentFilter, limit: int) -> tuple[str, dict[str, Any]]:
@@ -85,6 +122,7 @@ def build_incident_query(table: str, flt: IncidentFilter, limit: int) -> tuple[s
 
 
 def _load_private_key(settings: Settings) -> bytes:
+    from cryptography.exceptions import UnsupportedAlgorithm
     from cryptography.hazmat.primitives import serialization
 
     path = settings.snowflake_private_key_path
@@ -95,9 +133,14 @@ def _load_private_key(settings: Settings) -> bytes:
     except OSError as exc:
         raise DataSourceNotConfigured("Snowflake private key file cannot be read.") from exc
     passphrase = settings.snowflake_private_key_passphrase
-    key = serialization.load_pem_private_key(
-        pem, password=passphrase.get_secret_value().encode() if passphrase else None
-    )
+    try:
+        key = serialization.load_pem_private_key(
+            pem, password=passphrase.get_secret_value().encode() if passphrase else None
+        )
+    except (ValueError, TypeError, UnsupportedAlgorithm) as exc:
+        # Wrong or missing passphrase, or not a PEM private key. A configuration fault, not an
+        # outage, and never retried. The cryptography message is not passed on.
+        raise DataSourceNotConfigured("Snowflake private key cannot be loaded.") from exc
     return key.private_bytes(
         encoding=serialization.Encoding.DER,
         format=serialization.PrivateFormat.PKCS8,
@@ -187,6 +230,7 @@ class SnowflakeRepository:
     def _run(
         self, sql: str, params: dict[str, Any] | None = None, *, limit: int | None = None, label: str
     ) -> QueryResult:
+        assert_read_only(sql)
         attempts = self.settings.transient_retries + 1
         for attempt in range(1, attempts + 1):
             started = time.perf_counter()
@@ -231,6 +275,18 @@ class SnowflakeRepository:
                 raise _classify(exc) from exc
         raise DataSourceUnavailable("Snowflake is unavailable.")  # pragma: no cover
 
+    @staticmethod
+    def _complete(res: QueryResult, label: str) -> list[Row]:
+        """Rows of a read whose callers need the whole result (catalogues, registry, test log).
+        A partial list would look complete to them, for example as missing contract columns,
+        so a truncated result is an error instead."""
+        if res.truncated:
+            raise DataSourceUnavailable(
+                "Snowflake returned more rows than Revora reads for this request.",
+                details={"query": label, "row_bound": len(res.rows)},
+            )
+        return res.rows
+
     # ------------------------------------------------------------------ queries
     def ping(self) -> Row:
         res = self._run(
@@ -240,19 +296,18 @@ class SnowflakeRepository:
         return res.rows[0] if res.rows else {}
 
     def _bounded_table(self, fqn: str, limit: int, label: str) -> QueryResult:
-        """`SELECT *` with a deterministic order, so a truncated read returns the same rows every
-        time. The id column isn't known before the read (contracts list candidates), so rows are
-        ordered by HASH(*) over all columns, computed in the select list where the Snowflake docs
-        place it, and the helper column is dropped before the rows leave this class.
+        """`SELECT *` with a total order, so a truncated read returns the same rows every time.
+
+        The id column isn't known before the read (contracts list candidates), so the rows are
+        sorted with `ORDER BY ALL`: by every select-list column, left to right. Two rows can tie
+        only if every column is equal, and such rows are interchangeable, so the returned values
+        are the same on every read. An earlier version sorted by `HASH(*)` alone; HASH is 64-bit
+        and collisions are possible, so two different rows could tie and either one could fall
+        on the LIMIT boundary. Values of mixed types inside one VARIANT column have no guaranteed
+        order (Snowflake ORDER BY docs); the batch DDL in this repo declares no VARIANT columns.
         Not yet run against live Snowflake (no service user exists)."""
-        sql = (
-            f"SELECT * FROM (SELECT *, HASH(*) AS {ORDER_COLUMN} FROM {fqn}) "  # noqa: S608 - contract identifiers
-            f"ORDER BY {ORDER_COLUMN} LIMIT %(limit)s"
-        )
-        res = self._run(sql, {"limit": limit + 1}, limit=limit, label=label)
-        res.rows = [{k: v for k, v in r.items() if k != ORDER_COLUMN} for r in res.rows]
-        res.columns = [c for c in res.columns if c != ORDER_COLUMN]
-        return res
+        sql = f"SELECT * FROM {fqn} ORDER BY ALL LIMIT %(limit)s"  # noqa: S608 - contract identifiers
+        return self._run(sql, {"limit": limit + 1}, limit=limit, label=label)
 
     def fetch_entities(self, table: EntityTable, limit: int) -> QueryResult:
         return self._bounded_table(table.fqn(self.db), limit, f"entities:{table.class_name}")
@@ -276,14 +331,14 @@ class SnowflakeRepository:
             "WHERE TABLE_SCHEMA IN ('CORE', 'ONTOLOGY', 'GOVERNANCE') "
             "ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION"
         )
-        return self._run(sql, limit=2000, label="columns").rows
+        return self._complete(self._run(sql, limit=2000, label="columns"), "columns")
 
     def fetch_registry_models(self) -> list[Row]:
         sql = (
             "SELECT MODEL_NAME, MODEL_REVISION, OSSIE_VERSION, YAML_SHA256, YAML_TEXT "  # noqa: S608
             f"FROM {_fqn(self.db, GOVERNANCE_SCHEMA, REGISTRY_TABLE)} ORDER BY MODEL_NAME, MODEL_REVISION"
         )
-        return self._run(sql, label="registry").rows
+        return self._complete(self._run(sql, label="registry"), "registry")
 
     def fetch_test_log(self, batch_version: str) -> list[Row]:
         sql = (
@@ -292,11 +347,11 @@ class SnowflakeRepository:
             "WHERE BATCH_VERSION = %(batch)s "
             "QUALIFY ROW_NUMBER() OVER (PARTITION BY TEST_ID ORDER BY RUN_AT DESC) = 1 ORDER BY TEST_ID"
         )
-        return self._run(sql, {"batch": batch_version}, label="test_log").rows
+        return self._complete(self._run(sql, {"batch": batch_version}, label="test_log"), "test_log")
 
     def list_semantic_views(self) -> list[Row]:
         res = self._run(f"SHOW SEMANTIC VIEWS IN DATABASE {_fqn(self.db)}", label="show_semantic_views")
-        return [{k.lower(): v for k, v in r.items()} for r in res.rows]
+        return [{k.lower(): v for k, v in r.items()} for r in self._complete(res, "show_semantic_views")]
 
     def describe_semantic_view(self, schema: str, name: str) -> list[Row]:
         known = {(str(v.get("schema_name")), str(v.get("name"))) for v in self.list_semantic_views()}
@@ -304,4 +359,4 @@ class SnowflakeRepository:
             raise NotFound("Semantic view not found.", details={"schema": schema, "name": name})
         quoted = ".".join('"' + p.replace('"', '""') + '"' for p in (self.db, schema, name))
         res = self._run(f"DESCRIBE SEMANTIC VIEW {quoted}", limit=2000, label="describe_semantic_view")
-        return [{k.lower(): v for k, v in r.items()} for r in res.rows]
+        return [{k.lower(): v for k, v in r.items()} for r in self._complete(res, "describe_semantic_view")]

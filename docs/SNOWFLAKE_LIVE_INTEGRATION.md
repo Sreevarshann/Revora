@@ -1,14 +1,16 @@
 # Mission 8: live Snowflake integration runbook
 
-**Status:** both scripts are prepared and statically tested. **Nothing has been run against
-Snowflake, and no credentials exist.** Each step below needs your approval and is done by you in
-Snowsight or your own terminal. Claude prepared the SQL; it never connected to the account.
+**Status (2026-12-14):** both scripts are prepared and statically tested; neither has run in
+Snowflake. Step 1 is approved (worksheet `m8-r1`, including the 5-credit resource monitor) and is
+run by you in Snowsight. Claude verifies the result afterwards over a temporary, role-restricted,
+read-only connection (`docs/SNOWFLAKE_RECONCILIATION.md`). Steps 2–4 (the backend service user)
+are separate and need their own approval. No backend credentials exist yet.
 
 There are four manual operations in total:
 
 | # | Where | What | Time |
 |---|---|---|---|
-| 1 | Snowsight | Paste `snowflake/batches/003_rehearsal_worksheet.sql`, then **Run All**. Download the last result grid | ~1 min |
+| 1 | Snowsight | Paste `snowflake/worksheets/mission8_controlled_execution.sql`, then **Run All**. Download the last result grid | ~1 min |
 | 2 | Terminal | Generate a key pair (three commands, below) | ~1 min |
 | 3 | Snowsight | Paste `snowflake/admin/010_revora_api_readonly_service_user.sql`, replace the one placeholder with your public key body, then **Run All** | ~1 min |
 | 4 | Terminal | Fill in `backend/.env` and run the live harness | ~2 min |
@@ -18,36 +20,65 @@ view exists. (The `ON FUTURE` grant would also cover a later view.)
 
 ---
 
-## Step 1: Batch 003 rehearsal (ACCOUNTADMIN, one time)
+## Step 1: Resource monitor and batch 003 rehearsal (ACCOUNTADMIN, one time)
 
-File: [`snowflake/batches/003_rehearsal_worksheet.sql`](../snowflake/batches/003_rehearsal_worksheet.sql)
+File: [`snowflake/worksheets/mission8_controlled_execution.sql`](../snowflake/worksheets/mission8_controlled_execution.sql)
+
+Copy it to the clipboard:
+
+```bash
+pbcopy < ~/Revora/snowflake/worksheets/mission8_controlled_execution.sql
+```
 
 1. In Snowsight, open **Projects → Worksheets → + SQL Worksheet** and paste the whole file.
 2. Click **Run All**. The worksheet sets its own role, warehouse, query tag and timeout.
 3. The last grid is the report. Download it as CSV to
-   `snowflake/captures/003/rehearsal_report.csv`, or paste it back into the session.
+   `snowflake/captures/m8/controlled_execution_report.csv`, or paste it back into the session.
 
-**Expected result:** a `VERDICT` row that says `REHEARSAL VERIFIED: 8/8 (P00, V00-V05, R01)
-passed`, followed by one row per check.
+**Expected result:** a `VERDICT` row that says `VERIFIED: 9/9 (C01, P00, V00-V05, R01) passed`,
+followed by one row per check.
 
 ### What runs
 
 | Step | What it checks or does | Writes |
 |---|---|---|
 | S0 | Sets the session to `USE ROLE ACCOUNTADMIN`, `USE WAREHOUSE REVORA_DEV_WH`, a query tag and a 600 s statement timeout | Nothing persistent |
+| M01 | `CREATE RESOURCE MONITOR IF NOT EXISTS REVORA_DEV_MONITOR`: 5 credits, monthly, starting immediately, NOTIFY at 75 %, SUSPEND at 100 %. An existing monitor of that name is never replaced | The monitor (approved) |
+| C01 | Verifies the monitor's quota and frequency, then attaches it to `REVORA_DEV_WH` only if the warehouse has no monitor. A warehouse on a different monitor is left unchanged and C01 fails. Re-reads the warehouse and requires `resource_monitor = REVORA_DEV_MONITOR` | The attachment, 1 log row (`m8-ws`) |
 | P00 | Preflight: the role is ACCOUNTADMIN. Exactly one registry row exists for `SERVICE_HEALTH_V2`/`003-r1`. Its stored SHA-256 equals the hash of the Git model (`ac7bfc9f…7b84`) and equals a hash recomputed from the stored text. `SEMANTICS.SERVICE_HEALTH` and `SERVICE_HEALTH_OSSIE_TEST` exist. If the rehearsal view already exists, ACCOUNTADMIN owns it, because replacing it needs ownership. It also records a fingerprint: the DDL hash of `SERVICE_HEALTH` plus the `created_on` of every semantic view in `REVORA_DB` | 1 log row |
 | V00 | Protected-view baseline (refreshed) | 1 log row |
 | V01 | Source-data contract on `CORE.INCIDENTS` (refreshed): 5 columns, a temporal `OPENED_AT`, unique non-null ids, the severity and status vocabularies, 5 total and 4 unresolved | 1 log row |
-| V02 | Imports the registered YAML, renamed to `OSSIE_RT_SERVICE_HEALTH_V2`, into `REVORA_DB.QUALITY` only. Gates: the latest P00 and V01 passed, the registry hash checks pass, and the rename guard matches exactly one name line | 1 log row, plus the one rehearsal view |
+| V02 | Imports the registered YAML, renamed to `OSSIE_RT_SERVICE_HEALTH_V2`, into `REVORA_DB.QUALITY` only. Gates: the latest C01, P00 and V01 passed, the registry hash checks pass, and the rename guard matches exactly one name line | 1 log row, plus the one rehearsal view |
 | V03 | All 8 metrics are native `METRIC`/`DERIVED_METRIC` objects | 1 log row |
-| V04 | All 8 metrics equal a direct query on `CORE.INCIDENTS`. Invariants: crit+high+med+low = total and resolved+unresolved = total. Also requires total = 5 and unresolved = 4 | 1 log row |
+| V04 | All 8 metrics equal a direct query on `CORE.INCIDENTS`. Invariants: crit+high+med+low = total and resolved+unresolved = total. Also requires the exact documented vector total/unresolved/resolved/critical/high/medium/low/unresolved-critical = 5/4/1/2/1/1/1/2 | 1 log row |
 | V05 | Queries every `SERVICE_HEALTH` metric and requires the V2 total and unresolved values to appear among them | 1 log row |
 | R01 | Rebuilds the P00 fingerprint and requires it to be unchanged: no pre-existing semantic view was replaced, and `SERVICE_HEALTH`'s definition did not change. Also requires both protected views to match the **original** 2026-12-10 V00 baseline | 1 log row |
-| RPT | Read-only report: the latest row of each check, with run time and role | Nothing |
+| RPT | Read-only report: the latest row of each of the 9 checks, with run time and role. `VERIFIED` only if all 9 passed | Nothing |
 
 **Not run:** Section B (the registry row already exists, and P00 verifies it byte for byte),
 Section D (promotion into `SEMANTICS`) and Section E. The worksheet contains no DROP, GRANT,
-CREATE OR REPLACE statement, DELETE, UPDATE or MERGE. Static tests and `make ossie-check` enforce this.
+CREATE OR REPLACE statement, DELETE, UPDATE, MERGE, user change or role change. Its only ALTER
+statements are `ALTER SESSION` and the one conditional `ALTER WAREHOUSE … SET RESOURCE_MONITOR`.
+Static tests and `make ossie-check` enforce this: the rehearsal part must pass the Ossie
+`sql-safety` check, and the whole file may trip it only for the monitor's two statements.
+
+From `snowflake/admin/005_reconciliation_corrections.sql`, only the resource monitor is included.
+This run does not need the other corrections: ACCOUNTADMIN owns `QUALITY`, so the `REVORA_DEV_ROLE`
+grants are not prerequisites, and your default warehouse is left unchanged.
+
+### What the resource monitor does not cover
+
+From Snowflake's [resource monitor documentation](https://docs.snowflake.com/en/user-guide/resource-monitors):
+
+- **Serverless features and AI services** (for example Cortex) are not controlled by resource
+  monitors. Use a budget for those.
+- **Other warehouses** (`SNOWFLAKE_LEARNING_WH`, `SYSTEM$STREAMLIT_NOTEBOOK_WH`) are not covered;
+  the monitor is attached to `REVORA_DEV_WH` only.
+- **Cloud services** supporting the warehouse count toward the quota, but a monitor never
+  suspends cloud services.
+- **SUSPEND** lets running statements finish, so usage can end slightly above 5 credits.
+- **NOTIFY** emails only account administrators who verified their email address and turned on
+  resource-monitor notifications in their Snowsight profile. It is off by default.
 
 ### Why Run All is safe here
 
@@ -55,7 +86,7 @@ The original batch raised an error on each failure, so it had to be run one stat
 The worksheet logs and *returns* each failure instead. Every step that acts first reads its
 prerequisite from the append-only log. So:
 
-- If P00 or V01 fails, V02 records `BLOCKED` and never imports. V03–V05 then record `BLOCKED`.
+- If C01, P00 or V01 fails, V02 records `BLOCKED` and never imports. V03–V05 then record `BLOCKED`.
 - R01 and the report always run, so a single Run All always ends with the full picture.
 
 Correctness does not depend on Snowsight stopping or continuing after an error. If Run All ever
@@ -66,13 +97,15 @@ Cmd+Enter, top to bottom. The result is the same.
 
 V00–V05 log under `batch_version = '003-r1'` with the same test names. That way the existing
 Section D gates (V06 needs the latest V01–V05 = PASS) and the backend's round-trip page read them
-unchanged. P00 and R01 log under `'003-r1-ws'`, so Section E's 11-test verdict is not disturbed.
+unchanged. P00 and R01 log under `'003-r1-ws'` and C01 under `'m8-ws'`, so Section E's 11-test
+verdict is not disturbed.
 Every row records `run_by_role` automatically (ACCOUNTADMIN for this run).
 
 ### Differences from 003-r1 (review recommendations 1, 2 and 4 from `docs/SNOWFLAKE_INTEGRATION.md`)
 
 - V02 refuses a missing registry row explicitly (recommendation 1). It recomputes `SHA2(yaml_text)`
-  and requires it to equal the stored and Git hashes (recommendation 2). It also gates on P00.
+  and requires it to equal the stored and Git hashes (recommendation 2). It also gates on C01 and P00.
+- V04 also requires the exact documented vector, not only equality with `CORE.INCIDENTS`.
 - V05 doubles embedded double quotes in metric identifiers (recommendation 4).
 - Recommendation 3 is unchanged: V05 is still a value-coincidence check. Its detail lists every
   `SERVICE_HEALTH` metric and value. Confirming that the 5 and 4 belong to the matching metrics is
@@ -89,6 +122,8 @@ that you never have to debug an individual statement:
 
 | Row | Likely cause | What happens next |
 |---|---|---|
+| C01 `monitor or warehouse not as approved` | A monitor named `REVORA_DEV_MONITOR` already existed with other settings | Nothing was attached. Claude prepares a correction for your approval |
+| C01 `warehouse already uses a different monitor` | Another monitor is attached to `REVORA_DEV_WH` | Nothing changed. You decide which monitor applies |
 | P00 `stored_sha_not_git` / `registry_text_hash_mismatch` | The registry row differs from Git | Re-register through Section B. This needs your approval; the worksheet will not do it |
 | P00 `rehearsal_view_owned_by=…` | A previous attempt created the view under another role | Claude prepares a one-line ownership transfer for your approval |
 | V01 FAIL | The source data changed (not 5/4, or a new status value) | The data contract and expected values need a review, not a retry |
@@ -211,8 +246,8 @@ app from Snowflake.
 - **No network policy yet.** The optional user-level policy at the end of script 010 restricts
   only `REVORA_API_SVC`, so it cannot lock you out. It needs a fixed egress IP, which a laptop
   usually lacks, so it is left commented out. Recommended once the backend runs from a fixed host.
-- **Warehouse sharing.** The backend uses `REVORA_DEV_WH`, which is covered by the existing
-  resource monitor. A dedicated warehouse would isolate cost but adds a billable object, so it
+- **Warehouse sharing.** The backend uses `REVORA_DEV_WH`. Live inspection on 2026-12-14 showed
+  no resource monitor on it; step 1 attaches the approved 5-credit `REVORA_DEV_MONITOR`. A dedicated warehouse would isolate cost but adds a billable object, so it
   was not created.
 - **Rotation.** Set `RSA_PUBLIC_KEY_2`, switch the backend to the new key, then
   `UNSET RSA_PUBLIC_KEY`.
@@ -222,7 +257,7 @@ app from Snowflake.
 | Item | Status |
 |---|---|
 | V02 privilege blocker | Bypassed for the rehearsal by running as ACCOUNTADMIN, at your direction. The privilege question for a non-admin migration role is still open. Section D should get the same decision before it runs |
-| `REVORA_DEV_ROLE` grant to your user | Investigated live on 2026-12-14 (`docs/SNOWFLAKE_RECONCILIATION.md`): never granted; the user name must be double-quoted. Correction in `snowflake/admin/005_reconciliation_corrections.sql` (pending approval) |
+| `REVORA_DEV_ROLE` grant to your user | Investigated live on 2026-12-14 (`docs/SNOWFLAKE_RECONCILIATION.md`): never granted; the user name must be double-quoted. Not a prerequisite for step 1, so deferred by your decision. The prepared grant stays in `snowflake/admin/005_reconciliation_corrections.sql` (not run) |
 | Snowsight Run All with `$$` blocks | Not verified by Claude (no account access). The per-statement fallback is documented above |
 | `GRANT … ON ALL/FUTURE SEMANTIC VIEWS` | The plural form follows Snowflake's generic grant syntax. The docs list `SEMANTIC VIEW` with `SELECT`/`REFERENCES`/`MONITOR`, but the plural is not spelled out. If Snowflake rejects it, the fallback is explicit `GRANT REFERENCES ON SEMANTIC VIEW <name>` per view |
 | `ALTER USER … SET RSA_PUBLIC_KEY` with a wrong paste | The docs don't say whether the key is validated. A wrong paste shows up as a fingerprint mismatch in step 3 and a login failure in step 4. It does not create a security risk |

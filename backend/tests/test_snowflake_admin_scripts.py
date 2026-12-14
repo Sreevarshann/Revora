@@ -1,17 +1,21 @@
 """Static review of the Mission 8 Snowflake scripts.
 
-- `snowflake/batches/003_rehearsal_worksheet.sql`: the consolidated batch 003 rehearsal.
+- `snowflake/worksheets/mission8_controlled_execution.sql`: the approved resource monitor plus
+  the consolidated batch 003 rehearsal, in one Run All worksheet.
 - `snowflake/admin/010_revora_api_readonly_service_user.sql`: the backend's read-only role.
 
 Nothing here runs SQL or contacts Snowflake. The tests prove that the worksheet keeps the
 reviewed batch 003 checks, stays inside its scope (no Section B, D or E; imports into QUALITY
-only), and that the service role grants exactly what the backend's queries need. How Snowflake
+only), creates and attaches only the approved resource monitor,
+and that the service role grants exactly what the backend's queries need. How Snowflake
 executes the scripts is only shown by the human-run Snowsight evidence."""
 
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -29,7 +33,8 @@ from revora_api.settings import FORBIDDEN_ROLES, Settings
 
 ROOT = Path(__file__).resolve().parents[2]
 BATCH = (ROOT / "snowflake/batches/003_service_health_v2.sql").read_text(encoding="utf-8")
-SHEET = (ROOT / "snowflake/batches/003_rehearsal_worksheet.sql").read_text(encoding="utf-8")
+SHEET_PATH = ROOT / "snowflake/worksheets/mission8_controlled_execution.sql"
+SHEET = SHEET_PATH.read_text(encoding="utf-8")
 ADMIN = (ROOT / "snowflake/admin/010_revora_api_readonly_service_user.sql").read_text(encoding="utf-8")
 MODEL = yaml.safe_load((ROOT / "semantic/service_health_v2.ossie.yaml").read_text(encoding="utf-8"))
 METRICS = sorted(m["name"].upper() for m in MODEL["semantic_model"][0]["metrics"])
@@ -84,12 +89,43 @@ def test_worksheet_runs_no_section_b_d_or_e():
         r"\bDELETE\b",
         r"\bTRUNCATE\b",
         r"\bUPDATE\b",
-        r"\bCREATE\s+(TABLE|VIEW|SCHEMA|USER|ROLE)\b",
-        r"\bALTER\s+(?!SESSION\b)\w+",
+        r"\bCREATE\s+(TABLE|VIEW|SCHEMA|USER|ROLE|WAREHOUSE|DATABASE|BUDGET)\b",
+        r"\bALTER\s+(?!SESSION\b|WAREHOUSE REVORA_DEV_WH SET RESOURCE_MONITOR = REVORA_DEV_MONITOR')\w+",
+        r"\bSUSPEND_IMMEDIATE\b",
+        r"\bDEFAULT_WAREHOUSE\b",
+        r"\bREVORA_DEV_ROLE\b",
+        r"\bKEY\s+PAIR\b",
     ],
 )
 def test_worksheet_has_no_ddl_dml_or_grants_beyond_its_scope(pattern):
     assert not re.search(pattern, _code(SHEET), re.I)
+
+
+def test_worksheet_creates_only_the_approved_resource_monitor():
+    code = _code(SHEET)
+    creates = re.findall(r"\bCREATE\s+RESOURCE\s+MONITOR\b(.*?);", code, re.S | re.I)
+    assert len(creates) == 1
+    assert " ".join(creates[0].split()) == (
+        "IF NOT EXISTS REVORA_DEV_MONITOR WITH CREDIT_QUOTA = 5 FREQUENCY = MONTHLY "
+        "START_TIMESTAMP = IMMEDIATELY TRIGGERS ON 75 PERCENT DO NOTIFY ON 100 PERCENT DO SUSPEND"
+    )
+    assert SHEET.index("CREATE RESOURCE MONITOR") < SHEET.index("-- C01 ·") < SHEET.index("-- P00 ·")
+
+
+def test_c01_attaches_only_an_unattached_warehouse_and_verifies_it():
+    c01 = _block(SHEET, "C01")
+    alters = re.findall(r"\bALTER\s+WAREHOUSE\b", _code(SHEET))
+    assert alters == ["ALTER WAREHOUSE"] and "ALTER WAREHOUSE" in c01
+    attach = c01.index("EXECUTE IMMEDIATE 'ALTER WAREHOUSE")
+    # quota and frequency are checked before anything is attached
+    assert c01.index("quota IS DISTINCT FROM 5") < attach
+    assert c01.index("UPPER(freq) IS DISTINCT FROM 'MONTHLY'") < attach
+    # SHOW WAREHOUSES reports an unattached warehouse as the text 'null' (live, 2026-12-14)
+    assert c01.rindex("LOWER(rm_before) = 'null'", 0, attach) < attach
+    # a warehouse on a different monitor is refused, never re-pointed
+    assert "UPPER(rm_before) <> 'REVORA_DEV_MONITOR'" in c01 and "left unchanged" in c01
+    # the result is re-read before PASS
+    assert attach < c01.index("UPPER(rm_after) IS DISTINCT FROM 'REVORA_DEV_MONITOR'") < c01.index("'PASS'")
 
 
 def test_worksheet_only_inserts_into_the_test_log_and_uses_accountadmin_once():
@@ -114,12 +150,13 @@ def test_expected_registry_hash_is_the_hash_of_the_batch_embedded_model():
     assert re.findall(r"expected_sha VARCHAR DEFAULT '([0-9a-f]{64})'", SHEET) == [sha, sha]
 
 
-def test_v02_checks_the_registry_hash_and_gates_on_preflight_and_v01():
+def test_v02_checks_the_registry_hash_and_gates_on_monitor_preflight_and_v01():
     v02 = _block(SHEET, "V02")
     assert "SHA2(y, 256) IS DISTINCT FROM sha" in v02 and "sha IS DISTINCT FROM expected_sha" in v02
     assert "reg_rows <> 1 OR y IS NULL" in v02
+    assert "batch_version = 'm8-ws' AND test_id = 'C01'" in v02
     assert "test_id = 'P00'" in v02 and "test_id = 'V01'" in v02
-    assert v02.index("IF (p_ok = 0 OR v_ok = 0)") < v02.index("CALL SYSTEM$")
+    assert v02.index("IF (c_ok = 0 OR p_ok = 0 OR v_ok = 0)") < v02.index("CALL SYSTEM$")
     assert v02.index("registry guard failed") < v02.index("CALL SYSTEM$")
     assert v02.index("rename guard failed") < v02.index("CALL SYSTEM$")
 
@@ -132,9 +169,14 @@ def test_each_check_gates_on_its_predecessor_before_acting(test_id, prerequisite
     assert gate < blocked < block.index("RETURN", blocked) < block.index("'PASS'", blocked)
 
 
-@pytest.mark.parametrize("test_id", ["V00", "V01", "V03", "V04", "V05"])
+@pytest.mark.parametrize("test_id", ["V00", "V01", "V03", "V05"])
 def test_checks_keep_the_reviewed_batch_003_failure_rules(test_id):
     assert _fail_condition(_block(SHEET, test_id)) == _fail_condition(_block(BATCH, test_id))
+
+
+def test_v04_keeps_the_batch_rule_and_adds_the_exact_vector():
+    added = " OR r <> 1 OR c <> 2 OR h <> 1 OR m <> 1 OR l <> 1 OR uc <> 2"
+    assert _fail_condition(_block(SHEET, "V04")) == _fail_condition(_block(BATCH, "V04")) + added
 
 
 @pytest.mark.parametrize("test_id", ["V03", "V04"])
@@ -159,11 +201,11 @@ def test_postcheck_rebuilds_exactly_the_preflight_fingerprint():
 
 
 def test_report_expects_every_logged_check_and_the_documented_vector():
-    logged = set(re.findall(r"SELECT '003-r1(?:-ws)?', '(\w+)'", SHEET))
-    assert logged == {"P00", "V00", "V01", "V02", "V03", "V04", "V05", "R01"}
+    logged = set(re.findall(r"SELECT '(?:003-r1(?:-ws)?|m8-ws)', '(\w+)'", SHEET))
+    assert logged == {"C01", "P00", "V00", "V01", "V02", "V03", "V04", "V05", "R01"}
     rpt = SHEET[SHEET.index("-- RPT ·") :]
-    assert set(re.findall(r"\('([PVR]\d\d)', \d\)", rpt)) == logged
-    assert "= 8, 'VERIFIED'" in rpt
+    assert set(re.findall(r"\('([A-Z]\d\d)', \d+\)", rpt)) == logged
+    assert "= 9, 'VERIFIED'" in rpt and "= 8" not in rpt
 
 
 def test_documented_vector_is_consistent_with_the_gates_and_the_live_harness():
@@ -175,6 +217,30 @@ def test_documented_vector_is_consistent_with_the_gates_and_the_live_harness():
     live = (ROOT / "backend/tests/test_snowflake_live.py").read_text(encoding="utf-8")
     assert 's["TOTAL_INCIDENTS"] == 5 and s["UNRESOLVED_INCIDENTS"] == 4' in live
     assert "core=5/4/1/2/1/1/1/2" in SHEET
+    assert "r <> 1 OR c <> 2 OR h <> 1 OR m <> 1 OR l <> 1 OR uc <> 2" in _block(SHEET, "V04")
+
+
+def _ossie_check():
+    spec = importlib.util.spec_from_file_location("ossie_check", ROOT / "tools/ossie_check.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("ossie_check", module)  # dataclasses resolve their module by name
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_rehearsal_portion_passes_the_ossie_sql_safety_check(tmp_path, capsys):
+    rehearsal = tmp_path / "rehearsal.sql"
+    rehearsal.write_text(SHEET[SHEET.index("-- P00 ·") :], encoding="utf-8")
+    args = ["--allow-import-target", "REVORA_DB.QUALITY", "--allow-model", "OSSIE_RT_SERVICE_HEALTH_V2"]
+    assert _ossie_check().main(["sql-safety", str(rehearsal), *args]) == 0, capsys.readouterr().out
+
+
+def test_whole_worksheet_trips_sql_safety_only_for_the_approved_monitor(capsys):
+    args = ["--allow-import-target", "REVORA_DB.QUALITY", "--allow-model", "OSSIE_RT_SERVICE_HEALTH_V2"]
+    assert _ossie_check().main(["sql-safety", str(SHEET_PATH), *args]) == 1
+    findings = re.findall(r"^FAIL  \[(Q\d+)\]", capsys.readouterr().out, re.M)
+    assert sorted(findings) == ["Q003", "Q007"]  # one ALTER WAREHOUSE, one CREATE RESOURCE MONITOR
 
 
 # --------------------------------------------------------------------------- service role

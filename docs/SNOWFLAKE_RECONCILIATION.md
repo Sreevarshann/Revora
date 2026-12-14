@@ -116,10 +116,10 @@ unresolved-critical).
 
 | # | File | Status | Needs |
 |---|---|---|---|
-| 1 | `snowflake/admin/005_reconciliation_corrections.sql` | Prepared, statically reviewed | Your approval. Section C (resource monitor quota) is a cost decision |
-| 2 | `snowflake/batches/003_rehearsal_worksheet.sql` (P00, V00–V05, R01) | Locally tested (36 static tests, `make ossie-check`) | Your approval (runs as ACCOUNTADMIN, per your earlier decision) |
+| 1 | `snowflake/admin/005_reconciliation_corrections.sql` | Prepared, statically reviewed. **Superseded for this mission:** only its resource monitor is used, inside #2 (5 credits, NOTIFY 75 %, SUSPEND 100 %, approved 2026-12-14). The `REVORA_DEV_ROLE` grants and the default-warehouse change are deferred; they are not prerequisites | Not run. A separate decision if the non-admin role is needed later |
+| 2 | `snowflake/worksheets/mission8_controlled_execution.sql` (M01, C01, P00, V00–V05, R01) | Locally tested (static tests incl. Ossie `sql-safety` on the rehearsal part). Approved 2026-12-14; run by you as ACCOUNTADMIN | Your Run All, then read-only verification |
 | 3 | `snowflake/admin/010_revora_api_readonly_service_user.sql` | Locally tested; corrected for the `ENTITY_RELATIONSHIPS` view | Your approval, plus a backend key pair |
-| 4 | Batch 003 Section D | **Not authorised** | A separate decision after reviewing #2 |
+| 4 | Batch 003 Section D | **Not authorised** | A separate decision after reviewing #2's report |
 | 5 | Cleanup: `REMOVE KEY PAIR REVORA_RECON_KEY`, `DROP ROLE REVORA_RECON_RO` | — | After the reconciliation work ends |
 
 ## Findings about the inspection access itself

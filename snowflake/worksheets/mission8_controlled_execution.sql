@@ -1,48 +1,147 @@
 -- =====================================================================
--- REVORA · Batch 003 consolidated rehearsal worksheet (worksheet revision 003-r1.1)
--- One Snowsight worksheet, run top to bottom with "Run All". It is designed for Run All:
--- no step raises an error, so every statement runs and the LAST statement returns one
--- consolidated report grid. Safety does not depend on stopping. Each step that changes
--- anything checks its prerequisites in the append-only test log, so a failed gate makes
--- every later step record BLOCKED instead of acting.
+-- REVORA · Mission 8 controlled live execution (worksheet revision m8-r1)
+-- One Snowsight worksheet, run top to bottom with "Run All" by the account owner, ONCE,
+-- as ACCOUNTADMIN. ACCOUNTADMIN is used only here, for this one-time run: it is the only
+-- role that can create and attach a resource monitor, and it owns REVORA_DB and its schemas.
+-- The Revora backend never uses this role (see admin/010_revora_api_readonly_service_user.sql).
+--
+-- Run All design: no step raises an error. Every scripted step records PASS / FAIL / ERROR /
+-- BLOCKED in the append-only test log and returns text. Each step that changes anything checks
+-- its prerequisites in that log first, so one failed gate makes every later step record BLOCKED
+-- instead of acting. The LAST statement returns one consolidated report grid.
 --
 -- What it does, in order:
 --   S0   session context: ACCOUNTADMIN, REVORA_DEV_WH, query tag, statement timeout
+--   M01  approved cost guard: resource monitor REVORA_DEV_MONITOR, 5 credits per calendar
+--        month, NOTIFY at 75 %, SUSPEND at 100 % (CREATE ... IF NOT EXISTS; never replaced)
+--   C01  attaches REVORA_DEV_MONITOR to REVORA_DEV_WH only if the warehouse has no monitor,
+--        refuses to touch a warehouse attached to a different monitor, verifies the result
 --   P00  preflight: role, registry row and SHA-256 (byte-identical to Git), protected and
 --        existing semantic views, DDL fingerprint of SERVICE_HEALTH, rehearsal-target owner
 --   V00  protected-view baseline (refreshed)       } same logic as batch 003-r1
 --   V01  source-data contract on CORE.INCIDENTS    } (refreshed source baseline)
 --   V02  rehearsal import → REVORA_DB.QUALITY.OSSIE_RT_SERVICE_HEALTH_V2 only
+--        (gates: latest C01, P00 and V01 PASS; registry hash recomputed)
 --   V03  all 8 metrics are native
---   V04  all 8 metrics equal a direct query on CORE.INCIDENTS; invariants hold
+--   V04  all 8 metrics equal a direct query on CORE.INCIDENTS AND equal the documented
+--        vector total/unresolved/resolved/critical/high/medium/low/unresolved_critical
+--        = 5/4/1/2/1/1/1/2
 --   V05  reconciliation with SEMANTICS.SERVICE_HEALTH
 --   R01  every pre-existing semantic view unchanged; protected views unchanged since the
 --        original 2026-12-10 V00 baseline
---   RPT  consolidated report (read-only)
+--   RPT  consolidated report (read-only): 9 checks, VERIFIED only if all 9 passed
+--
+-- Corrections from admin/005_reconciliation_corrections.sql that are included: the resource
+-- monitor only (owner-approved: 5 credits, 75 % NOTIFY, 100 % SUSPEND). Not included, because
+-- this run does not need them: granting REVORA_DEV_ROLE to a user or to SYSADMIN, the QUALITY
+-- CREATE SEMANTIC VIEW grant (ACCOUNTADMIN owns QUALITY), and the default-warehouse change.
 --
 -- NOT RUN: Section B (the registry row exists; P00 verifies it), Section D (promotion into
--- SEMANTICS) and Section E. No DROP, no GRANT, no CREATE OR REPLACE statement, no writes to
--- CORE, ONTOLOGY or SEMANTICS.
--- Writes: rows in GOVERNANCE.OSSIE_RT_TEST_LOG (batch_version '003-r1' for V00–V05 so the
--- existing Section D gates and the Revora backend read them; '003-r1-ws' for P00/R01), and
--- the one Revora-owned rehearsal view QUALITY.OSSIE_RT_SERVICE_HEALTH_V2. The Ossie import
--- procedure replaces that view if it already exists (documented Snowflake behaviour).
+-- SEMANTICS) and Section E. No DROP, no GRANT, no CREATE OR REPLACE, no user or role change,
+-- no writes to CORE, ONTOLOGY or SEMANTICS. The only ALTER statements: ALTER SESSION, and one
+-- ALTER WAREHOUSE ... SET RESOURCE_MONITOR inside C01 (only when the warehouse has none).
+-- Writes: the resource monitor and its attachment; rows in GOVERNANCE.OSSIE_RT_TEST_LOG
+-- (batch_version '003-r1' for V00–V05 so the existing Section D gates and the Revora backend
+-- read them; '003-r1-ws' for P00/R01; 'm8-ws' for C01); and the one Revora-owned rehearsal
+-- view QUALITY.OSSIE_RT_SERVICE_HEALTH_V2, which the Ossie import procedure replaces if it
+-- already exists (documented Snowflake behaviour).
+--
+-- What the resource monitor does NOT cover (Snowflake documentation, resource monitors):
+--   * serverless features and AI services (Cortex), which need a budget instead;
+--   * any other warehouse (SNOWFLAKE_LEARNING_WH, SYSTEM$STREAMLIT_NOTEBOOK_WH);
+--   * cloud services: counted toward the quota, but never suspended by a monitor;
+--   * SUSPEND lets running statements finish, so usage can end slightly above 5 credits;
+--   * NOTIFY emails only account administrators who verified their email address and turned on
+--     resource-monitor notifications in their Snowsight profile (off by default).
 --
 -- Differences from 003-r1 Section C (owner-approved review recommendations, Mission 8):
 --   * V02 refuses a missing registry row explicitly, recomputes SHA2(yaml_text) and requires
 --     it to equal both the stored hash and the hash of the Git file.
---   * V02 also requires the latest P00 preflight to have passed.
+--   * V02 also requires the latest C01 and P00 to have passed.
+--   * V04 also requires the exact documented vector, not only CORE equality.
 --   * V05 doubles embedded double quotes in metric identifiers.
 --   * Failures are logged and returned as text instead of raised (Run All design).
 -- Source of truth for the model: semantic/service_health_v2.ossie.yaml
 -- Expected registry SHA-256: ac7bfc9fce0d0f2a45d2a41f4b806632a9724cb572bfdd0722183604197f7b84
 -- =====================================================================
 
--- S0 · Session context (this session only; nothing persistent is changed)
+-- S0 · Session context (this session only)
 USE ROLE ACCOUNTADMIN;
 USE WAREHOUSE REVORA_DEV_WH;
-ALTER SESSION SET QUERY_TAG = 'revora-batch-003-rehearsal-r1.1';
+ALTER SESSION SET QUERY_TAG = 'revora-mission8-controlled-execution-m8-r1';
 ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 600;
+
+-- M01 · Approved cost guard. IF NOT EXISTS: an existing monitor of this name is never
+--       replaced; C01 then verifies its quota and frequency and fails if they differ.
+CREATE RESOURCE MONITOR IF NOT EXISTS REVORA_DEV_MONITOR WITH
+  CREDIT_QUOTA = 5
+  FREQUENCY = MONTHLY
+  START_TIMESTAMP = IMMEDIATELY
+  TRIGGERS ON 75 PERCENT DO NOTIFY
+           ON 100 PERCENT DO SUSPEND;
+
+-- C01 · Attach REVORA_DEV_MONITOR to REVORA_DEV_WH only if the warehouse has no monitor, then
+--       verify. SHOW WAREHOUSES reports an unattached warehouse as the text 'null' (observed live).
+--       Columns are read through OBJECT_CONSTRUCT(*) so an unexpected column name yields a FAIL
+--       with the full row in the log rather than a compilation error.
+EXECUTE IMMEDIATE $$
+DECLARE
+  qid VARCHAR; mon_n NUMBER; quota FLOAT; freq VARCHAR; mon_json VARCHAR;
+  wh_n NUMBER; rm_before VARCHAR; rm_after VARCHAR; attach_action VARCHAR DEFAULT 'none';
+  detail VARCHAR; err VARCHAR;
+BEGIN
+  SHOW RESOURCE MONITORS LIKE 'REVORA_DEV_MONITOR';
+  qid := SQLID;
+  SELECT COUNT(*), MAX(TRY_TO_DOUBLE(GET(OBJECT_CONSTRUCT(*), 'credit_quota')::VARCHAR)),
+         MAX(GET(OBJECT_CONSTRUCT(*), 'frequency')::VARCHAR), MAX(TO_JSON(OBJECT_CONSTRUCT(*)))
+    INTO :mon_n, :quota, :freq, :mon_json
+    FROM TABLE(RESULT_SCAN(:qid));
+  SHOW WAREHOUSES LIKE 'REVORA_DEV_WH';
+  qid := SQLID;
+  SELECT COUNT(*), MAX(GET(OBJECT_CONSTRUCT(*), 'resource_monitor')::VARCHAR)
+    INTO :wh_n, :rm_before
+    FROM TABLE(RESULT_SCAN(:qid));
+  detail := 'monitor_rows=' || mon_n || ' credit_quota=' || COALESCE(TO_VARCHAR(quota), '<none>') ||
+            ' frequency=' || COALESCE(freq, '<none>') || ' warehouse_rows=' || wh_n ||
+            ' resource_monitor_before=' || COALESCE(rm_before, '<none>');
+  IF (mon_n <> 1 OR wh_n <> 1 OR quota IS DISTINCT FROM 5 OR UPPER(freq) IS DISTINCT FROM 'MONTHLY') THEN
+    INSERT INTO REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG (batch_version, test_id, test_name, status, detail)
+      SELECT 'm8-ws', 'C01', 'Resource monitor attached', 'FAIL',
+             'monitor or warehouse not as approved; nothing attached | ' || :detail || ' | monitor=' || COALESCE(:mon_json, '<none>');
+    RETURN 'C01 FAIL: ' || detail;
+  END IF;
+  IF (rm_before IS NULL OR rm_before = '' OR LOWER(rm_before) = 'null') THEN
+    EXECUTE IMMEDIATE 'ALTER WAREHOUSE REVORA_DEV_WH SET RESOURCE_MONITOR = REVORA_DEV_MONITOR';
+    attach_action := 'attached';
+  ELSEIF (UPPER(rm_before) <> 'REVORA_DEV_MONITOR') THEN
+    INSERT INTO REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG (batch_version, test_id, test_name, status, detail)
+      SELECT 'm8-ws', 'C01', 'Resource monitor attached', 'FAIL',
+             'warehouse already uses a different monitor; left unchanged | ' || :detail;
+    RETURN 'C01 FAIL: warehouse already uses ' || rm_before || '; left unchanged';
+  ELSE
+    attach_action := 'already attached';
+  END IF;
+  SHOW WAREHOUSES LIKE 'REVORA_DEV_WH';
+  qid := SQLID;
+  SELECT MAX(GET(OBJECT_CONSTRUCT(*), 'resource_monitor')::VARCHAR) INTO :rm_after FROM TABLE(RESULT_SCAN(:qid));
+  detail := 'action=' || attach_action || ' ' || detail || ' resource_monitor_after=' || COALESCE(rm_after, '<none>') ||
+            ' | monitor=' || COALESCE(mon_json, '<none>');
+  IF (UPPER(rm_after) IS DISTINCT FROM 'REVORA_DEV_MONITOR') THEN
+    INSERT INTO REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG (batch_version, test_id, test_name, status, detail)
+      SELECT 'm8-ws', 'C01', 'Resource monitor attached', 'FAIL', :detail;
+    RETURN 'C01 FAIL: ' || detail;
+  END IF;
+  INSERT INTO REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG (batch_version, test_id, test_name, status, detail)
+    SELECT 'm8-ws', 'C01', 'Resource monitor attached', 'PASS', :detail;
+  RETURN 'C01 PASS: ' || detail;
+EXCEPTION
+  WHEN OTHER THEN
+    err := SQLERRM;
+    INSERT INTO REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG (batch_version, test_id, test_name, status, detail)
+      SELECT 'm8-ws', 'C01', 'Resource monitor attached', 'ERROR', :err;
+    RETURN 'C01 ERROR: ' || err;
+END;
+$$;
 
 -- P00 · Preflight (read-only apart from one log row)
 EXECUTE IMMEDIATE $$
@@ -168,13 +267,17 @@ END;
 $$;
 
 -- V02 · Rehearsal import into REVORA_DB.QUALITY only (registered YAML renamed
---       SERVICE_HEALTH_V2 → OSSIE_RT_SERVICE_HEALTH_V2). Gates: latest P00 PASS, latest V01 PASS,
+--       SERVICE_HEALTH_V2 → OSSIE_RT_SERVICE_HEALTH_V2). Gates: latest C01, P00 and V01 PASS,
 --       exactly one registry row whose recomputed hash equals the stored hash and the Git hash.
 EXECUTE IMMEDIATE $$
 DECLARE
   expected_sha VARCHAR DEFAULT 'ac7bfc9fce0d0f2a45d2a41f4b806632a9724cb572bfdd0722183604197f7b84';
-  p_ok NUMBER; v_ok NUMBER; reg_rows NUMBER; y VARCHAR; sha VARCHAR; renamed VARCHAR; err VARCHAR;
+  c_ok NUMBER; p_ok NUMBER; v_ok NUMBER; reg_rows NUMBER; y VARCHAR; sha VARCHAR; renamed VARCHAR; err VARCHAR;
 BEGIN
+  SELECT COUNT_IF(status = 'PASS') INTO :c_ok FROM (
+    SELECT status FROM REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG
+    WHERE batch_version = 'm8-ws' AND test_id = 'C01'
+    QUALIFY ROW_NUMBER() OVER (ORDER BY run_at DESC) = 1);
   SELECT COUNT_IF(status = 'PASS') INTO :p_ok FROM (
     SELECT status FROM REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG
     WHERE batch_version = '003-r1-ws' AND test_id = 'P00'
@@ -183,10 +286,11 @@ BEGIN
     SELECT status FROM REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG
     WHERE batch_version = '003-r1' AND test_id = 'V01'
     QUALIFY ROW_NUMBER() OVER (ORDER BY run_at DESC) = 1);
-  IF (p_ok = 0 OR v_ok = 0) THEN
+  IF (c_ok = 0 OR p_ok = 0 OR v_ok = 0) THEN
     INSERT INTO REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG (batch_version, test_id, test_name, status, detail)
-      SELECT '003-r1', 'V02', 'Rehearsal import (QUALITY)', 'BLOCKED', 'P00 pass=' || :p_ok || ' V01 pass=' || :v_ok;
-    RETURN 'V02 BLOCKED: P00 pass=' || p_ok || ' V01 pass=' || v_ok;
+      SELECT '003-r1', 'V02', 'Rehearsal import (QUALITY)', 'BLOCKED',
+             'C01 pass=' || :c_ok || ' P00 pass=' || :p_ok || ' V01 pass=' || :v_ok;
+    RETURN 'V02 BLOCKED: C01 pass=' || c_ok || ' P00 pass=' || p_ok || ' V01 pass=' || v_ok;
   END IF;
   SELECT COUNT(*), MAX(yaml_text), MAX(yaml_sha256) INTO :reg_rows, :y, :sha
     FROM REVORA_DB.GOVERNANCE.OSSIE_MODEL_REGISTRY
@@ -206,7 +310,7 @@ BEGIN
   CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_OSSIE_YAML('REVORA_DB.QUALITY', :renamed);
   INSERT INTO REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG (batch_version, test_id, test_name, status, detail)
     SELECT '003-r1', 'V02', 'Rehearsal import (QUALITY)', 'PASS',
-           'imported QUALITY.OSSIE_RT_SERVICE_HEALTH_V2; yaml sha256=' || :sha || ' (recomputed, equals Git); ws 003-r1.1';
+           'imported QUALITY.OSSIE_RT_SERVICE_HEALTH_V2; yaml sha256=' || :sha || ' (recomputed, equals Git); ws m8-r1';
   RETURN 'V02 PASS: imported REVORA_DB.QUALITY.OSSIE_RT_SERVICE_HEALTH_V2 (yaml sha256 ' || sha || ')';
 EXCEPTION
   WHEN OTHER THEN
@@ -257,7 +361,8 @@ EXCEPTION
 END;
 $$;
 
--- V04 · Every rehearsal metric equals a direct query on CORE.INCIDENTS; invariants hold
+-- V04 · Every rehearsal metric equals a direct query on CORE.INCIDENTS, invariants hold, and
+--       the values equal the documented vector 5/4/1/2/1/1/1/2
 EXECUTE IMMEDIATE $$
 DECLARE
   ok NUMBER;
@@ -295,7 +400,8 @@ BEGIN
             ' core=' || dt||'/'||du||'/'||dr||'/'||dc||'/'||dh||'/'||dm||'/'||dl||'/'||duc;
   IF (t IS DISTINCT FROM dt OR u IS DISTINCT FROM du OR r IS DISTINCT FROM dr OR c IS DISTINCT FROM dc
       OR h IS DISTINCT FROM dh OR m IS DISTINCT FROM dm OR l IS DISTINCT FROM dl OR uc IS DISTINCT FROM duc
-      OR t <> 5 OR u <> 4 OR (c + h + m + l) <> t OR (r + u) <> t) THEN
+      OR t <> 5 OR u <> 4 OR (c + h + m + l) <> t OR (r + u) <> t
+      OR r <> 1 OR c <> 2 OR h <> 1 OR m <> 1 OR l <> 1 OR uc <> 2) THEN
     INSERT INTO REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG (batch_version, test_id, test_name, status, detail)
       SELECT '003-r1', 'V04', 'Rehearsal values vs CORE', 'FAIL', :detail;
     RETURN 'V04 FAIL: ' || detail;
@@ -423,30 +529,32 @@ END;
 $$;
 
 -- RPT · Consolidated report (READ-ONLY). This is the grid Run All shows last.
---       Download it as CSV → snowflake/captures/003/rehearsal_report.csv
+--       Download it as CSV → snowflake/captures/m8/controlled_execution_report.csv
 WITH latest AS (
   SELECT batch_version, test_id, test_name, status, detail, run_at, run_by_role
   FROM REVORA_DB.GOVERNANCE.OSSIE_RT_TEST_LOG
-  WHERE (batch_version = '003-r1-ws' AND test_id IN ('P00', 'R01'))
+  WHERE (batch_version = 'm8-ws' AND test_id = 'C01')
+     OR (batch_version = '003-r1-ws' AND test_id IN ('P00', 'R01'))
      OR (batch_version = '003-r1' AND test_id IN ('V00', 'V01', 'V02', 'V03', 'V04', 'V05'))
   QUALIFY ROW_NUMBER() OVER (PARTITION BY batch_version, test_id ORDER BY run_at DESC) = 1
 ),
 expected AS (
   SELECT column1 AS test_id, column2 AS seq FROM VALUES
-    ('P00', 1), ('V00', 2), ('V01', 3), ('V02', 4), ('V03', 5), ('V04', 6), ('V05', 7), ('R01', 8)
+    ('C01', 1), ('P00', 2), ('V00', 3), ('V01', 4), ('V02', 5), ('V03', 6), ('V04', 7), ('V05', 8), ('R01', 9)
 ),
 rows_out AS (
   SELECT e.seq, e.test_id, COALESCE(l.test_name, '(not run)') AS test_name, COALESCE(l.status, 'MISSING') AS status,
          l.run_at, l.run_by_role, LEFT(l.detail, 1000) AS detail
   FROM expected e LEFT JOIN latest l ON l.test_id = e.test_id
 )
-SELECT 0 AS seq, 'VERDICT' AS test_id, 'Batch 003 rehearsal (worksheet 003-r1.1)' AS test_name,
-       IFF(COUNT_IF(status = 'PASS') = 8, 'VERIFIED', 'NOT VERIFIED') AS status,
+SELECT 0 AS seq, 'VERDICT' AS test_id, 'Mission 8 controlled execution (worksheet m8-r1)' AS test_name,
+       IFF(COUNT_IF(status = 'PASS') = 9, 'VERIFIED', 'NOT VERIFIED') AS status,
        MAX(run_at) AS run_at, NULL AS run_by_role,
-       IFF(COUNT_IF(status = 'PASS') = 8,
-           'REHEARSAL VERIFIED: 8/8 (P00, V00-V05, R01) passed. V04 core vector documented on 2026-12-10 as 5/4/1/2/1/1/1/2: ' ||
-             IFF(BOOLOR_AGG(IFF(test_id = 'V04', CONTAINS(detail, 'core=5/4/1/2/1/1/1/2'), FALSE)), 'matches', 'DIFFERS (source data changed; V04 still compared live values)'),
-           'NOT VERIFIED: ' || COUNT_IF(status = 'PASS') || '/8 passed; failing or missing: ' ||
+       IFF(COUNT_IF(status = 'PASS') = 9,
+           'VERIFIED: 9/9 (C01, P00, V00-V05, R01) passed. REVORA_DEV_MONITOR attached to REVORA_DEV_WH; ' ||
+             'V04 enforced the vector 5/4/1/2/1/1/1/2: ' ||
+             IFF(BOOLOR_AGG(IFF(test_id = 'V04', CONTAINS(detail, 'core=5/4/1/2/1/1/1/2'), FALSE)), 'matches', 'DETAIL DIFFERS'),
+           'NOT VERIFIED: ' || COUNT_IF(status = 'PASS') || '/9 passed; failing or missing: ' ||
              LISTAGG(IFF(status <> 'PASS', test_id || '=' || status, NULL), ', ') WITHIN GROUP (ORDER BY seq)) AS detail
 FROM rows_out
 UNION ALL

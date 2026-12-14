@@ -53,6 +53,8 @@ ossie-check:        ## Validate the Ossie models and SQL batch safety
 	cd backend && uv run python ../tools/ossie_check.py sql-safety ../snowflake/batches/003_service_health_v2.sql \
 	  --allow-import-target REVORA_DB.QUALITY --allow-import-target REVORA_DB.SEMANTICS \
 	  --allow-model SERVICE_HEALTH_V2 --allow-model OSSIE_RT_SERVICE_HEALTH_V2
+	cd backend && uv run python ../tools/ossie_check.py sql-safety ../snowflake/batches/003_rehearsal_worksheet.sql \
+	  --allow-import-target REVORA_DB.QUALITY --allow-model OSSIE_RT_SERVICE_HEALTH_V2
 
 build-web:
 	cd web && npx next build

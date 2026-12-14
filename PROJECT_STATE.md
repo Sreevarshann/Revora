@@ -154,7 +154,7 @@ _The account locator is deliberately kept out of this file because the repo may 
 The fix is a privilege decision for you, not something to work around: either run V02 as the role that owns `QUALITY`, or grant `CREATE SEMANTIC VIEW` on schema `REVORA_DB.QUALITY` to the role you use. V02 can be rerun on its own; it only appends log rows and replaces Revora's own rehearsal view.
 
 ## Next step
-**You, in Snowsight (when ready):** decide the role or privilege for `QUALITY` (above), then rerun V02 → V05 from `snowflake/batches/003_service_health_v2.sql` and send the return strings. Section D remains a separate, deliberate step.
+**Mission 8 (prepared 2026-12-14, not yet run):** the V02 blocker remains open as a privilege question for a non-admin role. For this one-time rehearsal you chose ACCOUNTADMIN. `snowflake/batches/003_rehearsal_worksheet.sql` reruns P00 preflight, V00–V05 and an R01 unchanged-views check in one Run All, ending in a report grid. `snowflake/admin/010_revora_api_readonly_service_user.sql` creates the backend's read-only role `REVORA_API_READER` and key-pair service user `REVORA_API_SVC`. Runbook: `docs/SNOWFLAKE_LIVE_INTEGRATION.md`. Both scripts are statically tested only (`test_snowflake_admin_scripts.py`). **Nothing has run in Snowflake and no credentials exist.** Section D remains a separate, deliberate step.
 
 **Application development:** under way locally (backend, ontology graph, frontend, Ossie Studio). Progress and evidence levels are tracked in the "Application milestones" section below and in `docs/OVERNIGHT_HANDOFF.md`.
 

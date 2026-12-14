@@ -77,9 +77,10 @@ describe("plain-language explanations", () => {
   });
 
   it("reports unmapped relationship codes without interpreting them", () => {
+    // The recorded fixture must keep one unmapped edge; without it this test would check nothing.
     const unmapped = G.edges.find((e) => e.property === null);
-    if (!unmapped) return;
-    const g = relationshipGroups(detail(unmapped.source)).find((x) => !x.mapped)!;
+    expect(unmapped).toBeDefined();
+    const g = relationshipGroups(detail(unmapped!.source)).find((x) => !x.mapped)!;
     expect(g.phrase).toContain("recorded, not interpreted");
   });
 

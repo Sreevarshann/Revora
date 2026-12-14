@@ -152,3 +152,26 @@ def test_compare_reports_breaking_changes_and_affected_metrics(client):
     assert removed["compatibility"] == "breaking"
     assert "critical_incidents" in removed["affects_metrics"] and "total_incidents" not in removed["affects_metrics"]
     assert pair["compatibility"]["breaking"] >= 1
+
+
+def test_concurrent_validations_leave_stdout_intact():
+    # M7-011: overlapping redirect_stdout calls used to leave sys.stdout as a StringIO.
+    import sys
+    import threading
+
+    from revora_api.ossie.checker import compare_texts, validate_text
+    from revora_api.settings import Settings
+
+    schema = Settings(_env_file=None).ossie_schema_path
+    original = sys.stdout
+
+    def work(i: int) -> None:
+        for _ in range(6):
+            validate_text(V2, schema) if i % 2 else compare_texts(V2, V2)
+
+    threads = [threading.Thread(target=work, args=(i,)) for i in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sys.stdout is original

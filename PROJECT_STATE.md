@@ -2,6 +2,21 @@
 
 _Last updated: 2026-12-14 · M0–M16, the UI clarity redesign and Missions 4–7 done locally (overall ~65%, see `docs/LOCAL_ENGINEERING_COMPLETION.md`); round trip verified 11/11; V2 rehearsal still blocked at V02 by a role privilege; no live app queries yet; nothing deployed_
 
+## Verified cloud state (live read-only inspection, 2026-12-14)
+Full report with query IDs: `docs/SNOWFLAKE_RECONCILIATION.md`. Labels used from now on: **locally implemented**, **locally tested**, **deployed to Snowflake**, **verified in Snowflake**.
+
+| Item | State |
+|---|---|
+| Access used | Your user, via a named key pair restricted to the temporary read-only role `REVORA_RECON_RO`, expiring 2026-12-21. Read-only statements only |
+| Schemas, `CORE` tables (4/5/6/5 rows), `ONTOLOGY.CLASSES`, `ONTOLOGY.ENTITY_RELATIONSHIPS` | Deployed and verified. **`ENTITY_RELATIONSHIPS` is a view.** The repo holds no DDL for any of these (created by hand) |
+| Registry | Deployed and verified. `OSSIE_RT_FIXTURE`/002-r2 and `SERVICE_HEALTH_V2`/003-r1; stored hashes equal recomputed hashes and the Git models |
+| Test log | Batch 002: 11/11 PASS (verified). Batch 003: V00 and V01 PASS, V02 ERROR (no CREATE SEMANTIC VIEW on `QUALITY` for SYSADMIN). V03–V10 never run |
+| Semantic views | `SERVICE_HEALTH`, `SERVICE_HEALTH_OSSIE_TEST`, `QUALITY.OSSIE_RT_FIXTURE`, `QUALITY.OSSIE_RT_FIXTURE_GEN2` verified; the protected views are unchanged since the V00 baseline. `OSSIE_RT_SERVICE_HEALTH_V2` and `SERVICE_HEALTH_V2` do **not** exist |
+| Source data | Verified: the eight V2 expressions on `CORE.INCIDENTS` give 5/4/1/2/1/1/1/2 |
+| `REVORA_DEV_ROLE` | Deployed, but **granted to no user or role**, so it cannot be activated. The user name is a lowercase name containing a dot and must be double-quoted in grants. Correction prepared (`snowflake/admin/005`, not executed) |
+| Backend service role/user, `backend/.env` | **Locally implemented and tested only.** Not deployed; the backend has never served live data |
+| Your user | Default warehouse `COMPUTE_WH` does not exist (correction prepared) |
+
 ## Verified local environment (macOS 26.6.2, arm64)
 | Tool | Status |
 |---|---|
@@ -33,7 +48,7 @@ _The account locator is deliberately kept out of this file because the repo may 
 |---|---|
 | Region | `AWS_US_WEST_2` |
 | Snowflake version | 10.44.101 |
-| Dev warehouse | `REVORA_DEV_WH`: X-Small, AUTO_SUSPEND 60 s, resource monitor `REVORA_DEV_MONITOR` (you reported this) |
+| Dev warehouse | `REVORA_DEV_WH`: X-Small, AUTO_SUSPEND 60 s. **Verified in Snowflake 2026-12-14:** `resource_monitor` is **null**. The `REVORA_DEV_MONITOR` you reported on 2026-12-10 is not attached (correction prepared in `snowflake/admin/005`) |
 | Database | `REVORA_DB` |
 | Schemas | `RAW`, `CORE`, `ONTOLOGY`, `SEMANTICS`, `INTELLIGENCE`, `GOVERNANCE`, `QUALITY` |
 
@@ -154,7 +169,7 @@ _The account locator is deliberately kept out of this file because the repo may 
 The fix is a privilege decision for you, not something to work around: either run V02 as the role that owns `QUALITY`, or grant `CREATE SEMANTIC VIEW` on schema `REVORA_DB.QUALITY` to the role you use. V02 can be rerun on its own; it only appends log rows and replaces Revora's own rehearsal view.
 
 ## Next step
-**Mission 8 (prepared 2026-12-14, not yet run):** the V02 blocker remains open as a privilege question for a non-admin role. For this one-time rehearsal you chose ACCOUNTADMIN. `snowflake/batches/003_rehearsal_worksheet.sql` reruns P00 preflight, V00–V05 and an R01 unchanged-views check in one Run All, ending in a report grid. `snowflake/admin/010_revora_api_readonly_service_user.sql` creates the backend's read-only role `REVORA_API_READER` and key-pair service user `REVORA_API_SVC`. Runbook: `docs/SNOWFLAKE_LIVE_INTEGRATION.md`. Both scripts are statically tested only (`test_snowflake_admin_scripts.py`). **Nothing has run in Snowflake and no credentials exist.** Section D remains a separate, deliberate step.
+**Mission 8 (prepared 2026-12-14, not yet run; see the verified cloud state above):** the V02 blocker remains open as a privilege question for a non-admin role. For this one-time rehearsal you chose ACCOUNTADMIN. `snowflake/batches/003_rehearsal_worksheet.sql` reruns P00 preflight, V00–V05 and an R01 unchanged-views check in one Run All, ending in a report grid. `snowflake/admin/010_revora_api_readonly_service_user.sql` creates the backend's read-only role `REVORA_API_READER` and key-pair service user `REVORA_API_SVC`. Runbook: `docs/SNOWFLAKE_LIVE_INTEGRATION.md`. Both scripts are statically tested only (`test_snowflake_admin_scripts.py`). **Nothing has run in Snowflake and no credentials exist.** Section D remains a separate, deliberate step.
 
 **Application development:** under way locally (backend, ontology graph, frontend, Ossie Studio). Progress and evidence levels are tracked in the "Application milestones" section below and in `docs/OVERNIGHT_HANDOFF.md`.
 

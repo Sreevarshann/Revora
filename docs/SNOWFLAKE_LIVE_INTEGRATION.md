@@ -222,7 +222,7 @@ app from Snowflake.
 | Item | Status |
 |---|---|
 | V02 privilege blocker | Bypassed for the rehearsal by running as ACCOUNTADMIN, at your direction. The privilege question for a non-admin migration role is still open. Section D should get the same decision before it runs |
-| `REVORA_DEV_ROLE` grant to your user | Not investigated, at your direction. Nothing here depends on it |
+| `REVORA_DEV_ROLE` grant to your user | Investigated live on 2026-12-14 (`docs/SNOWFLAKE_RECONCILIATION.md`): never granted; the user name must be double-quoted. Correction in `snowflake/admin/005_reconciliation_corrections.sql` (pending approval) |
 | Snowsight Run All with `$$` blocks | Not verified by Claude (no account access). The per-statement fallback is documented above |
 | `GRANT … ON ALL/FUTURE SEMANTIC VIEWS` | The plural form follows Snowflake's generic grant syntax. The docs list `SEMANTIC VIEW` with `SELECT`/`REFERENCES`/`MONITOR`, but the plural is not spelled out. If Snowflake rejects it, the fallback is explicit `GRANT REFERENCES ON SEMANTIC VIEW <name>` per view |
 | `ALTER USER … SET RSA_PUBLIC_KEY` with a wrong paste | The docs don't say whether the key is validated. A wrong paste shows up as a fingerprint mismatch in step 3 and a login failure in step 4. It does not create a security risk |

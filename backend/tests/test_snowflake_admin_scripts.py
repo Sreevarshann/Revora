@@ -220,8 +220,16 @@ def test_select_grants_are_exactly_the_tables_the_backend_reads():
         f"{DB}.{GOVERNANCE_SCHEMA}.{REGISTRY_TABLE}",
         f"{DB}.{GOVERNANCE_SCHEMA}.{TEST_LOG_TABLE}",
     }
-    selected = {t.removeprefix("TABLE ") for p, t, _ in _grants() if p == "SELECT"}
+    selected = {t.removeprefix("TABLE ").removeprefix("VIEW ") for p, t, _ in _grants() if p == "SELECT"}
     assert selected == backend
+
+
+def test_object_kinds_match_the_live_account():
+    """ENTITY_RELATIONSHIPS is a view in Snowflake (live inspection, 2026-12-14); GRANT ... ON TABLE
+    on a view fails, so the kind must match."""
+    kinds = {t.split()[1]: t.split()[0] for p, t, _ in _grants() if p == "SELECT"}
+    assert kinds[f"{DB}.{RELATIONSHIPS_SCHEMA}.{RELATIONSHIPS_TABLE}"] == "VIEW"
+    assert {k for n, k in kinds.items() if n != f"{DB}.{RELATIONSHIPS_SCHEMA}.{RELATIONSHIPS_TABLE}"} == {"TABLE"}
 
 
 def test_schema_usage_matches_tables_and_semantic_view_schemas():

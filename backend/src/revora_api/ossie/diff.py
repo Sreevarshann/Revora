@@ -9,6 +9,14 @@ Each change is classified as one of:
 - vendor:       custom_extensions differ
 - documentation: description or ai_context text changed; the queryable meaning is unchanged
 
+Each change also carries a consumer-facing `compatibility` (Mission 6):
+- breaking:    something a consumer could rely on is gone or now means something else
+- additive:    something new; existing queries are unaffected
+- compatible:  formatting or documentation only
+- review:      keys or extensions this tool doesn't interpret; a person must judge
+and `affects_metrics`: the base model's metrics whose definition reads the changed object,
+directly or through another metric (lineage from the expressions as written; not executed).
+
 Metric-loss detection reuses tools/ossie_check.py `compare` (see checker.compare_texts),
 and its findings are returned alongside this diff.
 """
@@ -154,7 +162,7 @@ def diff_models(a: dict[str, Any], b: dict[str, Any]) -> list[dict[str, Any]]:
         out += _doc_changes("metric", n, ma[n], mb[n])
     if a.get("custom_extensions") != b.get("custom_extensions"):
         out.append(_change("vendor", "model", a.get("name") or "model", "model custom_extensions differ"))
-    return out
+    return assess(a, out)
 
 
 def _keys(object_type: str, x: dict[str, Any], y: dict[str, Any], known: set[str], path: str) -> list[dict[str, Any]]:
@@ -162,6 +170,102 @@ def _keys(object_type: str, x: dict[str, Any], y: dict[str, Any], known: set[str
     return [
         _change("unknown", object_type, path, f"key {k!r} is outside the interpreted 0.1.1 vocabulary") for k in unknown
     ]
+
+
+# `dataset.field` inside an expression.
+QUALIFIED_REF = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\b")
+
+
+def _mentions(exprs: list[str], name: str) -> bool:
+    return any(re.search(rf"\b{re.escape(name)}\b", x, re.I) for x in exprs)
+
+
+def metric_lineage(model: dict[str, Any]) -> dict[str, set[tuple[str, str]]]:
+    """For each metric (lower-case name), the (dataset, field) pairs it reads, including through
+    metrics it references by name. Names are lower-case; only declared datasets count."""
+    datasets = set(_by_name(model.get("datasets")))
+    metrics = _by_name(model.get("metrics"))
+    direct: dict[str, set[tuple[str, str]]] = {}
+    uses: dict[str, set[str]] = {}
+    for name, met in metrics.items():
+        exprs = list(dialects_of(met.get("expression")).values())
+        direct[name] = {
+            (d.lower(), f.lower()) for x in exprs for d, f in QUALIFIED_REF.findall(x) if d.lower() in datasets
+        }
+        uses[name] = {other for other in metrics if other != name and _mentions(exprs, other)}
+    out: dict[str, set[tuple[str, str]]] = {}
+    for name in metrics:
+        seen, stack, reads = {name}, [name], set()
+        while stack:  # transitive over metric references; `seen` stops cycles
+            cur = stack.pop()
+            reads |= direct[cur]
+            for nxt in uses[cur] - seen:
+                seen.add(nxt)
+                stack.append(nxt)
+        out[name] = reads
+    return out
+
+
+def _compatibility(c: dict[str, Any]) -> str:
+    kind, message = c["kind"], c["message"]
+    if kind in ("formatting", "documentation"):
+        return "compatible"
+    if kind in ("unknown", "vendor"):
+        return "review"
+    if kind == "portability":
+        return "additive" if message.endswith("added") else "breaking"
+    if kind == "semantic" and message.endswith(" added"):
+        return "additive"
+    return "breaking"  # semantic removals and changes, metric_loss
+
+
+def _affected(c: dict[str, Any], base: dict[str, Any], lineage: dict[str, set[tuple[str, str]]]) -> set[str]:
+    path, obj = str(c["path"]).lower(), c["object_type"]
+    if c["kind"] in ("formatting", "documentation") or c["message"].endswith(" added"):
+        return set()
+    if obj == "metric":
+        hit = {path}
+        return hit | {m for m in lineage if m != path and _uses_metric(base, m, path)}
+    if obj == "field":
+        ds, _, f = path.partition(".")
+        return {m for m, reads in lineage.items() if (ds, f) in reads}
+    if obj in ("dataset", "primary_key"):
+        return {m for m, reads in lineage.items() if any(d == path for d, _ in reads)}
+    if obj == "relationship":
+        rel = _by_name(base.get("relationships")).get(path, {})
+        ends = {str(rel.get("from", "")).lower(), str(rel.get("to", "")).lower()}
+        return {m for m, reads in lineage.items() if ends <= {d for d, _ in reads}}
+    return set()
+
+
+def _uses_metric(model: dict[str, Any], metric: str, target: str) -> bool:
+    """Whether `metric` references `target`, directly or through other metrics."""
+    metrics = _by_name(model.get("metrics"))
+    seen, stack = {metric}, [metric]
+    while stack:
+        exprs = list(dialects_of(metrics.get(stack.pop(), {}).get("expression")).values())
+        for other in metrics:
+            if other not in seen and _mentions(exprs, other):
+                if other == target:
+                    return True
+                seen.add(other)
+                stack.append(other)
+    return False
+
+
+def assess(base: dict[str, Any], changes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Adds `compatibility` and `affects_metrics` to each change (see the module docstring)."""
+    lineage = metric_lineage(base)
+    names = {k: str(v.get("name")) for k, v in _by_name(base.get("metrics")).items()}
+    for c in changes:
+        c["compatibility"] = _compatibility(c)
+        c["affects_metrics"] = sorted(names.get(m, m) for m in _affected(c, base, lineage))
+    return changes
+
+
+def summarize_compatibility(changes: list[dict[str, Any]]) -> dict[str, int]:
+    levels = ("breaking", "additive", "compatible", "review")
+    return {k: sum(1 for c in changes if c.get("compatibility") == k) for k in levels}
 
 
 def pair_models(a_doc: dict[str, Any], b_doc: dict[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any]]]:

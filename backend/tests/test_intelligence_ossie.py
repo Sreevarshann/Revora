@@ -140,3 +140,15 @@ def test_compare_api_leaves_duplicate_models_unpaired(client):
     assert r.status_code == 200, body
     assert body["pairs"] == [] and sorted(body["unpaired_b"]) == ["SERVICE_HEALTH_V2", "service_health_v2"]
     assert "C002" in {f["code"] for f in body["validator"]["findings"]}
+
+
+def test_compare_reports_breaking_changes_and_affected_metrics(client):
+    def mutate(m):
+        ds = m["datasets"][0]
+        ds["fields"] = [f for f in ds["fields"] if f["name"].lower() != "severity"]
+
+    pair = compare(client, _variant(mutate))["pairs"][0]
+    [removed] = [c for c in pair["changes"] if c["message"] == "field removed"]
+    assert removed["compatibility"] == "breaking"
+    assert "critical_incidents" in removed["affects_metrics"] and "total_incidents" not in removed["affects_metrics"]
+    assert pair["compatibility"]["breaking"] >= 1

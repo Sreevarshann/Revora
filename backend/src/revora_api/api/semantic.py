@@ -14,7 +14,7 @@ from ..errors import ApiError, BadRequest, DataSourceNotConfigured, NotFound
 from ..logging_setup import log
 from ..ossie import roundtrip
 from ..ossie.checker import compare_texts, validate_text
-from ..ossie.diff import diff_models, pair_models, summarize_changes
+from ..ossie.diff import diff_models, pair_models, summarize_changes, summarize_compatibility
 from ..ossie.guards import dicts
 from ..ossie.library import parse
 from ..ossie.proposals import PROPOSAL_ID, Proposal, sha256
@@ -111,7 +111,13 @@ def _structural(a_text: str, b_text: str) -> tuple[list[ModelPairDiff], list[str
         ch = diff_models(x, y)
         out.append(
             ModelPairDiff.model_validate(
-                {"a_model": x.get("name"), "b_model": y.get("name"), "changes": ch, "counts": summarize_changes(ch)}
+                {
+                    "a_model": x.get("name"),
+                    "b_model": y.get("name"),
+                    "changes": ch,
+                    "counts": summarize_changes(ch),
+                    "compatibility": summarize_compatibility(ch),
+                }
             )
         )
     unpaired_a = sorted(

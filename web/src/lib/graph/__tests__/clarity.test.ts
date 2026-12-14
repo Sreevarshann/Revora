@@ -103,7 +103,7 @@ describe("plain-language explanations", () => {
 });
 
 describe("Ossie change summary", () => {
-  const ch = (object_type: string, path: string, message: string): Change => ({ kind: "semantic", object_type, path, message, a: null, b: null });
+  const ch = (object_type: string, path: string, message: string): Change => ({ kind: "semantic", object_type, path, message, a: null, b: null, compatibility: "breaking", affects_metrics: [] });
   const doc = {
     semantic_model: [{
       name: "M",

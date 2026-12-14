@@ -20,6 +20,7 @@ import { Explorer } from "../explorer/Explorer";
 import { Overview } from "../overview/Overview";
 import { NodeConstraints, ShaclReportView } from "../quality/Shacl";
 import { ErrorState, ProvenanceBar } from "../ui/states";
+import { CompareResult } from "../studio/Compare";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => "/" }));
 
@@ -201,3 +202,27 @@ describe("model bridge", () => {
   });
 });
 
+
+describe("compare", () => {
+  const change = (over: Record<string, unknown>) => ({
+    kind: "semantic", object_type: "field", path: "incidents.status", message: "field removed", a: null, b: null,
+    compatibility: "breaking", affects_metrics: ["resolved_incidents", "unresolved_incidents"], ...over,
+  });
+  const result = (changes: ReturnType<typeof change>[]) => ({
+    a: "git:a", b: "inline:b", mode: "structural", identical_text: false, equivalent: false, unpaired_a: [], unpaired_b: [],
+    pairs: [{ a_model: "M", b_model: "M", changes, counts: {}, compatibility: {} }],
+    validator: { status: "pass", error_count: 0, warning_count: 0, findings: [], details: {}, ossie_version: "0.1.1", tool_version: "t" },
+  });
+
+  it("marks breaking changes and names the metrics they affect", () => {
+    renderWithQuery(<CompareResult r={result([change({}), change({ message: "metric added", path: "new_one", object_type: "metric", compatibility: "additive", affects_metrics: [] })]) as never} />);
+    expect(screen.getByText("Breaking 1")).toBeInTheDocument();
+    expect(screen.getByText("affects resolved_incidents, unresolved_incidents")).toBeInTheDocument();
+    expect(screen.getAllByText("Breaking")).toHaveLength(1);
+  });
+
+  it("shows no breaking marker when nothing breaks", () => {
+    renderWithQuery(<CompareResult r={result([change({ kind: "documentation", message: "description changed", compatibility: "compatible", affects_metrics: [] })]) as never} />);
+    expect(screen.queryByText(/^Breaking/)).not.toBeInTheDocument();
+  });
+});

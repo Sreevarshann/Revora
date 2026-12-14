@@ -18,7 +18,13 @@ import json
 import re
 from typing import Any
 
-HIDDEN = re.compile("[​-‏‪-‮⁠-⁤⁦-⁩﻿]")
+# Invisible or reordering characters: zero-width, bidi controls and isolates, BOM, soft hyphen,
+# Arabic letter mark, Mongolian vowel separator, the Unicode tag block (U+E0000-E007F, used to
+# smuggle invisible ASCII to language models) and the supplementary variation selectors.
+HIDDEN = re.compile(
+    "[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff"
+    "\U000e0000-\U000e007f\U000e0100-\U000e01ef]"
+)
 CONTROL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 PATTERNS: dict[str, re.Pattern[str]] = {
     "override_instructions": re.compile(
@@ -43,8 +49,13 @@ NOTICE = (
 MAX_STRINGS = 5_000
 
 
+TAGS = re.compile("[\U000e0020-\U000e007e]+")
+
+
 def scan_text(text: str) -> list[str]:
-    found = [name for name, rx in PATTERNS.items() if rx.search(text)]
+    # Tag characters spell ASCII invisibly; scan what they spell as well as the visible text.
+    smuggled = " ".join("".join(chr(ord(c) - 0xE0000) for c in run) for run in TAGS.findall(text))
+    found = [name for name, rx in PATTERNS.items() if rx.search(text) or (smuggled and rx.search(smuggled))]
     if HIDDEN.search(text):
         found.append("hidden_characters")
     return found
@@ -60,8 +71,21 @@ def _clean(value: Any, signals: dict[str, set[str]], path: str, budget: list[int
     if isinstance(value, dict):
         out: dict[str, Any] = {}
         for k, v in value.items():
-            key = CONTROL.sub("", HIDDEN.sub("", str(k)))  # keys can come from source columns too
-            out[key] = _clean(v, signals, f"{path}.{key}" if path else key, budget)
+            raw = str(k)
+            key = CONTROL.sub("", HIDDEN.sub("", raw))  # keys can come from source columns too
+            here = f"{path}.{key}" if path else key
+            if key != raw and HIDDEN.search(raw):
+                signals.setdefault("hidden_characters", set()).add(here)
+            if key in out:
+                # Two keys that differ only by hidden characters: keep both, never let one
+                # silently replace the other's value.
+                signals.setdefault("key_collision", set()).add(here)
+                n = 2
+                while f"{key}~{n}" in out:
+                    n += 1
+                key = f"{key}~{n}"
+                here = f"{path}.{key}" if path else key
+            out[key] = _clean(v, signals, here, budget)
         return out
     if isinstance(value, (list, tuple)):
         return [_clean(v, signals, f"{path}[{i}]", budget) for i, v in enumerate(value)]

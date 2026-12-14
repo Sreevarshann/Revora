@@ -307,6 +307,14 @@ class ChangeOut(BaseModel):
     message: str
     a: Any = None
     b: Any = None
+    compatibility: Literal["breaking", "additive", "compatible", "review"] = Field(
+        description="Effect on consumers: breaking (gone or changed meaning), additive, compatible "
+        "(formatting/documentation), or review (uninterpreted keys or extensions)"
+    )
+    affects_metrics: list[str] = Field(
+        default_factory=list,
+        description="Base-model metrics whose definition reads the changed object (lineage as written; not executed)",
+    )
 
 
 class ModelPairDiff(BaseModel):
@@ -314,6 +322,7 @@ class ModelPairDiff(BaseModel):
     b_model: str | None
     changes: list[ChangeOut]
     counts: dict[str, int]
+    compatibility: dict[str, int] = Field(default_factory=dict, description="Changes per compatibility level")
 
 
 class ProposalRequest(BaseModel):

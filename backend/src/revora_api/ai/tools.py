@@ -12,7 +12,6 @@ that reaches outside Revora, needs a separate review.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -24,13 +23,13 @@ from ..deps import AppContext
 from ..domain.quality import check_tables
 from ..domain.reasoner import TYPE
 from ..errors import NotFound
+from ..ossie.diff import QUALIFIED_REF
 from ..ossie.guards import dicts
 from ..ossie.library import dialects_of, parse
 from ..services import intelligence as intel
 from ..services.tables import load_tables
 
 # Same pattern the validator uses for dataset.field references (tools/ossie_check.py).
-QUALIFIED_REF = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\b")
 ENTITY_ID = Field(min_length=3, max_length=200, pattern=r"^[A-Za-z]+:[^\s]{1,190}$")
 
 

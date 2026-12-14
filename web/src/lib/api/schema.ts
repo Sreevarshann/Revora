@@ -971,8 +971,19 @@ export interface components {
         ChangeOut: {
             /** A */
             a?: unknown;
+            /**
+             * Affects Metrics
+             * @description Base-model metrics whose definition reads the changed object (lineage as written; not executed)
+             */
+            affects_metrics?: string[];
             /** B */
             b?: unknown;
+            /**
+             * Compatibility
+             * @description Effect on consumers: breaking (gone or changed meaning), additive, compatible (formatting/documentation), or review (uninterpreted keys or extensions)
+             * @enum {string}
+             */
+            compatibility: "breaking" | "additive" | "compatible" | "review";
             /** Kind */
             kind: string;
             /** Message */
@@ -1468,6 +1479,13 @@ export interface components {
             b_model: string | null;
             /** Changes */
             changes: components["schemas"]["ChangeOut"][];
+            /**
+             * Compatibility
+             * @description Changes per compatibility level
+             */
+            compatibility?: {
+                [key: string]: number;
+            };
             /** Counts */
             counts: {
                 [key: string]: number;

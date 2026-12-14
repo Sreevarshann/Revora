@@ -76,7 +76,7 @@ def build_server(context: AppContext, role: Role) -> Server[Any]:
     async def call_tool(ctx: ServerRequestContext[Any], params: CallToolRequestParams) -> CallToolResult:
         tool = TOOLS.get(params.name)
         if tool is None:
-            return _error("Unknown tool.", name=params.name)
+            return _error("Unknown tool.", name=params.name[:64])
         if role < tool.min_role:
             return _error("This server's role does not allow the tool.", required_role=tool.min_role.label)
         arguments = params.arguments or {}
@@ -89,6 +89,9 @@ def build_server(context: AppContext, role: Role) -> Server[Any]:
             raw = await anyio.to_thread.run_sync(tool.run, context, args)
         except ApiError as exc:  # e.g. NotFound: a client-safe message, never internals
             return _error(exc.message, code=exc.code)
+        except Exception as exc:  # noqa: BLE001 - anything else is a bug; its message may hold internals
+            log(AUDIT, logging.ERROR, "mcp_tool_failed", tool=tool.name, role=role.label, error=type(exc).__name__)
+            return _error("The tool failed. Details are in the server log.", code="TOOL_FAILED")
         result = wrap_untrusted(tool.name, raw, max_bytes=max_bytes)
         log(
             AUDIT,

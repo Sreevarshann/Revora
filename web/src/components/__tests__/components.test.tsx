@@ -41,6 +41,11 @@ describe("states", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("You're not signed in");
   });
 
+  it("explains a proposal refused because its base moved", () => {
+    renderWithQuery(<ErrorState error={new ApiError(409, "BASE_CHANGED", "x", {}, "rid")} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("The model changed while you were editing");
+  });
+
   it("flags fixture provenance as not Snowflake", () => {
     renderWithQuery(<ProvenanceBar provenance={graph.provenance as never} />);
     expect(screen.getByText(/Fixture data · not Snowflake/)).toBeInTheDocument();

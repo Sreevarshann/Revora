@@ -27,6 +27,11 @@ const HELP: Record<string, { title: string; body: ReactNode; icon: ReactNode }> 
     body: "This Revora backend requires sign-in. Your session may have expired; sign in again through your organisation's identity provider.",
     icon: <Lock size={20} />,
   },
+  BASE_CHANGED: {
+    title: "The model changed while you were editing",
+    body: "Your proposal was not stored, because it would record a base you never saw. Copy your edit, reload the model, and apply it again.",
+    icon: <AlertTriangle size={20} />,
+  },
   FORBIDDEN: {
     title: "Your role doesn't allow this",
     body: "Ask a Revora administrator for a role that includes this action. Roles are checked by the server, not the page.",

@@ -183,14 +183,61 @@ def test_truncation_is_reported_only_when_the_server_had_more_rows(available, tr
         assert len(res.rows) == min(available, 3) and res.truncated is truncated
 
 
-def test_bounded_table_reads_are_ordered_and_hide_the_helper_column():
+def _server_order(sql, rows, tie_seed):
+    """Sort like Snowflake would for the two ORDER BY forms used here. Rows that tie on the sort
+    key come back in an arbitrary order (shuffled by `tie_seed`), which the SQL doesn't define."""
+    import random
+
+    shuffled = list(rows)
+    random.Random(tie_seed).shuffle(shuffled)
+    if "ORDER BY ALL" in sql:
+        return sorted(shuffled, key=lambda r: tuple((v is None, v) for v in r.values()))
+    if "ORDER BY REVORA_ROW_ORDER" in sql:
+        return sorted(shuffled, key=lambda r: r["REVORA_ROW_ORDER"])
+    raise AssertionError(f"unexpected ordering in {sql!r}")
+
+
+def _read_twice(sql, rows, limit):
+    return [_server_order(sql, rows, seed)[:limit] for seed in range(20)]
+
+
+def test_hash_only_ordering_is_not_a_total_order():
+    # Two different rows whose 64-bit HASH(*) collides tie under ORDER BY HASH; which one lands on
+    # the LIMIT boundary is undefined. This is the defect the ORDER BY ALL query removes.
+    rows = [{"ID": "a", "REVORA_ROW_ORDER": 1}, {"ID": "b", "REVORA_ROW_ORDER": 7}, {"ID": "c", "REVORA_ROW_ORDER": 7}]
+    reads = _read_twice("SELECT * FROM t ORDER BY REVORA_ROW_ORDER LIMIT 2", rows, 2)
+    assert len({tuple(r["ID"] for r in read) for read in reads}) > 1
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        # distinct rows sharing a leading column
+        [{"ID": "b", "N": 2}, {"ID": "a", "N": 1}, {"ID": "b", "N": 1}, {"ID": "c", "N": 0}],
+        # exact duplicates: interchangeable, so the values returned are still identical
+        [{"ID": "x", "N": 1}, {"ID": "x", "N": 1}, {"ID": "w", "N": 9}, {"ID": "x", "N": 1}],
+        # NULLs sort last and are still ordered deterministically
+        [{"ID": None, "N": 1}, {"ID": "a", "N": None}, {"ID": "a", "N": 3}, {"ID": None, "N": None}],
+    ],
+)
+def test_bounded_table_order_is_total_so_truncated_reads_repeat(rows):
     from revora_api.contracts import ENTITY_TABLES
 
-    rows = [{"ID": i, "REVORA_ROW_ORDER": 100 - i} for i in range(5)]
     conn = FakeConn(rows={"CLOUD_RESOURCES": rows})
-    res = repo_with(conn).fetch_entities(ENTITY_TABLES["CloudResource"], 3)
-    sql = conn.calls[0][0]
-    assert "HASH(*) AS REVORA_ROW_ORDER" in sql and "ORDER BY REVORA_ROW_ORDER LIMIT %(limit)s" in sql
-    assert all("REVORA_ROW_ORDER" not in r for r in res.rows)
-    assert "REVORA_ROW_ORDER" not in res.columns
-    assert res.truncated and len(res.rows) == 3
+    res = repo_with(conn).fetch_entities(ENTITY_TABLES["CloudResource"], 2)
+    sql, params, _ = conn.calls[0]
+    assert sql.endswith("ORDER BY ALL LIMIT %(limit)s") and params == {"limit": 3}
+    assert "HASH" not in sql
+    assert res.truncated and len(res.rows) == 2
+    reads = _read_twice(sql, rows, 2)
+    assert all(read == reads[0] for read in reads)
+
+
+def test_bounded_table_returns_every_column_unchanged():
+    # No helper column is added any more, so a real column with any name survives the read.
+    from revora_api.contracts import ENTITY_TABLES
+
+    rows = [{"ID": 1, "REVORA_ROW_ORDER": "user data"}]
+    conn = FakeConn(rows={"CLOUD_RESOURCES": rows})
+    res = repo_with(conn).fetch_entities(ENTITY_TABLES["CloudResource"], 5)
+    assert res.rows == rows and not res.truncated

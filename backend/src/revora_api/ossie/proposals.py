@@ -30,7 +30,7 @@ import threading
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from ..errors import ApiError, NotFound
 from ..logging_setup import log
@@ -115,6 +115,43 @@ def _seal(record: dict[str, Any]) -> dict[str, Any]:
     """Adds record_sha256 over every other field, so editing any field of any line (including
     the last, which no later line chains to) is detected."""
     return record | {"record_sha256": sha256(_canonical(record))}
+
+
+class ProposalRepository(Protocol):
+    """What the API needs from proposal storage, independent of where proposals live.
+
+    `ProposalStore` (memory, or memory plus a local log) is the only implementation. A durable
+    production backend (a database, a Git branch, a Snowflake table) has not been chosen; whichever
+    is, it must pass `tests/test_proposal_repository_contract.py`:
+    - `add` is idempotent on (parent_id, text) and returns (proposal, created);
+    - nothing is updated, deleted or evicted; a full store raises `ProposalStoreFull`;
+    - a proposal is visible only after it is durably stored (when `persistent`);
+    - `get` raises `NotFound` for unknown or malformed ids;
+    - `history` is ordered by (created_at, id) and can be filtered by root model."""
+
+    max_items: int
+
+    @property
+    def persistent(self) -> bool: ...
+
+    def add(
+        self,
+        *,
+        root_model_id: str,
+        parent_id: str,
+        parent_text: str,
+        text: str,
+        author: str,
+        message: str,
+        validation: dict[str, Any],
+        generation: int,
+    ) -> tuple[Proposal, bool]: ...
+
+    def get(self, proposal_id: str) -> Proposal: ...
+
+    def history(self, root_model_id: str | None = None) -> list[Proposal]: ...
+
+    def __len__(self) -> int: ...
 
 
 def _lock(fd: int) -> None:

@@ -9,7 +9,7 @@ from fastapi import Request
 from .data.base import Repository
 from .domain.ontology import Ontology
 from .ossie.library import ModelLibrary
-from .ossie.proposals import ProposalStore
+from .ossie.proposals import ProposalRepository
 from .services.bridge import MappingService
 from .services.graph_service import GraphService
 from .services.reasoner_service import ReasonerService
@@ -27,7 +27,7 @@ class AppContext:
     shacl: ShaclService
     mapping: MappingService
     reasoner: ReasonerService
-    proposals: ProposalStore
+    proposals: ProposalRepository
 
 
 def ctx(request: Request) -> AppContext:

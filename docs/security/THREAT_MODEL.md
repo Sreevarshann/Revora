@@ -65,3 +65,32 @@ Severity is the impact if the threat is realised in the **current** deployment p
 
 ## Explicitly out of scope today
 File uploads, archives, remote MCP transport, AI providers. None of these exist yet. Each gets its own threat entry when it is built.
+
+## Mission 7 update (2026-12-14)
+
+Mission 7 re-checked every boundary above against `main` after Mission 6 (`2813c83`…`9fb7a7e`).
+Findings, reproductions and fixes are in [`THREAT_REGISTER.md`](THREAT_REGISTER.md). What changed
+for each boundary:
+
+| # | Boundary | Mission 7 change |
+|---|---|---|
+| 1 | Browser → Next.js | The proxy's body cap now holds for streamed (chunked) bodies, which it did not before (M7-001). Bodies are forwarded byte for byte (M7-002) and redirects are not followed (M7-003) |
+| 2 | Next.js → FastAPI | Unchanged. The backend still counts streamed bytes itself, so direct exposure is covered too |
+| 3 | FastAPI → Snowflake | Unchanged in Mission 7. Mission 6 added a read-only statement guard and refuses truncated metadata reads. See [`SNOWFLAKE_SECURITY.md`](SNOWFLAKE_SECURITY.md) |
+| 3a | Source rows → AI/MCP clients | Unicode tag smuggling is now stripped and flagged (M7-006). Key collisions created by stripping are kept and signalled (M7-007). Unexpected tool errors no longer leak their text (M7-004). See [`AI_MCP_SECURITY.md`](AI_MCP_SECURITY.md) |
+| 4 | Request YAML → Ossie | Duplicate mapping keys are refused (M7-009) |
+| 5 | CI | The gitleaks binary is checked against a digest pinned in the workflow (M7-008). Workflow policy is asserted by tests |
+| — | Process-wide state | Metric labels are bounded (M7-010). Checker stdout redirection is serialised (M7-011) |
+
+New threats recorded:
+
+| ID | Threat | Status |
+|---|---|---|
+| T25 | Streamed request bodies bypass a size check that only reads `Content-Length` | Fixed (M7-001) |
+| T26 | Invisible instructions (tag characters, bidi controls, variation selectors) in source text reach an external model | Mitigated (M7-006). Detection stays heuristic; the defence is structural (typed read-only tools, data envelope) |
+| T27 | A reviewer and the parser disagree about a model's content (duplicate keys) | Fixed for request YAML (M7-009); CLI gap recorded as OS-1 |
+| T28 | Attacker-chosen values become unbounded metric or log keys | Fixed for HTTP methods (M7-010). Route labels already use the route template |
+
+**Testing method:** local only. That means unit, property and contract tests; an in-process
+adversarial probe of every OpenAPI route; and route-handler tests for the proxy. No penetration
+test was performed. No external system, deployed service or live Snowflake account was tested.

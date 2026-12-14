@@ -91,6 +91,11 @@ class RouteStats:
     total_ms: float = 0.0
 
 
+# HTTP method names are arbitrary tokens chosen by the client. Anything outside this set is
+# counted as OTHER, so invented methods can't grow the label set (finding M7-010).
+KNOWN_METHODS = frozenset({"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
+
+
 class Metrics:
     """Counts per (method, route template). Templates, not raw paths, so entity ids never become
     metric labels and the label set stays bounded."""
@@ -101,7 +106,7 @@ class Metrics:
         self.started = time.time()
 
     def record(self, method: str, route: str, status: int, ms: float) -> None:
-        key = f"{method} {route}"
+        key = f"{method if method in KNOWN_METHODS else 'OTHER'} {route}"
         idx = next((i for i, b in enumerate(BUCKETS_MS) if ms <= b), len(BUCKETS_MS))
         with self._lock:
             s = self._routes.setdefault(key, RouteStats())

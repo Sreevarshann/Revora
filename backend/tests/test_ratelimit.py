@@ -105,3 +105,20 @@ def test_production_refuses_disabled_rate_limiting():
     Settings(**PROD)  # type: ignore[arg-type]
     with pytest.raises(ValidationError, match="rate limiting"):
         Settings(**PROD, rate_limit_enabled=False)  # type: ignore[arg-type]
+
+
+def test_invented_http_methods_cannot_grow_the_metrics_label_set():
+    from fastapi.testclient import TestClient
+
+    from revora_api.data.fixture import FixtureRepository
+    from revora_api.main import create_app
+    from revora_api.settings import Settings
+
+    app = create_app(Settings(_env_file=None, data_source="fixture"), FixtureRepository(), graph_ttl_seconds=0)
+    c = TestClient(app)
+    for i in range(300):
+        c.request(f"X{i}", "/health")
+    c.get("/health")
+    keys = set(app.state.metrics._routes)
+    assert len(keys) <= 3 and "GET /health" in keys
+    assert all(k.split(" ", 1)[0] in {"GET", "OTHER"} for k in keys)

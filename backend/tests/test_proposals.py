@@ -151,6 +151,38 @@ def test_diff_refuses_when_the_library_parent_changed(editor, base_text, monkeyp
     assert editor.get(f"{P}/{body['id']}/export").status_code == 200  # the proposal itself is still intact
 
 
+def test_a_proposal_on_a_base_that_moved_while_editing_is_refused(editor, base_text, monkeypatch):
+    edited = base_text.replace(OLD, "Edited against the version I loaded.")
+    library = editor.app.state.ctx.library  # type: ignore[attr-defined]
+    entry = library.get(BASE)
+    moved = ModelEntry(entry.id, entry.origin, entry.location, entry.text + "\n# changed upstream\n")
+    monkeypatch.setattr(library, "get", lambda model_id: moved)
+    r = editor.post(P, json={"base_id": BASE, "yaml": edited, "base_sha256": sha256(base_text)})
+    assert r.status_code == 409, r.text
+    err = r.json()["error"]
+    assert err["code"] == "BASE_CHANGED"
+    assert err["details"]["expected_sha256"] == sha256(base_text)
+    assert err["details"]["current_sha256"] == sha256(moved.text)
+    assert editor.get(P).json()["used"] == 0  # nothing stored
+
+
+def test_a_matching_base_hash_is_accepted_and_the_hash_is_optional(editor, base_text):
+    first = base_text.replace(OLD, "With a base hash.")
+    r = editor.post(P, json={"base_id": BASE, "yaml": first, "base_sha256": sha256(base_text)})
+    assert r.status_code == 201 and r.json()["parent_sha256"] == sha256(base_text)
+    # Building on a proposal: the base is that proposal's text.
+    second = first.replace("With a base hash.", "On top of the proposal.")
+    r2 = editor.post(P, json={"base_id": r.json()["id"], "yaml": second, "base_sha256": sha256(first)})
+    assert r2.status_code == 201 and r2.json()["generation"] == 2
+    assert propose(editor, BASE, base_text.replace(OLD, "Without a base hash."))[0] == 201
+
+
+@pytest.mark.parametrize("bad", ["ABC", "0" * 63, "g" * 64, "A" * 64])
+def test_a_malformed_base_hash_is_rejected_before_anything_runs(editor, base_text, bad):
+    r = editor.post(P, json={"base_id": BASE, "yaml": base_text + "\n", "base_sha256": bad})
+    assert r.status_code == 422
+
+
 # ---------------------------------------------------------------- optional local log
 def test_proposals_survive_an_api_restart_when_a_log_is_configured(settings, base_text, tmp_path):
     log = tmp_path / "proposals.jsonl"

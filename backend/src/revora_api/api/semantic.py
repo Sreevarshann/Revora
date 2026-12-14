@@ -174,6 +174,11 @@ class ParentChanged(ApiError):
     code = "PARENT_CHANGED"
 
 
+class BaseChanged(ApiError):
+    status_code = 409
+    code = "BASE_CHANGED"
+
+
 def _proposal_out(p: Proposal, c: AppContext, *, created: bool = True) -> ProposalOut:
     v = p.validation
     return ProposalOut(
@@ -225,6 +230,15 @@ def create_proposal(
     else:
         entry = c.library.get(body.base_id)
         root, parent_text, generation = entry.id, entry.text, 1
+    if body.base_sha256 is not None and body.base_sha256 != sha256(parent_text):
+        raise BaseChanged(
+            "The base model changed while you were editing. Reload it and reapply your edit.",
+            details={
+                "base_id": body.base_id,
+                "expected_sha256": body.base_sha256,
+                "current_sha256": sha256(parent_text),
+            },
+        )
     if body.yaml == parent_text:
         raise BadRequest("The proposal is identical to its parent; there is nothing to propose.")
     v = validate_text(body.yaml, c.settings.ossie_schema_path)

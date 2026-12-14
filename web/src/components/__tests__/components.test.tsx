@@ -41,6 +41,11 @@ describe("states", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("You're not signed in");
   });
 
+  it("explains a proposal refused because its base moved", () => {
+    renderWithQuery(<ErrorState error={new ApiError(409, "BASE_CHANGED", "x", {}, "rid")} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("The model changed while you were editing");
+  });
+
   it("treats an identity-provider outage as an outage, not a failed sign-in", () => {
     renderWithQuery(<ErrorState error={new ApiError(503, "IDENTITY_PROVIDER_UNAVAILABLE", "x", {}, "rid")} />);
     const alert = screen.getByRole("alert");

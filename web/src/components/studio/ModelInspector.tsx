@@ -94,7 +94,7 @@ function Structure({ model }: { model: SemanticModel }) {
   );
 }
 
-function Scratchpad({ initial, baseId, onProposed }: { initial: string; baseId: string; onProposed: () => void }) {
+function Scratchpad({ initial, baseId, baseSha256, onProposed }: { initial: string; baseId: string; baseSha256: string; onProposed: () => void }) {
   const [text, setText] = useState(initial);
   const [message, setMessage] = useState("");
   const v = useValidate();
@@ -124,7 +124,7 @@ function Scratchpad({ initial, baseId, onProposed }: { initial: string; baseId: 
             className="h-8 w-full rounded-[6px] border border-hairline bg-panel px-2 text-[13px] text-ink" placeholder="e.g. Count only unresolved critical incidents" />
         </div>
         <Button disabled={!changed || propose.isPending}
-          onClick={() => propose.mutate({ base_id: baseId, yaml: text, message }, {
+          onClick={() => propose.mutate({ base_id: baseId, yaml: text, message, base_sha256: baseSha256 }, {
             onSuccess: () => { void qc.invalidateQueries({ queryKey: ["semantic", "proposals"] }); onProposed(); },
           })}>
           {propose.isPending ? "Proposing…" : "Propose this version"}
@@ -274,7 +274,7 @@ export function ModelInspector({ id }: { id: string }) {
           </div>
         )}
         {tab === "Changes" && <Changes id={id} />}
-        {tab === "Try an edit" && <Scratchpad initial={m.yaml} baseId={id} onProposed={() => undefined} />}
+        {tab === "Try an edit" && <Scratchpad initial={m.yaml} baseId={id} baseSha256={m.sha256} onProposed={() => undefined} />}
       </div>
     </div>
   );

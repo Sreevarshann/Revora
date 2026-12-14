@@ -25,7 +25,11 @@ test("an editor proposes a version, sees it under Changes with a correct summary
   await expect(page.getByText(/^valid/).first()).toBeVisible();
 
   await page.getByLabel("Why this change?").fill(`Clarify total_incidents ${marker}`);
+  // The request carries the hash of the text the editor started from (409 BASE_CHANGED otherwise).
+  const model = await (await request.get(`${EDITOR_URL}/api/revora/api/v1/semantic/models/${encodeURIComponent(MODEL)}`)).json();
+  const posted = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/api/v1/semantic/proposals"));
   await page.getByRole("button", { name: "Propose this version" }).click();
+  expect((await posted).postDataJSON()).toMatchObject({ base_id: MODEL, base_sha256: model.sha256 });
   const stored = page.getByText(/Stored as prop_[0-9a-f]{16}/);
   await expect(stored).toBeVisible();
   const id = (await stored.innerText()).match(/prop_[0-9a-f]{16}/)![0];

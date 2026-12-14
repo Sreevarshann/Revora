@@ -9,6 +9,8 @@ import io
 import re
 import sys
 import tempfile
+import threading
+from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import Path
 from types import ModuleType
@@ -51,6 +53,18 @@ def _status(rep: Any) -> str:
     return "fail" if rep.errors else "pass"
 
 
+# `redirect_stdout` swaps the process-wide sys.stdout. Requests run on a thread pool, so two
+# overlapping calls could restore each other's buffer and leave sys.stdout pointing at a
+# discarded StringIO (finding M7-011). The checker is CPU-bound, so serialising costs little.
+_STDOUT_LOCK = threading.Lock()
+
+
+@contextlib.contextmanager
+def _quiet() -> Iterator[None]:
+    with _STDOUT_LOCK, contextlib.redirect_stdout(io.StringIO()):
+        yield
+
+
 def _with_file(text: str, fn: Any) -> Any:
     with tempfile.TemporaryDirectory(prefix="revora-ossie-") as d:
         p = Path(d) / "model.yaml"
@@ -62,7 +76,7 @@ def validate_text(text: str, schema_path: Path) -> dict[str, Any]:
     mod = checker()
     rep = mod.Report("validate", {"source": "studio"})
     try:
-        with contextlib.redirect_stdout(io.StringIO()):
+        with _quiet():
             _with_file(text, lambda p: mod.cmd_validate(rep, p, str(schema_path), False))
     except mod.ToolError as exc:
         rep.add("V001", str(exc))
@@ -80,7 +94,7 @@ def compare_texts(a: str, b: str, mode: str = "version") -> dict[str, Any]:
         pb.write_text(b, encoding="utf-8")
         try:
             # the CLI prints a table; the API returns the same data as JSON
-            with contextlib.redirect_stdout(io.StringIO()):
+            with _quiet():
                 mod.cmd_compare(rep, str(pa), str(pb), mode)
         except mod.ToolError as exc:
             rep.add("C000", str(exc))

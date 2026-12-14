@@ -659,8 +659,27 @@
      "a": {
       "title": "A"
      },
+     "affects_metrics": {
+      "description": "Base-model metrics whose definition reads the changed object (lineage as written; not executed)",
+      "items": {
+       "type": "string"
+      },
+      "title": "Affects Metrics",
+      "type": "array"
+     },
      "b": {
       "title": "B"
+     },
+     "compatibility": {
+      "description": "Effect on consumers: breaking (gone or changed meaning), additive, compatible (formatting/documentation), or review (uninterpreted keys or extensions)",
+      "enum": [
+       "breaking",
+       "additive",
+       "compatible",
+       "review"
+      ],
+      "title": "Compatibility",
+      "type": "string"
      },
      "kind": {
       "title": "Kind",
@@ -683,7 +702,8 @@
      "kind",
      "object_type",
      "path",
-     "message"
+     "message",
+     "compatibility"
     ],
     "title": "ChangeOut",
     "type": "object"
@@ -2148,6 +2168,14 @@
       },
       "title": "Changes",
       "type": "array"
+     },
+     "compatibility": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "description": "Changes per compatibility level",
+      "title": "Compatibility",
+      "type": "object"
      },
      "counts": {
       "additionalProperties": {

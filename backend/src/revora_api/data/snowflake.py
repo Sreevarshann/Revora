@@ -83,6 +83,7 @@ def build_incident_query(table: str, flt: IncidentFilter, limit: int) -> tuple[s
 
 
 def _load_private_key(settings: Settings) -> bytes:
+    from cryptography.exceptions import UnsupportedAlgorithm
     from cryptography.hazmat.primitives import serialization
 
     path = settings.snowflake_private_key_path
@@ -93,9 +94,14 @@ def _load_private_key(settings: Settings) -> bytes:
     except OSError as exc:
         raise DataSourceNotConfigured("Snowflake private key file cannot be read.") from exc
     passphrase = settings.snowflake_private_key_passphrase
-    key = serialization.load_pem_private_key(
-        pem, password=passphrase.get_secret_value().encode() if passphrase else None
-    )
+    try:
+        key = serialization.load_pem_private_key(
+            pem, password=passphrase.get_secret_value().encode() if passphrase else None
+        )
+    except (ValueError, TypeError, UnsupportedAlgorithm) as exc:
+        # Wrong or missing passphrase, or not a PEM private key. A configuration fault, not an
+        # outage, and never retried. The cryptography message is not passed on.
+        raise DataSourceNotConfigured("Snowflake private key cannot be loaded.") from exc
     return key.private_bytes(
         encoding=serialization.Encoding.DER,
         format=serialization.PrivateFormat.PKCS8,
@@ -229,6 +235,18 @@ class SnowflakeRepository:
                 raise _classify(exc) from exc
         raise DataSourceUnavailable("Snowflake is unavailable.")  # pragma: no cover
 
+    @staticmethod
+    def _complete(res: QueryResult, label: str) -> list[Row]:
+        """Rows of a read whose callers need the whole result (catalogues, registry, test log).
+        A partial list would look complete to them, for example as missing contract columns,
+        so a truncated result is an error instead."""
+        if res.truncated:
+            raise DataSourceUnavailable(
+                "Snowflake returned more rows than Revora reads for this request.",
+                details={"query": label, "row_bound": len(res.rows)},
+            )
+        return res.rows
+
     # ------------------------------------------------------------------ queries
     def ping(self) -> Row:
         res = self._run(
@@ -273,14 +291,14 @@ class SnowflakeRepository:
             "WHERE TABLE_SCHEMA IN ('CORE', 'ONTOLOGY', 'GOVERNANCE') "
             "ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION"
         )
-        return self._run(sql, limit=2000, label="columns").rows
+        return self._complete(self._run(sql, limit=2000, label="columns"), "columns")
 
     def fetch_registry_models(self) -> list[Row]:
         sql = (
             "SELECT MODEL_NAME, MODEL_REVISION, OSSIE_VERSION, YAML_SHA256, YAML_TEXT "  # noqa: S608
             f"FROM {_fqn(self.db, GOVERNANCE_SCHEMA, REGISTRY_TABLE)} ORDER BY MODEL_NAME, MODEL_REVISION"
         )
-        return self._run(sql, label="registry").rows
+        return self._complete(self._run(sql, label="registry"), "registry")
 
     def fetch_test_log(self, batch_version: str) -> list[Row]:
         sql = (
@@ -289,11 +307,11 @@ class SnowflakeRepository:
             "WHERE BATCH_VERSION = %(batch)s "
             "QUALIFY ROW_NUMBER() OVER (PARTITION BY TEST_ID ORDER BY RUN_AT DESC) = 1 ORDER BY TEST_ID"
         )
-        return self._run(sql, {"batch": batch_version}, label="test_log").rows
+        return self._complete(self._run(sql, {"batch": batch_version}, label="test_log"), "test_log")
 
     def list_semantic_views(self) -> list[Row]:
         res = self._run(f"SHOW SEMANTIC VIEWS IN DATABASE {_fqn(self.db)}", label="show_semantic_views")
-        return [{k.lower(): v for k, v in r.items()} for r in res.rows]
+        return [{k.lower(): v for k, v in r.items()} for r in self._complete(res, "show_semantic_views")]
 
     def describe_semantic_view(self, schema: str, name: str) -> list[Row]:
         known = {(str(v.get("schema_name")), str(v.get("name"))) for v in self.list_semantic_views()}
@@ -301,4 +319,4 @@ class SnowflakeRepository:
             raise NotFound("Semantic view not found.", details={"schema": schema, "name": name})
         quoted = ".".join('"' + p.replace('"', '""') + '"' for p in (self.db, schema, name))
         res = self._run(f"DESCRIBE SEMANTIC VIEW {quoted}", limit=2000, label="describe_semantic_view")
-        return [{k.lower(): v for k, v in r.items()} for r in res.rows]
+        return [{k.lower(): v for k, v in r.items()} for r in self._complete(res, "describe_semantic_view")]

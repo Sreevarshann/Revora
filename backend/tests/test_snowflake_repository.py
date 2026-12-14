@@ -241,3 +241,68 @@ def test_bounded_table_returns_every_column_unchanged():
     conn = FakeConn(rows={"CLOUD_RESOURCES": rows})
     res = repo_with(conn).fetch_entities(ENTITY_TABLES["CloudResource"], 5)
     assert res.rows == rows and not res.truncated
+
+
+@pytest.mark.parametrize(
+    ("call", "key"),
+    [
+        (lambda r: r.fetch_columns(), "COLUMNS"),
+        (lambda r: r.fetch_registry_models(), "REGISTRY"),
+        (lambda r: r.fetch_test_log("003"), "TEST_LOG"),
+        (lambda r: r.list_semantic_views(), "SHOW SEMANTIC VIEWS"),
+    ],
+)
+def test_catalogue_reads_fail_loudly_instead_of_returning_a_partial_list(call, key):
+    # max_rows=3 (2000 for columns): one row past the bound must not be dropped silently.
+    many = [{"NAME": f"r{i}", "SCHEMA_NAME": "S"} for i in range(2001)]
+    repo = repo_with(FakeConn(rows={key: many}))
+    with pytest.raises(DataSourceUnavailable) as exc:
+        call(repo)
+    assert exc.value.details["row_bound"] in (3, 2000)
+
+
+def test_catalogue_reads_at_the_bound_are_complete():
+    repo = repo_with(FakeConn(rows={"REGISTRY": [{"MODEL_NAME": f"m{i}"} for i in range(3)]}))
+    assert len(repo.fetch_registry_models()) == 3
+
+
+def _pem(passphrase: bytes | None) -> bytes:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    enc = serialization.BestAvailableEncryption(passphrase) if passphrase else serialization.NoEncryption()
+    return key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, enc)
+
+
+@pytest.mark.parametrize(
+    ("content", "passphrase"),
+    [
+        (_pem(b"right"), "wrong"),  # wrong passphrase
+        (_pem(b"right"), None),  # encrypted key, no passphrase configured
+        (_pem(None), "unexpected"),  # passphrase for an unencrypted key
+        (b"not a key", None),  # not PEM at all
+    ],
+)
+def test_unloadable_private_key_is_a_configuration_error(tmp_path, content, passphrase):
+    from revora_api.data.snowflake import _load_private_key
+
+    path = tmp_path / "k.p8"
+    path.write_bytes(content)
+    settings = Settings(
+        _env_file=None, snowflake_private_key_path=path, snowflake_private_key_passphrase=passphrase
+    )  # type: ignore[call-arg]
+    with pytest.raises(DataSourceNotConfigured) as exc:
+        _load_private_key(settings)
+    assert "wrong" not in str(exc.value.details) and str(path) not in exc.value.message
+
+
+def test_loadable_private_key_returns_der(tmp_path):
+    from revora_api.data.snowflake import _load_private_key
+
+    path = tmp_path / "k.p8"
+    path.write_bytes(_pem(b"right"))
+    settings = Settings(
+        _env_file=None, snowflake_private_key_path=path, snowflake_private_key_passphrase="right"
+    )  # type: ignore[call-arg]
+    assert _load_private_key(settings)[:1] == b"\x30"  # DER SEQUENCE

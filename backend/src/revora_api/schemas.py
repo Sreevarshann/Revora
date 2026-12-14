@@ -320,6 +320,12 @@ class ProposalRequest(BaseModel):
     base_id: str = Field(max_length=300, description="A library model id, or a proposal id (prop_…) to build on")
     yaml: str = Field(max_length=262_144)
     message: str = Field(default="", max_length=500, pattern=r"^[^\x00-\x08\x0b-\x1f\x7f]*$")
+    base_sha256: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 of the base text the edit started from. If the base has changed since, "
+        "the proposal is refused with 409 BASE_CHANGED instead of recording a parent the editor never saw.",
+    )
 
 
 class ProposalOut(BaseModel):

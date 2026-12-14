@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
@@ -32,11 +33,17 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import ApiError, NotFound
+from ..logging_setup import log
+
+logger = logging.getLogger("revora.proposals")
 
 PROPOSAL_ID = re.compile(r"^prop_[0-9a-f]{16}$")
 
 
 GENESIS = "0" * 64
+
+# Indirection so tests can inject write, fsync and truncate failures without patching `os`.
+_write, _fsync, _ftruncate = os.write, os.fsync, os.ftruncate
 
 
 class ProposalLogCorrupt(RuntimeError):
@@ -47,6 +54,21 @@ class ProposalLogCorrupt(RuntimeError):
 class ProposalStoreFull(ApiError):
     status_code = 503
     code = "PROPOSAL_STORE_FULL"
+
+
+class ProposalStorageFailed(ApiError):
+    """The log could not be written. Nothing was stored and the client may retry."""
+
+    status_code = 503
+    code = "PROPOSAL_STORAGE_FAILED"
+
+
+class ProposalLogConflict(ApiError):
+    """The log changed on disk since this process last wrote it (another writer). Appending
+    would fork the hash chain, so the write is refused."""
+
+    status_code = 409
+    code = "PROPOSAL_LOG_CONFLICT"
 
 
 @dataclass(frozen=True)
@@ -95,6 +117,14 @@ def _seal(record: dict[str, Any]) -> dict[str, Any]:
     return record | {"record_sha256": sha256(_canonical(record))}
 
 
+def _lock(fd: int) -> None:
+    try:
+        import fcntl
+    except ImportError:  # pragma: no cover - non-POSIX: the size check still detects other writers
+        return
+    fcntl.flock(fd, fcntl.LOCK_EX)  # released when the descriptor is closed
+
+
 class ProposalStore:
     def __init__(self, max_items: int = 500, log_path: Path | None = None) -> None:
         self.max_items = max_items
@@ -102,6 +132,9 @@ class ProposalStore:
         self._items: dict[str, Proposal] = {}
         self._lock = threading.Lock()
         self._head = GENESIS
+        self._log_size: int | None = None  # bytes of verified log this process expects on disk
+        self._poisoned = False  # a failed write could not be rolled back; refuse further writes
+        self.recovered_torn_bytes = 0
         if log_path is not None:
             self._load(log_path)
 
@@ -109,10 +142,42 @@ class ProposalStore:
     def persistent(self) -> bool:
         return self.log_path is not None
 
+    def _recover_torn_tail(self, path: Path, data: bytes) -> bytes:
+        """A crash during an append leaves an unterminated last line. That record was never
+        acknowledged (write-ahead), so it is moved to a sidecar file and the log is cut back to
+        the last complete line. A complete record that only lost its newline is kept and still
+        verified below, so this never hides an edited record."""
+        if not data or data.endswith(b"\n"):
+            return data
+        cut = data.rfind(b"\n") + 1
+        tail = data[cut:]
+        try:
+            json.loads(tail)
+        except ValueError:
+            pass
+        else:
+            return data + b"\n"  # complete JSON; verification decides whether it is genuine
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+        side = path.with_name(f"{path.name}.torn-{stamp}")
+        side.write_bytes(tail)
+        with path.open("r+b") as f:
+            f.truncate(cut)
+            f.flush()
+            os.fsync(f.fileno())
+        self.recovered_torn_bytes = len(tail)
+        log(logger, logging.WARNING, "proposal_log_torn_tail_recovered", bytes=len(tail), sidecar=side.name)
+        return data[:cut]
+
     def _load(self, path: Path) -> None:
         if not path.exists():
+            self._log_size = 0
             return
-        for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        data = self._recover_torn_tail(path, path.read_bytes())
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ProposalLogCorrupt("proposal log is not valid UTF-8") from exc
+        for n, raw in enumerate(text.splitlines(), start=1):
             if not raw.strip():
                 continue
             try:
@@ -149,21 +214,62 @@ class ProposalStore:
                 raise ProposalLogCorrupt(f"proposal log line {n} {problem}")
             self._items[p.id] = p
             self._head = sealed
+        self._log_size = len(data)
+        if data and path.stat().st_size != len(data):  # a complete record was missing its newline
+            with path.open("ab") as f:
+                f.write(b"\n")
+                f.flush()
+                os.fsync(f.fileno())
         if len(self._items) > self.max_items:
             raise ProposalLogCorrupt(
                 f"proposal log holds {len(self._items)} proposals, more than REVORA_MAX_PROPOSALS={self.max_items}"
             )
 
     def _append(self, p: Proposal) -> None:
-        """Write-ahead: the record is on disk before the proposal is visible."""
+        """Write-ahead: the record is on disk before the proposal is visible.
+
+        - An exclusive advisory lock (POSIX `flock`) serialises writers that honour it.
+        - If the file is not the size this process last left it, another writer has appended
+          or the file was cut, and the write is refused rather than forking the chain.
+        - If the write or fsync fails, the file is cut back to its previous size, so a partial
+          line can't be glued to the next acknowledged record. If even that fails, the store
+          refuses further writes until it is restarted (and the load recovers the torn tail)."""
         assert self.log_path is not None
+        if self._poisoned:
+            raise ProposalStorageFailed("The proposal log is in an unknown state; restart the backend to recover it.")
         record = _seal(_record(p, self._head))
-        line = _canonical(record)
-        self.log_path.parent.mkdir(parents=True, exist_ok=True)
-        with self.log_path.open("a", encoding="utf-8") as f:
-            f.write(line + "\n")
-            f.flush()
-            os.fsync(f.fileno())
+        data = (_canonical(record) + "\n").encode("utf-8")
+        try:
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            fd = os.open(self.log_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        except OSError as exc:
+            raise ProposalStorageFailed("The proposal log could not be opened. Nothing was stored.") from exc
+        try:
+            _lock(fd)
+            size = os.fstat(fd).st_size
+            if self._log_size is not None and size != self._log_size:
+                log(logger, logging.ERROR, "proposal_log_changed", expected=self._log_size, found=size)
+                raise ProposalLogConflict(
+                    "The proposal log was changed by another process. Nothing was stored; restart the backend.",
+                    details={"expected_bytes": self._log_size, "found_bytes": size},
+                )
+            try:
+                view = memoryview(data)
+                while view:
+                    written = _write(fd, view)
+                    view = view[written:]
+                _fsync(fd)
+            except OSError as exc:
+                try:
+                    _ftruncate(fd, size)
+                    _fsync(fd)
+                except OSError:
+                    self._poisoned = True
+                log(logger, logging.ERROR, "proposal_log_write_failed", error=type(exc).__name__)
+                raise ProposalStorageFailed("The proposal could not be written. Nothing was stored.") from exc
+            self._log_size = size + len(data)
+        finally:
+            os.close(fd)
         self._head = record["record_sha256"]
 
     def add(

@@ -302,3 +302,60 @@ def test_loadable_private_key_returns_der(tmp_path):
     path.write_bytes(_pem(b"right"))
     settings = Settings(_env_file=None, snowflake_private_key_path=path, snowflake_private_key_passphrase="right")  # type: ignore[call-arg]
     assert _load_private_key(settings)[:1] == b"\x30"  # DER SEQUENCE
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "INSERT INTO T VALUES (1)",
+        "  delete from T",
+        "-- looks harmless\nDROP TABLE T",
+        "/* SELECT */ UPDATE T SET A = 1",
+        "SELECT 1; DROP TABLE T",
+        "SELECT 1;",
+        "CALL SYSTEM$WHATEVER()",
+        "GRANT ROLE R TO USER U",
+        "",
+        "-- only a comment",
+    ],
+)
+def test_non_read_statements_never_reach_the_driver(sql):
+    from revora_api.errors import ApiError
+
+    conn = FakeConn()
+    with pytest.raises(ApiError) as exc:
+        repo_with(conn)._run(sql, label="t")
+    assert exc.value.code == "INTERNAL_ERROR" and conn.calls == []
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT 'a;b' AS X",
+        'DESCRIBE SEMANTIC VIEW "DB"."S"."odd;name"',
+        "SELECT 'it''s; fine'",
+        "  -- note\n  WITH x AS (SELECT 1) SELECT * FROM x",
+        "SHOW SEMANTIC VIEWS IN DATABASE DB",
+    ],
+)
+def test_single_read_statements_are_allowed(sql):
+    from revora_api.data.snowflake import assert_read_only
+
+    assert_read_only(sql)
+
+
+def test_every_repository_query_passes_the_read_only_guard():
+    from revora_api.contracts import ENTITY_TABLES
+
+    conn = FakeConn(rows={"SHOW SEMANTIC VIEWS": [{"schema_name": "S", "name": "V"}]})
+    repo = repo_with(conn)
+    repo.ping()
+    repo.fetch_entities(ENTITY_TABLES["CloudResource"], 2)
+    repo.fetch_relationships(2)
+    repo.fetch_incidents(IncidentFilter("high", "open", "APP-1"), 2)
+    repo.incident_summary()
+    repo.fetch_columns()
+    repo.fetch_registry_models()
+    repo.fetch_test_log("003")
+    repo.describe_semantic_view("S", "V")
+    assert len(conn.calls) == 10

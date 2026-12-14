@@ -60,6 +60,45 @@ FROM {{table}}
 """  # noqa: S608 - built from constants only, no request data
 
 
+READ_KEYWORDS = frozenset({"SELECT", "WITH", "SHOW", "DESCRIBE"})
+
+
+def _strip_leading_comments(sql: str) -> str:
+    text = sql.lstrip()
+    while text.startswith(("--", "/*")):
+        if text.startswith("--"):
+            nl = text.find("\n")
+            text = "" if nl == -1 else text[nl + 1 :].lstrip()
+        else:
+            end = text.find("*/")
+            text = "" if end == -1 else text[end + 2 :].lstrip()
+    return text
+
+
+def _has_statement_separator(sql: str) -> bool:
+    """True if `;` appears outside single- or double-quoted text (a second statement)."""
+    quote: str | None = None
+    for ch in sql:
+        if quote:
+            if ch == quote:
+                quote = None  # a doubled quote closes and reopens: same result
+        elif ch in "'\"":
+            quote = ch
+        elif ch == ";":
+            return True
+    return False
+
+
+def assert_read_only(sql: str) -> None:
+    """Defence in depth on top of the least-privilege role: every statement this repository
+    sends is one SELECT / WITH / SHOW / DESCRIBE. A violation is a bug in Revora, so it is an
+    internal error and the statement never reaches the driver."""
+    body = _strip_leading_comments(sql)
+    keyword = body.split(None, 1)[0].upper() if body else ""
+    if keyword not in READ_KEYWORDS or _has_statement_separator(body):
+        raise ApiError("Refused a statement that is not a single read.", details={"keyword": keyword[:16]})
+
+
 def build_incident_query(table: str, flt: IncidentFilter, limit: int) -> tuple[str, dict[str, Any]]:
     """Return SQL + bound parameters. Filters are values, never identifiers."""
     clauses: list[str] = []
@@ -191,6 +230,7 @@ class SnowflakeRepository:
     def _run(
         self, sql: str, params: dict[str, Any] | None = None, *, limit: int | None = None, label: str
     ) -> QueryResult:
+        assert_read_only(sql)
         attempts = self.settings.transient_retries + 1
         for attempt in range(1, attempts + 1):
             started = time.perf_counter()

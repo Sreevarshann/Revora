@@ -23,7 +23,7 @@ if (!globalThis.DOMMatrixReadOnly) {
 }
 
 // jsdom has no matchMedia; default to the desktop layout. Tests can stub other viewports.
-if (!window.matchMedia) {
+if (typeof window !== "undefined" && !window.matchMedia) {
   window.matchMedia = ((query: string) => ({
     matches: true,
     media: query,

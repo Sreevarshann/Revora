@@ -27,6 +27,11 @@ const HELP: Record<string, { title: string; body: ReactNode; icon: ReactNode }> 
     body: "This Revora backend requires sign-in. Your session may have expired; sign in again through your organisation's identity provider.",
     icon: <Lock size={20} />,
   },
+  IDENTITY_PROVIDER_UNAVAILABLE: {
+    title: "Sign-in can't be checked right now",
+    body: "The backend couldn't reach your organisation's identity provider to verify your session. Your session was not rejected; try again shortly.",
+    icon: <CloudOff size={20} />,
+  },
   FORBIDDEN: {
     title: "Your role doesn't allow this",
     body: "Ask a Revora administrator for a role that includes this action. Roles are checked by the server, not the page.",

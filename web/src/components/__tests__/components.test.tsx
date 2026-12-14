@@ -41,6 +41,13 @@ describe("states", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("You're not signed in");
   });
 
+  it("treats an identity-provider outage as an outage, not a failed sign-in", () => {
+    renderWithQuery(<ErrorState error={new ApiError(503, "IDENTITY_PROVIDER_UNAVAILABLE", "x", {}, "rid")} />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Sign-in can't be checked right now");
+    expect(alert).not.toHaveTextContent("You're not signed in");
+  });
+
   it("flags fixture provenance as not Snowflake", () => {
     renderWithQuery(<ProvenanceBar provenance={graph.provenance as never} />);
     expect(screen.getByText(/Fixture data · not Snowflake/)).toBeInTheDocument();

@@ -111,11 +111,8 @@ def test_malformed_credentials_are_401(oidc_client: TestClient, header: str) -> 
     ],
 )
 def test_invalid_tokens_are_rejected(oidc_client: TestClient, label: str, make: Any) -> None:
-    try:
-        t = make()
-    except Exception:  # noqa: BLE001 - PyJWT may refuse to even create some of these
-        pytest.skip(f"PyJWT refuses to create a {label} token")
-    r = oidc_client.get("/api/v1/graph", headers=auth(t))
+    # No skip path: a token that can't be built would let this test pass without checking anything.
+    r = oidc_client.get("/api/v1/graph", headers=auth(make()))
     assert r.status_code == 401, label
 
 

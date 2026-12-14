@@ -9,6 +9,7 @@ Properties:
 
 from __future__ import annotations
 
+import contextlib
 import copy
 from pathlib import Path
 
@@ -63,19 +64,15 @@ def test_every_change_has_a_known_compatibility(rnd, text):
 @SETTINGS
 @given(st.text(max_size=400))
 def test_untrusted_yaml_check_accepts_or_refuses_cleanly(text):
-    try:
+    with contextlib.suppress(BadRequest):
         check_untrusted_yaml(text)
-    except BadRequest:
-        pass
 
 
 @SETTINGS
 @given(st.from_regex(r"[a-z{}\[\]:,&*!'\" \n-]{0,80}", fullmatch=True))
 def test_yaml_like_noise_never_escapes_as_another_error(text):
-    try:
+    with contextlib.suppress(BadRequest):
         check_untrusted_yaml(text)
-    except BadRequest:
-        pass
 
 
 WRITES = ["INSERT", "UPDATE", "DELETE", "MERGE", "DROP", "CREATE", "ALTER", "GRANT", "CALL", "PUT", "COPY", "USE"]

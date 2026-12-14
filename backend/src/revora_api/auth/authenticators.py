@@ -23,6 +23,18 @@ class Forbidden(ApiError):
     code = "FORBIDDEN"
 
 
+class IdentityProviderUnavailable(ApiError):
+    """The issuer's signing keys could not be fetched. Access is still refused (fail closed),
+    but the client is told it is an outage, not that its token is bad."""
+
+    status_code = 503
+    code = "IDENTITY_PROVIDER_UNAVAILABLE"
+
+
+# OpenID Connect Core 1.0 section 2: `sub` "MUST NOT exceed 255 ASCII characters in length".
+MAX_SUBJECT_LENGTH = 255
+
+
 class Authenticator(Protocol):
     method: Literal["oidc", "development"]
 
@@ -88,13 +100,16 @@ class OidcAuthenticator:
             raise
         except jwt.ExpiredSignatureError as exc:
             raise Unauthenticated("Your session has expired. Sign in again.") from exc
+        except jwt.PyJWKClientConnectionError as exc:
+            log(logger, logging.WARNING, "jwks_unavailable", reason=type(exc.__cause__ or exc).__name__)
+            raise IdentityProviderUnavailable("Sign-in is temporarily unavailable. Try again shortly.") from exc
         except (jwt.PyJWTError, ValueError, KeyError) as exc:
             # The reason is logged by class name only; token contents never reach logs.
             log(logger, logging.INFO, "token_rejected", reason=type(exc).__name__)
             raise Unauthenticated("The access token is not valid.") from exc
         sub = claims.get("sub")
-        if not isinstance(sub, str) or not sub:
-            raise Unauthenticated("The access token has no subject.")
+        if not isinstance(sub, str) or not sub.strip() or len(sub) > MAX_SUBJECT_LENGTH:
+            raise Unauthenticated("The access token has no valid subject.")
         roles, unknown = roles_from_claim(claims.get(self.roles_claim))
         name = claims.get("name") if isinstance(claims.get("name"), str) else None
         return Principal(
@@ -134,4 +149,12 @@ def build_authenticator(settings: Settings) -> Authenticator:
     return DevAuthenticator(settings)
 
 
-__all__ = ["Authenticator", "DevAuthenticator", "Forbidden", "OidcAuthenticator", "Role", "Unauthenticated"]
+__all__ = [
+    "Authenticator",
+    "DevAuthenticator",
+    "Forbidden",
+    "IdentityProviderUnavailable",
+    "OidcAuthenticator",
+    "Role",
+    "Unauthenticated",
+]

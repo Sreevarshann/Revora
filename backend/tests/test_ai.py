@@ -218,3 +218,27 @@ def test_metric_definition_tool_returns_the_exact_definition_not_a_value(setting
 )
 def test_metric_definition_tool_rejects_unknown_and_unsafe_arguments(settings, arguments, status):
     assert make(settings).post(f"{T}/metric_definition", json={"arguments": arguments}).status_code == status
+
+
+@pytest.mark.parametrize(
+    ("name", "entity_id", "answer_keys"),
+    [
+        ("incident_impact", "Incident:INC-1001", ("affected_applications", "related_resources", "owning_departments")),
+        ("application_health", "Application:A-ATLAS", ("incidents",)),
+        ("department_exposure", "Department:D-PAY", ("applications",)),
+    ],
+)
+def test_insight_tools_cite_the_edges_behind_every_entity_they_name(settings, name, entity_id, answer_keys):
+    c = make(settings)
+    body = c.post(f"{T}/{name}", json={"arguments": {"entity_id": entity_id}}).json()
+    assert body["truncated"] is False, body["bytes"]
+    data = body["untrusted_data"]
+    ev = data["evidence"]
+    assert ev["paths"] and ev["edges"]
+    graph_edges = {e["id"] for e in c.get("/api/v1/graph").json()["edges"]}
+    cited = {i for p in ev["paths"] for i in p["edge_ids"]}
+    assert cited == set(ev["edges"]) and cited <= graph_edges
+    assert all(e["sources"] and e["statement"] for e in ev["edges"].values())
+    endpoints = {x for e in ev["edges"].values() for x in (e["from"], e["to"])}
+    named = {item["id"] for k in answer_keys for item in data[k]}
+    assert named and named <= endpoints, named - endpoints

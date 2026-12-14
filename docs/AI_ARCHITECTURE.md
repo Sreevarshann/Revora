@@ -20,9 +20,9 @@ implementation behind the same protocol.
 | Tool | Min role | Wraps | Limits |
 |---|---|---|---|
 | `search_entities` | viewer | entity graph search | query ≤ 100 chars, ≤ 20 results |
-| `incident_impact` | viewer | `services/intelligence.py` | graph depth from settings; paths omitted |
+| `incident_impact` | viewer | `services/intelligence.py` | graph depth from settings; `evidence` lists the edge ids per purpose and each edge once with its statement and sources (Mission 6; previously omitted) |
 | `application_health` | viewer | same | same |
-| `department_exposure` | viewer | same | paths omitted |
+| `department_exposure` | viewer | same | same `evidence` block |
 | `ontology_inferences` | viewer | bounded reasoner | ≤ 50 facts, `rdf:type` excluded |
 | `data_quality` | analyst | data contract checks | failing checks only |
 | `ontology_classes` | viewer | asserted class hierarchy (`ontology/revora.ttl`) | classes only, sorted |

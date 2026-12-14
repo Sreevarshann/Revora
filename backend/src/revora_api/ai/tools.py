@@ -91,11 +91,29 @@ def _search(c: AppContext, a: SearchArgs) -> list[dict[str, Any]]:
     return [{"id": n.id, "class_name": n.class_name, "label": n.label} for n in hits[: a.limit]]
 
 
+def _compact_evidence(paths: list[dict[str, Any]]) -> dict[str, Any]:
+    """The relationship paths an answer used, without repeating shared edges: each path lists its
+    edge ids, and each edge appears once with its statement and source records. Every entity in
+    the answer is reached through these edges, so an agent can cite them."""
+    edges: dict[str, dict[str, Any]] = {}
+    out_paths = []
+    for path in paths:
+        ids = []
+        for step in path.get("steps", []):
+            ids.append(step["edge_id"])
+            edges.setdefault(
+                step["edge_id"],
+                {"from": step["from"], "to": step["to"], "statement": step["statement"], "sources": step["evidence"]},
+            )
+        out_paths.append({"purpose": path.get("purpose"), "edge_ids": ids})
+    return {"paths": out_paths, "edges": dict(sorted(edges.items()))}
+
+
 def _insight(fn: Callable[..., dict[str, Any]], depth: bool) -> Callable[[AppContext, EntityArgs], dict[str, Any]]:
     def run(c: AppContext, a: EntityArgs) -> dict[str, Any]:
         g = c.graphs.get().graph
         out = fn(g, a.entity_id, c.settings.max_graph_depth) if depth else fn(g, a.entity_id)
-        out.pop("paths", None)  # keep tool output small; the UI shows full paths
+        out["evidence"] = _compact_evidence(out.pop("paths", []))
         return out
 
     return run

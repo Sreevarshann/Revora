@@ -25,6 +25,19 @@ function Value({ v }: { v: unknown }) {
   return <code className="break-all font-mono text-[11.5px] text-ink">{typeof v === "string" ? v : JSON.stringify(v)}</code>;
 }
 
+/** "Breaks a, b" for a change that removes or alters something the named metrics read. */
+export function Breaks({ c }: { c: Change }) {
+  if (c.compatibility !== "breaking") return null;
+  return (
+    <span className="ml-1.5 inline-flex flex-wrap items-center gap-1">
+      <Chip tone="danger">Breaking</Chip>
+      {c.affects_metrics && c.affects_metrics.length > 0 && (
+        <span className="text-[11.5px] text-danger">affects {c.affects_metrics.join(", ")}</span>
+      )}
+    </span>
+  );
+}
+
 function ChangeTable({ changes }: { changes: Change[] }) {
   return (
     <table className="w-full text-[12.5px]">
@@ -35,7 +48,7 @@ function ChangeTable({ changes }: { changes: Change[] }) {
         {changes.map((c, i) => (
           <tr key={i} className="border-t border-hairline align-top">
             <td className="py-1.5 pr-3"><span className="text-muted">{c.object_type}</span> <span className="font-mono text-ink">{c.path}</span></td>
-            <td className="py-1.5 pr-3 text-body">{c.message}</td>
+            <td className="py-1.5 pr-3 text-body">{c.message}<Breaks c={c} /></td>
             <td className="py-1.5 pr-3"><Value v={c.a} /></td>
             <td className="py-1.5"><Value v={c.b} /></td>
           </tr>
@@ -75,6 +88,11 @@ export function CompareResult({ r, baseline }: { r: CompareOut; baseline?: Objec
         {r.identical_text && <Chip tone="verified">Byte-identical</Chip>}
         {r.equivalent === true && <Chip tone="verified">Metric-equivalent (validator)</Chip>}
         {r.equivalent === false && <Chip tone="danger">Not metric-equivalent (validator)</Chip>}
+        {all.some((c) => c.compatibility === "breaking") && (
+          <Chip tone="danger" title="Changes that remove or alter something consumers could rely on">
+            Breaking {all.filter((c) => c.compatibility === "breaking").length}
+          </Chip>
+        )}
         {KINDS.map((k) => {
           const n = all.filter((c) => c.kind === k.kind).length;
           return n ? <Chip key={k.kind} tone={k.tone} title={k.help}>{k.label} {n}</Chip> : null;

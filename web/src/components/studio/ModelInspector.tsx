@@ -13,7 +13,7 @@ import { rovingKeyDown } from "@/lib/ui/roving";
 
 import { Button, Chip, EmptyState, LoadingBlock, Panel } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
-import { ChangeSummary } from "./Compare";
+import { Breaks, ChangeSummary } from "./Compare";
 import { CodeView, Findings, ORIGIN_LABEL, ValidationChip } from "./shared";
 
 type Dialect = { dialect?: string; expression?: string };
@@ -164,7 +164,7 @@ function ProposalRow({ p }: { p: Proposal }) {
               <ChangeSummary changes={changes} baseline={parent.data ? inventory(parent.data.document) : undefined} />
               <ul className="space-y-1 text-[12.5px]">
                 {changes.map((c, i) => (
-                  <li key={i}><span className="text-muted">{c.object_type}</span> <span className="font-mono text-ink">{c.path}</span>: {c.message}</li>
+                  <li key={i}><span className="text-muted">{c.object_type}</span> <span className="font-mono text-ink">{c.path}</span>: {c.message}<Breaks c={c} /></li>
                 ))}
               </ul>
               {/* Through the same-origin proxy: the backend's /api/v1 paths don't exist on this origin. */}

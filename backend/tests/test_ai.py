@@ -242,3 +242,21 @@ def test_insight_tools_cite_the_edges_behind_every_entity_they_name(settings, na
     endpoints = {x for e in ev["edges"].values() for x in (e["from"], e["to"])}
     named = {item["id"] for k in answer_keys for item in data[k]}
     assert named and named <= endpoints, named - endpoints
+
+
+def test_an_unexpected_tool_failure_over_http_is_a_generic_500(settings, monkeypatch):
+    import dataclasses
+
+    def boom(_c, _a):
+        raise RuntimeError("/Users/someone/Revora/backend/.env token=abc123")
+
+    monkeypatch.setitem(
+        ai_tools.TOOLS, "search_entities", dataclasses.replace(ai_tools.TOOLS["search_entities"], run=boom)
+    )
+    c = TestClient(
+        create_app(settings.model_copy(update={"dev_role": Role.ANALYST}), FixtureRepository(), graph_ttl_seconds=0),
+        raise_server_exceptions=False,
+    )
+    r = c.post(f"{T}/search_entities", json={"arguments": {"query": "a"}})
+    assert r.status_code == 500 and r.json()["error"]["code"] == "INTERNAL_ERROR"
+    assert "/Users/" not in r.text and "abc123" not in r.text

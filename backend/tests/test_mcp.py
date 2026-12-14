@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import sys
@@ -99,3 +100,25 @@ def test_stdio_subprocess_round_trip():
     tools, res = anyio.run(main)
     assert "data_quality" not in {t.name for t in tools.tools}  # default role is viewer
     assert not res.is_error and res.structured_content["untrusted_data"]["subject"]["id"] == "Department:D-PAY"
+
+
+def test_an_unexpected_tool_failure_is_a_generic_error_without_internals(settings, monkeypatch):
+    # A bug or unclassified failure inside a tool must not hand its message (paths, values) to the client.
+    from revora_api.ai import tools as ai_tools
+
+    def boom(_c, _a):
+        raise RuntimeError("/Users/someone/Revora/backend/.env token=abc123 at line 7")
+
+    monkeypatch.setitem(
+        ai_tools.TOOLS, "search_entities", dataclasses.replace(ai_tools.TOOLS["search_entities"], run=boom)
+    )
+    res = run(server(settings), lambda c: c.call_tool("search_entities", {"query": "atlas"}))
+    assert res.is_error
+    text = res.content[0].text
+    assert "/Users/" not in text and "abc123" not in text and ".env" not in text
+    assert "failed" in json.loads(text)["error"].lower()
+
+
+def test_an_oversized_unknown_tool_name_is_not_echoed_in_full(settings):
+    res = run(server(settings), lambda c: c.call_tool("x" * 10_000, {}))
+    assert res.is_error and len(res.content[0].text) < 400

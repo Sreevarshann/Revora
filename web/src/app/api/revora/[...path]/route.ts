@@ -4,6 +4,34 @@ import { BACKEND_URL, MAX_BODY_BYTES, TIMEOUT_MS, allowedPath, errorResponse, fo
 
 const tooLarge = () => errorResponse(413, "PAYLOAD_TOO_LARGE", "Request body is too large.");
 
+/**
+ * Reads the body while counting bytes, and stops as soon as it passes `limit`. Content-Length is
+ * optional (chunked uploads have none), so it can't be the only bound. Returns null when too large.
+ */
+async function readBounded(request: NextRequest, limit: number): Promise<Uint8Array | null> {
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out;
+}
+
 async function forward(request: NextRequest, segments: string[], method: "GET" | "POST"): Promise<Response> {
   const path = allowedPath(segments);
   if (!path) return errorResponse(404, "NOT_FOUND", "Unknown API path.");
@@ -14,18 +42,23 @@ async function forward(request: NextRequest, segments: string[], method: "GET" |
   // Bearer tokens pass through unchanged; the backend verifies them. Nothing else is forwarded.
   const authorization = request.headers.get("authorization");
   if (authorization && /^Bearer [\w.~+/=-]{1,8192}$/.test(authorization)) headers.Authorization = authorization;
-  let body: string | undefined;
+  let body: Uint8Array | undefined;
   if (method === "POST") {
-    // Refuse on the declared size before reading; then count real bytes, not UTF-16 units.
+    // Refuse on the declared size before reading, then count bytes while reading. The bytes are
+    // forwarded unchanged: decoding here would silently replace invalid UTF-8.
     const declared = Number(request.headers.get("content-length") ?? "0");
     if (!Number.isFinite(declared) || declared > MAX_BODY_BYTES) return tooLarge();
-    const bytes = await request.arrayBuffer();
-    if (bytes.byteLength > MAX_BODY_BYTES) return tooLarge();
-    body = new TextDecoder().decode(bytes);
+    const bytes = await readBounded(request, MAX_BODY_BYTES);
+    if (bytes === null) return tooLarge();
+    body = bytes;
     headers["Content-Type"] = "application/json";
   }
   try {
-    const res = await fetch(url, { method, headers, body, signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+    // Redirects are not followed: the backend never needs one, and following could carry the
+    // bearer token elsewhere. A 3xx reaches the browser without its Location (not allow-listed).
+    const res = await fetch(url, {
+      method, headers, body: body as BodyInit | undefined, signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store", redirect: "manual",
+    });
     return new Response(await res.arrayBuffer(), { status: res.status, headers: forwardedHeaders(res.headers) });
   } catch (err) {
     const timedOut = err instanceof DOMException && err.name === "TimeoutError";

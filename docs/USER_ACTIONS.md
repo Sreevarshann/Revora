@@ -14,6 +14,8 @@ file or in Git.
 
 ## A. Snowflake: create the two read-only service identities
 
+**Done 2026-12-14 22:10 PST and verified** (`docs/SNOWFLAKE_RECONCILIATION.md` §8).
+
 **What it does.** Runs one worksheet that:
 
 - creates the role `REVORA_API_READER`;
@@ -163,10 +165,25 @@ A magic-link sign-in returns to `/account`.
 
 ---
 
-## E. Snowflake: remove the temporary inspection key (after A is verified)
+## E. Snowflake: remove the temporary inspection key (A is verified, so this can run now)
 
 Once Claude confirms the service identities work, run the removal SQL from
 `docs/LIVE_DEPLOYMENT_SEQUENCE.md` (end of stage 2). It removes only `REVORA_RECON_KEY` and drops
 `REVORA_RECON_RO`. Claude then deletes the local inspection key files and their Keychain entry.
 
 **Success check:** `SHOW ROLES LIKE 'REVORA_RECON_RO'` returns no rows.
+
+---
+
+## F. Optional: harden the PUBLIC role (recommended)
+
+Every Snowflake role inherits `PUBLIC`. On this trial account `PUBLIC` holds Cortex access and
+the learning role, so the service role inherits them (§8 S9). To remove them account-wide, run:
+
+```bash
+pbcopy < ~/Revora/snowflake/admin/011_public_role_hardening.sql
+```
+
+Paste it into Snowsight and choose **Run All** (it uses ACCOUNTADMIN). **Success:** the final
+`SHOW GRANTS TO ROLE PUBLIC` no longer lists `USE AI FUNCTIONS`, `CORTEX_USER` or
+`SNOWFLAKE_LEARNING_ROLE`. To undo, run the same statements as `GRANT … TO ROLE PUBLIC`.

@@ -239,6 +239,25 @@ backend service role will receive explicit grants on it (stage 2 of
 `docs/LIVE_DEPLOYMENT_SEQUENCE.md`). From then on the application can query its values
 independently.
 
+## 8. Service identity verification (REVORA_API_DEV_SVC, 2026-12-14 22:13 PST)
+
+You ran worksheet 010 in Snowsight and reported 21 grants (USAGE ×7, SELECT ×8, REFERENCES ×6), all with `grant_option = false`. Claude then verified with the development key (`backend/.env`), read-only:
+
+| # | Check | Query ID | Result |
+|---|---|---|---|
+| S1 | Identity | `01c914b3-020e-0b45-0035-bac3000331b2` | `CURRENT_USER = REVORA_API_DEV_SVC`, role `REVORA_API_READER`, warehouse `REVORA_DEV_WH`, **no secondary roles**. Available roles: `REVORA_API_READER`, `PUBLIC`, `SNOWFLAKE_LEARNING_ROLE` (the last two inherited through PUBLIC; see S9) |
+| S2 | Grants to the role | `01c914b3-020e-266e-0035-bac3000431ae`, `01c914b3-020e-0b45-0035-bac3000331b6` | Exactly 21, granted by ACCOUNTADMIN, no grant option. SELECT on: the semantic view `SEMANTICS.SERVICE_HEALTH_V2`; `CORE.APPLICATIONS`, `CLOUD_RESOURCES`, `DEPARTMENTS`, `INCIDENTS`; `GOVERNANCE.OSSIE_MODEL_REGISTRY`, `OSSIE_RT_TEST_LOG`; `ONTOLOGY.ENTITY_RELATIONSHIPS` |
+| S3 | Grants to the user | `01c914b3-020e-1b5e-0035-bac30003d19e` | Only `USAGE ON ROLE REVORA_API_READER` |
+| S4 | Semantic views visible | `01c914b3-020e-29c6-0035-bac300053036` | All 6, including `SEMANTICS.SERVICE_HEALTH_V2` (the recon role could not see it, Q38) |
+| S5 | `ALTER WAREHOUSE REVORA_DEV_WH SET AUTO_SUSPEND = 60` (the current value) | `01c914b3-020e-24e0-0035-bac3000411a2` | **Denied** (needs MODIFY) |
+| S6 | `SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` | `01c914b3-020e-24ac-0035-bac30004417a` | **Denied** (no access to the schema) |
+| S7 | `CREATE TEMPORARY TABLE` in `CORE` | `01c914b3-020e-24e0-0035-bac30004119e` | **Succeeded**. Snowflake does not require CREATE TABLE for temporary tables ([CREATE TABLE](https://docs.snowflake.com/en/sql-reference/sql/create-table), access control). The table was session-scoped and dropped when the probe's session closed. Expected platform behaviour, not a grant |
+| S8 | Live tests (`REVORA_SNOWFLAKE_IT=1 pytest -m snowflake tests/test_snowflake_live.py`) | (per query in the logs) | **7/7 passed**: non-admin role, summary 5/4/1/2/1/1/1/2, contract tables, repeatable bounded reads, every entity table, semantic-view listing, native metrics equal to CORE |
+| S9 | Grants to PUBLIC (inherited by every role) | `01c914b3-020e-24e0-0035-bac3000411a6` | Account defaults include `USE AI FUNCTIONS`, `SNOWFLAKE.CORTEX_USER`, `SNOWFLAKE_LEARNING_ROLE` (OPERATE on `SNOWFLAKE_LEARNING_WH`, not covered by the resource monitor) and usage on the sample database. **Finding**: unreachable from Revora's fixed queries, but reachable with a stolen key. Optional fix, prepared and not executed: `snowflake/admin/011_public_role_hardening.sql` |
+| S10 | API end to end, in-process with live Snowflake: `/health/ready`, `/api/v1/incidents/summary`, `/api/v1/incidents/summary/native` | `01c914b5-020e-1b5e-0035-bac30003d1a6`, `01c914b5-020e-24e0-0035-bac3000411b6`, `01c914b5-020e-0b45-0035-bac3000331be` | Ready as `REVORA_API_READER`. CORE summary 5/4/1/2/1/1/1/2. The native Semantic View metrics are **equal to CORE (no differences)**, with both query IDs in the response. A repeat call within 60 s is served from the cache (2 ms, no query) |
+
+Note: the S7 probe was meant as a denial check. It was harmless because temporary tables are session-scoped, but it was a poor choice of probe.
+
 ## Findings about the inspection access itself
 
 - `CURRENT_AVAILABLE_ROLES()` in the restricted session listed every role granted to your user,

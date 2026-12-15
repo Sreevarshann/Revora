@@ -185,6 +185,7 @@ The fix is a privilege decision for you, not something to work around: either ru
 | Supabase sign-in, JWT verification (JWKS ≤ 600 s, no key memoisation), RLS migration, proposals, reviews (API and Studio UI), preferences (API and Account UI) | **Project live (free plan; migration, hook, ES256, URLs done by you).** Anonymous and denial paths verified against the real project (`docs/SUPABASE_AUTH.md`). A real signed-in session is pending your sign-in |
 | Trusted-proxy client addresses, SYSADMIN refusal, Render Blueprint, deployment config tests | Locally tested (`docs/DEPLOYMENT.md`) |
 | Render and Vercel | Prepared; **on hold by your decision (2026-12-15) until the UI redesign** |
+| UI redesign: three concepts (`/concepts/observatory`, `/briefing`, `/canvas`) on the live API | **Built; awaiting your choice.** Checked in the browser at 1440, 1024 and 390 px; layout defects fixed (`docs/UI_REDESIGN.md`). Branch `feat/redesign-concepts`, not merged |
 | Temporary inspection key `REVORA_RECON_KEY` / `REVORA_RECON_RO` | Still present (expires 2026-12-21); removal SQL ready (action E) after A is verified |
 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` listing of `SERVICE_HEALTH_V2` | **Verified** (Q47, Q48): listed with its 8 metrics |
 

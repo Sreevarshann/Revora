@@ -349,3 +349,78 @@ td {
 .rv-canvas .react-flow__attribution a {
   color: var(--canvas-muted);
 }
+
+/* ------------------------------------------------------------------
+   Design-concept prototypes (/concepts/*), 2026-12-15. Three candidate
+   directions for the redesign; each is scoped to its own root element.
+   ------------------------------------------------------------------ */
+[data-concept="observatory"] {
+  /* A: cinematic dark: luminous graph, glass panels */
+  --o-bg: #06070b;
+  --o-bg-2: #0b0e15;
+  --o-surface: #10141d;
+  --o-glass: rgba(18, 23, 34, 0.62);
+  --o-glass-strong: rgba(22, 28, 41, 0.86);
+  --o-line: rgba(148, 163, 196, 0.14);
+  --o-line-strong: rgba(148, 163, 196, 0.28);
+  --o-ink: #eef2fa;
+  --o-body: #c3cad9;
+  --o-muted: #8a93a8;
+  --o-faint: #4b5468;
+  --o-cyan: #5ee1ff;
+  --o-violet: #8f7dff;
+  --o-mint: #46e3ad;
+  --o-amber: #ffbe55;
+  --o-rose: #ff5f7a;
+  --o-glow-cyan: rgba(94, 225, 255, 0.38);
+  --o-glow-violet: rgba(143, 125, 255, 0.32);
+  --o-glow-rose: rgba(255, 95, 122, 0.4);
+  color-scheme: dark;
+  background: var(--o-bg);
+  color: var(--o-body);
+}
+[data-concept="briefing"] {
+  /* B: editorial briefing: warm paper, serif storytelling */
+  --b-paper: #f4efe4;
+  --b-paper-2: #ebe4d4;
+  --b-card: #fbf8f1;
+  --b-ink: #1a1915;
+  --b-body: #3b3932;
+  --b-muted: #77705f;
+  --b-rule: #d6cdb9;
+  --b-rule-strong: #b9ae95;
+  --b-oxblood: #8e2c1c;
+  --b-oxblood-soft: #f1ddd5;
+  --b-teal: #1d5b58;
+  --b-teal-soft: #d9e8e4;
+  --b-gold: #c99a2e;
+  --b-highlight: #f3dc8b;
+  --b-shadow: rgba(60, 48, 24, 0.12);
+  color-scheme: light;
+  background: var(--b-paper);
+  color: var(--b-body);
+}
+[data-concept="canvas"] {
+  /* C: spatial canvas: bright, bento tiles, electric gradient, command-first */
+  --c-bg: #f6f6f9;
+  --c-surface: #ffffff;
+  --c-surface-2: #f0f0f5;
+  --c-line: #e6e6ee;
+  --c-line-strong: #d3d3df;
+  --c-ink: #0c0c14;
+  --c-body: #3a3a48;
+  --c-muted: #6e6e80;
+  --c-faint: #a5a5b6;
+  --c-indigo: #5146ff;
+  --c-magenta: #e5409a;
+  --c-amber: #f5a524;
+  --c-green: #12a56e;
+  --c-red: #e5383b;
+  --c-indigo-soft: #ecebff;
+  --c-magenta-soft: #fde8f3;
+  --c-shadow: rgba(23, 23, 64, 0.08);
+  --c-shadow-strong: rgba(23, 23, 64, 0.18);
+  color-scheme: light;
+  background: var(--c-bg);
+  color: var(--c-body);
+}

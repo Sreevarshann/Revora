@@ -150,6 +150,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const rail = desktop && collapsed;
   const hidden = !desktop && !open;
 
+  // Design-concept prototypes (/concepts/*) bring their own full-screen chrome.
+  if (pathname.startsWith("/concepts")) return <>{children}</>;
+
   return (
     <div className="flex min-h-dvh">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded focus:bg-panel focus:px-3 focus:py-2 focus:shadow-elev-2">

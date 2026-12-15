@@ -8,7 +8,7 @@ import { openExplorer } from "./helpers";
  * accessibility-tree assertions standing in for what a screen reader announces. Passing these
  * does not establish WCAG conformance; see docs/END_TO_END_QUALITY_REPORT.md.
  */
-const ROUTES = ["/", "/explorer", "/intelligence", "/bridge", "/semantic-views", "/studio", "/studio/compare", "/studio/roundtrip", "/system"];
+const ROUTES = ["/", "/explorer", "/intelligence", "/bridge", "/semantic-views", "/studio", "/studio/compare", "/studio/roundtrip", "/governance", "/system", "/signin"];
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function settle(page: Page) {
@@ -18,7 +18,9 @@ async function settle(page: Page) {
 
 async function axe(page: Page) {
   // Scan the resting state: entrance animations and colour transitions would be sampled mid-flight.
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+  // Ambient loops (the live-status ping, the critical-incident pulse) never settle, so they are skipped.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
   const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   return r.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 4).map((n) => n.target.join(" ")).join(" | ")}`);
 }
@@ -38,7 +40,7 @@ for (const theme of ["light", "dark"] as const) {
 test("axe: explorer with the inspector open and a guided answer shown, every mode", async ({ page }) => {
   await openExplorer(page);
   for (const mode of ["Simple", "Explore", "Expert"]) {
-    await page.getByRole("radio", { name: mode }).click();
+    await page.getByRole("radiogroup", { name: "Graph detail" }).getByRole("radio", { name: mode }).click();
     await page.locator(".react-flow__node[data-id='Application:A-ATLAS']").click();
     await page.getByRole("button", { name: "Is anything wrong right now?" }).click();
     await settle(page);
@@ -72,7 +74,7 @@ test("graph entities announce their class, name and open incidents", async ({ pa
   // the mode hint is a polite live region, so switching modes is announced
   const hint = page.locator("p[aria-live=polite]").filter({ hasText: "Simple:" });
   await expect(hint).toBeAttached();
-  await page.getByRole("radio", { name: "Expert" }).click();
+  await page.getByRole("radiogroup", { name: "Graph detail" }).getByRole("radio", { name: "Expert" }).click();
   await expect(page.locator("p[aria-live=polite]").filter({ hasText: "Expert:" })).toBeAttached();
 });
 

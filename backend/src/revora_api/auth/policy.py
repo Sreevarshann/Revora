@@ -32,7 +32,16 @@ def current_principal(request: Request) -> Principal:
         )
         raise
     request.state.principal = principal
+    if principal.method == "oidc":
+        # Kept for storage that enforces row-level security with the caller's own token
+        # (Supabase). Never logged and never returned.
+        request.state.bearer_token = request.headers.get("authorization", "").partition(" ")[2].strip()
     return principal
+
+
+def bearer_token(request: Request) -> str | None:
+    token: str | None = getattr(request.state, "bearer_token", None)
+    return token or None
 
 
 def require(role: Role) -> Callable[..., Principal]:

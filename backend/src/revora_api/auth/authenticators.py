@@ -8,7 +8,7 @@ import jwt
 from ..errors import ApiError
 from ..logging_setup import log
 from ..settings import Settings
-from .model import Principal, Role, roles_from_claim
+from .model import Principal, Role, claim_at, roles_from_claim
 
 logger = logging.getLogger("revora.auth")
 
@@ -36,7 +36,7 @@ MAX_SUBJECT_LENGTH = 255
 
 
 class Authenticator(Protocol):
-    method: Literal["oidc", "development"]
+    method: Literal["oidc", "development", "anonymous"]
 
     def authenticate(self, authorization: str | None) -> Principal: ...
 
@@ -62,7 +62,7 @@ class OidcAuthenticator:
     which would let a public key be used as a shared secret), `iss`, `aud`, `exp`, `nbf`, `iat`,
     and a non-empty `sub`. The JWKS URL comes from settings only, never from the token."""
 
-    method: Literal["oidc", "development"] = "oidc"
+    method: Literal["oidc", "development", "anonymous"] = "oidc"
     ALLOWED_ALGORITHMS = frozenset({"RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384"})
 
     def __init__(self, settings: Settings, jwks: _JwksSource | None = None) -> None:
@@ -76,11 +76,23 @@ class OidcAuthenticator:
         self.algorithms = sorted(algs)
         self.roles_claim = settings.oidc_roles_claim
         self.leeway = settings.oidc_leeway_seconds
+        self.anonymous = settings.anonymous_access == "viewer"
+        # Only the JWK *set* is cached, and it expires after `lifespan`. `cache_keys` stays off:
+        # PyJWT memoises keys by kid with no expiry, so a revoked key that keeps its kid would be
+        # trusted until the process restarts.
         self.jwks: _JwksSource = jwks or jwt.PyJWKClient(
-            settings.oidc_jwks_url, cache_keys=True, lifespan=3600, timeout=5
+            settings.oidc_jwks_url,
+            cache_jwk_set=True,
+            cache_keys=False,
+            lifespan=settings.oidc_jwks_cache_seconds,
+            timeout=5,
         )
 
     def authenticate(self, authorization: str | None) -> Principal:
+        if not authorization and self.anonymous:
+            # The public demo: no token at all means an anonymous viewer. A token that is present
+            # but invalid is still refused below; it never falls back to anonymous.
+            return ANONYMOUS
         token = _bearer(authorization)
         try:
             header = jwt.get_unverified_header(token)
@@ -110,7 +122,7 @@ class OidcAuthenticator:
         sub = claims.get("sub")
         if not isinstance(sub, str) or not sub.strip() or len(sub) > MAX_SUBJECT_LENGTH:
             raise Unauthenticated("The access token has no valid subject.")
-        roles, unknown = roles_from_claim(claims.get(self.roles_claim))
+        roles, unknown = roles_from_claim(claim_at(claims, self.roles_claim))
         name = claims.get("name") if isinstance(claims.get("name"), str) else None
         return Principal(
             subject=sub,
@@ -123,11 +135,19 @@ class OidcAuthenticator:
         )
 
 
+ANONYMOUS = Principal(
+    subject="anonymous",
+    roles=frozenset({Role.VIEWER}),
+    method="anonymous",
+    display_name="Public demo visitor",
+)
+
+
 class DevAuthenticator:
     """REVORA_AUTH_MODE=disabled, development and test only. Every request acts as one local
     principal with REVORA_DEV_ROLE. It is labelled 'development' wherever the principal is shown."""
 
-    method: Literal["oidc", "development"] = "development"
+    method: Literal["oidc", "development", "anonymous"] = "development"
 
     def __init__(self, settings: Settings) -> None:
         if settings.env.value == "production":

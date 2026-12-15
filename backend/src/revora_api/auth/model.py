@@ -28,7 +28,7 @@ ROLE_NAMES: dict[str, Role] = {r.label: r for r in Role} | {r.name.lower(): r fo
 class Principal:
     subject: str
     roles: frozenset[Role]
-    method: Literal["oidc", "development"]
+    method: Literal["oidc", "development", "anonymous"]
     issuer: str | None = None
     expires_at: int | None = None
     display_name: str | None = None
@@ -40,6 +40,16 @@ class Principal:
 
     def has(self, role: Role) -> bool:
         return self.highest is not None and self.highest >= role
+
+
+def claim_at(claims: dict[str, object], path: str) -> object:
+    """The value at a dotted claim path, or None. Only nested JSON objects are followed."""
+    value: object = claims
+    for part in path.split("."):
+        if not isinstance(value, dict):
+            return None
+        value = value.get(part)
+    return value
 
 
 def roles_from_claim(value: object) -> tuple[frozenset[Role], tuple[str, ...]]:

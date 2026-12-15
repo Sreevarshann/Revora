@@ -130,3 +130,25 @@ describe("proxy route", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 });
+
+describe("session token forwarding", () => {
+  it("adds the signed-in session's access token when the browser sends none", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth/server", () => ({ accessToken: async () => "eyJhbGciOiJFUzI1NiJ9.e30.sig" }));
+    const { GET: get } = await import("../route");
+    const calls = backend();
+    await get(new NextRequest("http://localhost/api/revora/api/v1/system/whoami"), ctx(["api", "v1", "system", "whoami"]));
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe("Bearer eyJhbGciOiJFUzI1NiJ9.e30.sig");
+    vi.doUnmock("@/lib/auth/server");
+  });
+
+  it("sends no Authorization for signed-out visitors and never forwards a malformed token", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth/server", () => ({ accessToken: async () => "bad token\nX-Injected: 1" }));
+    const { GET: get } = await import("../route");
+    const calls = backend();
+    await get(new NextRequest("http://localhost/api/revora/api/v1/graph"), ctx(["api", "v1", "graph"]));
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBeUndefined();
+    vi.doUnmock("@/lib/auth/server");
+  });
+});

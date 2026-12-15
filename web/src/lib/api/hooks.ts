@@ -78,6 +78,9 @@ export const useIncidentSummary = () =>
     retry: false,
   });
 
+export const useWhoAmI = () =>
+  useQuery({ queryKey: ["system", "whoami"], queryFn: ({ signal }) => apiGet<T.WhoAmI>("api/v1/system/whoami", { signal }), retry: false });
+
 export const useNativeSummary = (enabled: boolean) =>
   useQuery({
     queryKey: ["incidents", "summary", "native"],

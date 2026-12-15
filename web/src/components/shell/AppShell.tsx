@@ -24,6 +24,7 @@ import { DESKTOP_QUERY, useMedia } from "@/lib/ui/useMedia";
 import { RevoraMark } from "../brand/RevoraMark";
 import { cx } from "../ui/cx";
 import { CommandPalette, PaletteTrigger } from "./CommandPalette";
+import { AccountLink } from "./AccountLink";
 import { DataSourceBadge } from "./DataSourceBadge";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -263,6 +264,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-1.5">
             {!desktop && <PaletteTrigger compact onOpen={() => setPalette(true)} />}
             <DataSourceBadge />
+            <AccountLink />
             <ThemeToggle />
           </div>
         </header>

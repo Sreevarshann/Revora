@@ -281,6 +281,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your display preferences */
+        get: operations["get_preferences_api_v1_me_preferences_get"];
+        put?: never;
+        /** Save your display preferences */
+        post: operations["save_preferences_api_v1_me_preferences_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ontology": {
         parameters: {
             query?: never;
@@ -565,6 +583,24 @@ export interface paths {
         get: operations["proposal_export_api_v1_semantic_proposals__proposal_id__export_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/semantic/proposals/{proposal_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review history, oldest first */
+        get: operations["proposal_reviews_api_v1_semantic_proposals__proposal_id__reviews_get"];
+        put?: never;
+        /** Record a review decision (administrators; never on your own proposal; nothing is applied) */
+        post: operations["review_proposal_api_v1_semantic_proposals__proposal_id__reviews_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1697,6 +1733,21 @@ export interface components {
             /** To */
             to: string;
         };
+        /** PreferencesBody */
+        PreferencesBody: {
+            /**
+             * Explorer Mode
+             * @default simple
+             * @enum {string}
+             */
+            explorer_mode: "simple" | "explore" | "expert";
+            /**
+             * Theme
+             * @default system
+             * @enum {string}
+             */
+            theme: "light" | "dark" | "system";
+        };
         /** ProposalDetailOut */
         ProposalDetailOut: {
             /** Author */
@@ -1931,6 +1982,44 @@ export interface components {
             /** Relationship Types */
             relationship_types: components["schemas"]["RelationshipTypeOut"][];
         };
+        /** ReviewHistoryOut */
+        ReviewHistoryOut: {
+            /** Proposal Id */
+            proposal_id: string;
+            /** Reviews */
+            reviews: components["schemas"]["ReviewOut"][];
+            /** State */
+            state: string;
+        };
+        /** ReviewOut */
+        ReviewOut: {
+            /** Comment */
+            comment: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decision */
+            decision: string;
+            /** Proposal Id */
+            proposal_id: string;
+            /** Reviewer */
+            reviewer: string;
+        };
+        /** ReviewRequest */
+        ReviewRequest: {
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "changes_requested" | "rejected";
+        };
         /** RoundTripOut */
         RoundTripOut: {
             /** Batch Version */
@@ -2151,7 +2240,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "oidc" | "development";
+            method: "oidc" | "development" | "anonymous";
             /** Roles */
             roles: string[];
             /** Subject */
@@ -2620,6 +2709,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IncidentImpactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preferences_api_v1_me_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesBody"];
+                };
+            };
+        };
+    };
+    save_preferences_api_v1_me_preferences_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesBody"];
                 };
             };
             /** @description Validation Error */
@@ -3108,6 +3250,72 @@ export interface operations {
                 };
                 content: {
                     "application/yaml": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proposal_reviews_api_v1_semantic_proposals__proposal_id__reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_proposal_api_v1_semantic_proposals__proposal_id__reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"];
                 };
             };
             /** @description Validation Error */

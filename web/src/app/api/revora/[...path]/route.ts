@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { BACKEND_URL, MAX_BODY_BYTES, TIMEOUT_MS, allowedPath, errorResponse, forwardedHeaders } from "@/lib/api/proxy";
+import { accessToken } from "@/lib/auth/server";
 
 const tooLarge = () => errorResponse(413, "PAYLOAD_TOO_LARGE", "Request body is too large.");
 
@@ -40,8 +41,14 @@ async function forward(request: NextRequest, segments: string[], method: "GET" |
   const rid = request.headers.get("x-request-id");
   if (rid) headers["X-Request-ID"] = rid;
   // Bearer tokens pass through unchanged; the backend verifies them. Nothing else is forwarded.
+  // Without one, the signed-in session's access token (httpOnly cookie, refreshed here) is used;
+  // signed-out visitors reach the backend without a token (the public read-only demo).
   const authorization = request.headers.get("authorization");
   if (authorization && /^Bearer [\w.~+/=-]{1,8192}$/.test(authorization)) headers.Authorization = authorization;
+  else {
+    const token = await accessToken();
+    if (token && /^[\w.~+/=-]{1,8192}$/.test(token)) headers.Authorization = `Bearer ${token}`;
+  }
   let body: Uint8Array | undefined;
   if (method === "POST") {
     // Refuse on the declared size before reading, then count bytes while reading. The bytes are

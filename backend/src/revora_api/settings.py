@@ -17,7 +17,7 @@ from .auth.model import ROLE_NAMES, Role
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 IDENTIFIER = re.compile(r"^[A-Z_][A-Z0-9_$]*$")
-FORBIDDEN_ROLES = {"ACCOUNTADMIN", "SECURITYADMIN", "ORGADMIN", "USERADMIN"}
+FORBIDDEN_ROLES = {"ACCOUNTADMIN", "SECURITYADMIN", "SYSADMIN", "ORGADMIN", "USERADMIN"}
 
 
 class Environment(StrEnum):
@@ -92,6 +92,10 @@ class Settings(BaseSettings):
     quality_max_rows: int = Field(default=5_000, ge=10, le=100_000)
     dry_run_max_rows: int = Field(default=10_000, ge=1, le=100_000)
     rate_limit_enabled: bool = True
+    # Client address for rate limiting (see clientip.py). The shared secret authenticates the
+    # Next.js proxy, which then names the visitor; hops count trusted load balancers.
+    proxy_shared_secret: SecretStr | None = None
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
     rate_limit_ip_per_minute: int = Field(default=600, ge=1, le=100_000)
     rate_limit_ip_burst: int = Field(default=120, ge=1, le=10_000)
     rate_limit_expensive_per_minute: int = Field(default=30, ge=1, le=10_000)
@@ -172,6 +176,9 @@ class Settings(BaseSettings):
                 raise ValueError("production CORS origins must be https://")
             if not self.rate_limit_enabled:
                 raise ValueError("rate limiting cannot be disabled in production")
+            secret = self.proxy_shared_secret
+            if secret is not None and len(secret.get_secret_value()) < 32:
+                raise ValueError("REVORA_PROXY_SHARED_SECRET must be at least 32 characters in production")
             if self.supabase_url is not None and not self.supabase_url.startswith("https://"):
                 raise ValueError("REVORA_SUPABASE_URL must be an https:// URL in production")
         if (self.supabase_url is None) != (self.supabase_publishable_key is None):

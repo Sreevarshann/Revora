@@ -273,10 +273,14 @@ def cmd_validate(rep: Report, path: str, schema_path: str | None, no_schema: boo
                 refs = QUALIFIED_REF.findall(bare)
                 if not refs:
                     rep.add("V032", f"metric '{xname}' [{dialect}] has no dataset.field reference", xpath)
+                # QUALIFIED_REF matches only unquoted identifiers, which SQL resolves without regard
+                # to case (Snowflake's own export writes them in lowercase), so match case-insensitively.
+                ds_upper = {n.upper(): n for n in datasets}
                 for ds_name, fld in refs:
-                    if ds_name not in datasets:
+                    declared = ds_upper.get(ds_name.upper())
+                    if declared is None:
                         rep.add("V033", f"metric '{xname}' [{dialect}] references unknown dataset '{ds_name}'", xpath)
-                    elif fld not in fields_by_ds[ds_name]:
+                    elif fld.upper() not in {f.upper() for f in fields_by_ds[declared]}:
                         rep.add("V033", f"metric '{xname}' [{dialect}] references undeclared field '{ds_name}.{fld}'", xpath)
                 if not re.search(AGGREGATES, bare, re.I):
                     rep.add("V034", f"metric '{xname}' [{dialect}] has no aggregate function "

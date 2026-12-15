@@ -11,9 +11,16 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const interTight = Inter_Tight({ subsets: ["latin"], variable: "--font-inter-tight", weight: ["600"] });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
+const DESCRIPTION = "Enterprise semantic intelligence: ontology graph, Apache Ossie models and Snowflake semantic views.";
+
 export const metadata: Metadata = {
+  // Absolute URLs for the social preview; on Vercel without REVORA_SITE_URL, Next.js falls back to the deployment URL.
+  ...(process.env.REVORA_SITE_URL ? { metadataBase: new URL(process.env.REVORA_SITE_URL) } : {}),
   title: { default: "Revora", template: "%s · Revora" },
-  description: "Enterprise semantic intelligence: ontology graph, Apache Ossie models and Snowflake semantic views.",
+  description: DESCRIPTION,
+  applicationName: "Revora",
+  openGraph: { type: "website", siteName: "Revora", title: "Revora — Enterprise Semantic Intelligence", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "Revora — Enterprise Semantic Intelligence", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

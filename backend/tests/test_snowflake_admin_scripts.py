@@ -267,8 +267,8 @@ def test_only_usage_select_and_references_are_granted_and_only_to_the_reader():
     for forbidden in (
         "OWNERSHIP",
         "ALL PRIVILEGES",
-        "FUTURE TABLES",
-        "ALL TABLES",
+        "FUTURE",
+        " ON ALL ",
         "INSERT",
         "MODIFY",
         "OPERATE",
@@ -286,14 +286,42 @@ def test_select_grants_are_exactly_the_tables_the_backend_reads():
         f"{DB}.{GOVERNANCE_SCHEMA}.{REGISTRY_TABLE}",
         f"{DB}.{GOVERNANCE_SCHEMA}.{TEST_LOG_TABLE}",
     }
-    selected = {t.removeprefix("TABLE ").removeprefix("VIEW ") for p, t, _ in _grants() if p == "SELECT"}
+    selected = {
+        t.removeprefix("TABLE ").removeprefix("VIEW ")
+        for p, t, _ in _grants()
+        if p == "SELECT" and not t.startswith("SEMANTIC VIEW ")
+    }
     assert selected == backend
+
+
+SEMANTIC_VIEWS = {
+    f"{DB}.SEMANTICS.SERVICE_HEALTH",
+    f"{DB}.SEMANTICS.SERVICE_HEALTH_OSSIE_TEST",
+    f"{DB}.SEMANTICS.SERVICE_HEALTH_V2",
+    f"{DB}.QUALITY.OSSIE_RT_FIXTURE",
+    f"{DB}.QUALITY.OSSIE_RT_FIXTURE_GEN2",
+    f"{DB}.QUALITY.OSSIE_RT_SERVICE_HEALTH_V2",
+}
+
+
+def test_semantic_view_grants_name_each_existing_view_and_select_only_the_promoted_one():
+    """No ON ALL / ON FUTURE grants: a view created later stays invisible until a reviewed grant
+    names it. SELECT (data access) is granted on the promoted SERVICE_HEALTH_V2 only."""
+    refs = [t for p, t, _ in _grants() if p == "REFERENCES"]
+    assert all(t.startswith("SEMANTIC VIEW ") for t in refs)
+    assert sorted(t.removeprefix("SEMANTIC VIEW ") for t in refs) == sorted(SEMANTIC_VIEWS)
+    semantic_select = [t for p, t, _ in _grants() if p == "SELECT" and t.startswith("SEMANTIC VIEW ")]
+    assert semantic_select == [f"SEMANTIC VIEW {DB}.SEMANTICS.SERVICE_HEALTH_V2"]
+    code = _code(ADMIN).upper()
+    assert "SEMANTIC VIEWS IN SCHEMA" not in code and "ON FUTURE" not in code
 
 
 def test_object_kinds_match_the_live_account():
     """ENTITY_RELATIONSHIPS is a view in Snowflake (live inspection, 2026-12-14); GRANT ... ON TABLE
     on a view fails, so the kind must match."""
-    kinds = {t.split()[1]: t.split()[0] for p, t, _ in _grants() if p == "SELECT"}
+    kinds = {
+        t.split()[1]: t.split()[0] for p, t, _ in _grants() if p == "SELECT" and not t.startswith("SEMANTIC VIEW ")
+    }
     assert kinds[f"{DB}.{RELATIONSHIPS_SCHEMA}.{RELATIONSHIPS_TABLE}"] == "VIEW"
     assert {k for n, k in kinds.items() if n != f"{DB}.{RELATIONSHIPS_SCHEMA}.{RELATIONSHIPS_TABLE}"} == {"TABLE"}
 
@@ -303,24 +331,35 @@ def test_schema_usage_matches_tables_and_semantic_view_schemas():
         t.removeprefix("SCHEMA ").split(".")[1] for p, t, _ in _grants() if p == "USAGE" and t.startswith("SCHEMA")
     }
     tables = {t.split(".")[1] for p, t, _ in _grants() if p == "SELECT"}
-    views = {re.search(r"SCHEMA \w+\.(\w+)", t).group(1) for p, t, _ in _grants() if p == "REFERENCES"}  # type: ignore[union-attr]
+    views = {t.split(".")[1] for p, t, _ in _grants() if p == "REFERENCES"}
     assert usage == tables | views == {"CORE", "ONTOLOGY", "GOVERNANCE", "SEMANTICS", "QUALITY"}
-    assert all("SEMANTIC VIEWS" in t for p, t, _ in _grants() if p == "REFERENCES")
 
 
-def test_service_user_is_key_pair_only_with_no_secondary_roles():
-    user = re.search(r"CREATE USER IF NOT EXISTS REVORA_API_SVC(.*?);", _code(ADMIN), re.S)
-    assert user is not None
-    props = " ".join(user.group(1).split())
-    assert "TYPE = SERVICE" in props and f"DEFAULT_ROLE = {ROLE}" in props
-    assert "DEFAULT_SECONDARY_ROLES = ()" in props
+@pytest.mark.parametrize("user", ["REVORA_API_SVC", "REVORA_API_DEV_SVC"])
+def test_service_users_are_key_pair_only_with_no_secondary_roles(user):
+    created = re.search(rf"CREATE USER IF NOT EXISTS {user}\b(.*?);", _code(ADMIN), re.S)
+    altered = re.search(rf"ALTER USER {user} SET TYPE(.*?);", _code(ADMIN), re.S)
+    assert created is not None and altered is not None
+    for props in (" ".join(created.group(1).split()), "TYPE " + " ".join(altered.group(1).split())):
+        assert "TYPE = SERVICE" in props and f"DEFAULT_ROLE = {ROLE}" in props
+        assert "DEFAULT_SECONDARY_ROLES = ()" in props
+        assert "PASSWORD" not in props
+
+
+def test_production_and_development_identities_are_separate():
     assert re.findall(r"GRANT ROLE (\w+) TO (ROLE|USER) (\w+);", _code(ADMIN)) == [
         (ROLE, "ROLE", "SYSADMIN"),
         (ROLE, "USER", "REVORA_API_SVC"),
+        (ROLE, "USER", "REVORA_API_DEV_SVC"),
+    ]
+    keys = re.findall(r"ALTER USER (\w+) SET RSA_PUBLIC_KEY = '<(\w+)>';", _code(ADMIN))
+    assert keys == [
+        ("REVORA_API_SVC", "PASTE_PROD_PUBLIC_KEY_BODY"),
+        ("REVORA_API_DEV_SVC", "PASTE_DEV_PUBLIC_KEY_BODY"),
     ]
 
 
 def test_no_key_material_is_committed():
-    assert "<PASTE_PUBLIC_KEY_BODY>" in ADMIN
+    assert "<PASTE_PROD_PUBLIC_KEY_BODY>" in ADMIN and "<PASTE_DEV_PUBLIC_KEY_BODY>" in ADMIN
     assert not re.search(r"MII[A-Za-z0-9+/]{20,}", ADMIN + SHEET)
     assert "PRIVATE KEY" not in (ADMIN + SHEET).upper()

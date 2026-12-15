@@ -16,11 +16,11 @@ There are four manual operations in total:
 |---|---|---|---|
 | 1 | Snowsight | Paste `snowflake/worksheets/mission8_controlled_execution.sql`, then **Run All**. Download the last result grid | ~1 min |
 | 2 | Terminal | Generate a key pair (three commands, below) | ~1 min |
-| 3 | Snowsight | Paste `snowflake/admin/010_revora_api_readonly_service_user.sql`, replace the one placeholder with your public key body, then **Run All** | ~1 min |
+| 3 | Snowsight | Paste the filled copy of `snowflake/admin/010_revora_api_readonly_service_user.sql` written by `tools/snowflake_service_user_setup.sh` (no placeholders left), then **Run All** | ~1 min |
 | 4 | Terminal | Fill in `backend/.env` and run the live harness | ~2 min |
 
-Order matters: the service role's `ON ALL SEMANTIC VIEWS` grant should run after the rehearsal
-view exists. (The `ON FUTURE` grant would also cover a later view.)
+Order matters: script 010 names each semantic view, including `SEMANTICS.SERVICE_HEALTH_V2`,
+so it runs after the Mission 9 promotion. A view created later needs its own reviewed grant.
 
 ---
 
@@ -173,13 +173,13 @@ Fingerprint, which should match `RSA_PUBLIC_KEY_FP` in step 3's verification out
 openssl rsa -pubin -in ~/.revora/keys/revora_api_svc.pub -outform DER | openssl dgst -sha256 -binary | openssl enc -base64
 ```
 
-## Step 3: Read-only role and service user (USERADMIN and SECURITYADMIN)
+## Step 3: Read-only role and service users (USERADMIN and SECURITYADMIN)
 
 File: [`snowflake/admin/010_revora_api_readonly_service_user.sql`](../snowflake/admin/010_revora_api_readonly_service_user.sql)
 
-1. Paste the file into a new worksheet.
-2. Replace `<PASTE_PUBLIC_KEY_BODY>` with the one-line public key body from step 2.
-3. Click **Run All**. Every statement is idempotent.
+1. Paste the filled copy (`~/.revora/010_revora_api_svc.sql`, on your clipboard after the setup
+   script) into a new worksheet. The two key placeholders are already replaced.
+2. Click **Run All**. Every statement is idempotent.
 
 The script uses `USERADMIN` (role and user) and `SECURITYADMIN` (grants). Your login can switch to
 both because it holds ACCOUNTADMIN. **ACCOUNTADMIN itself is not used, and the backend never gets
@@ -197,18 +197,22 @@ drift apart.
 | `USAGE` on `REVORA_DB` and schemas `CORE`, `ONTOLOGY`, `GOVERNANCE`, `SEMANTICS`, `QUALITY` | Name resolution, `INFORMATION_SCHEMA.COLUMNS`, `SHOW SEMANTIC VIEWS` |
 | `SELECT` on `CORE.DEPARTMENTS`, `CORE.APPLICATIONS`, `CORE.CLOUD_RESOURCES`, `CORE.INCIDENTS`, `ONTOLOGY.ENTITY_RELATIONSHIPS` | Entity graph, incidents and incident summary |
 | `SELECT` on `GOVERNANCE.OSSIE_MODEL_REGISTRY` and `GOVERNANCE.OSSIE_RT_TEST_LOG` | Model library and round-trip evidence |
-| `REFERENCES` on all and future semantic views in `SEMANTICS` and `QUALITY` | `SHOW SEMANTIC VIEWS` and `DESCRIBE SEMANTIC VIEW`, which need "any" privilege on the view ([SHOW](https://docs.snowflake.com/en/sql-reference/sql/show-semantic-views), [DESCRIBE](https://docs.snowflake.com/en/sql-reference/sql/desc-semantic-view)). REFERENCES exposes the definition, not the data |
+| `REFERENCES` on each of the six existing semantic views (`SEMANTICS.SERVICE_HEALTH`, `SERVICE_HEALTH_OSSIE_TEST`, `SERVICE_HEALTH_V2`; `QUALITY.OSSIE_RT_FIXTURE`, `OSSIE_RT_FIXTURE_GEN2`, `OSSIE_RT_SERVICE_HEALTH_V2`), named one by one | `SHOW SEMANTIC VIEWS` and `DESCRIBE SEMANTIC VIEW`, which need "any" privilege on the view ([SHOW](https://docs.snowflake.com/en/sql-reference/sql/show-semantic-views), [DESCRIBE](https://docs.snowflake.com/en/sql-reference/sql/desc-semantic-view)). REFERENCES exposes the definition, not the data |
+| `SELECT` on `SEMANTICS.SERVICE_HEALTH_V2` only | `GET /api/v1/incidents/summary/native`: `SELECT * FROM SEMANTIC_VIEW(… METRICS …)`. Querying a semantic view needs SELECT on the view and not on its base tables ([querying](https://docs.snowflake.com/en/user-guide/views-semantic/querying)) |
 
 **Not granted:**
-- SELECT on semantic views (the backend does not query them);
+- any grant `ON ALL` or `ON FUTURE` objects (a new view stays invisible until a reviewed grant names it);
+- SELECT on any other semantic view;
 - any write or CREATE privilege;
 - OWNERSHIP or `ALL PRIVILEGES`;
 - warehouse `OPERATE`/`MODIFY`/`MONITOR`;
 - future grants on tables;
 - `SNOWFLAKE` database access.
 
-The user is `TYPE = SERVICE`: it cannot use a password or MFA
-([docs](https://docs.snowflake.com/en/user-guide/admin-user-management)). It has
+Two users share the role, so production and development credentials are separate and can be
+revoked independently: `REVORA_API_SVC` (production, Render) and `REVORA_API_DEV_SVC` (local
+development). Both are `TYPE = SERVICE`: they cannot use a password or MFA
+([docs](https://docs.snowflake.com/en/user-guide/admin-user-management)). Both have
 `DEFAULT_SECONDARY_ROLES = ()`, so sessions run only as `REVORA_API_READER` (plus `PUBLIC`).
 
 ## Step 4: Connect the backend and run the live harness (your terminal)
@@ -219,12 +223,12 @@ ignored).
 ```
 REVORA_DATA_SOURCE=snowflake
 REVORA_SNOWFLAKE_ACCOUNT=<your account identifier>
-REVORA_SNOWFLAKE_USER=REVORA_API_SVC
+REVORA_SNOWFLAKE_USER=REVORA_API_DEV_SVC
 REVORA_SNOWFLAKE_ROLE=REVORA_API_READER
 REVORA_SNOWFLAKE_WAREHOUSE=REVORA_DEV_WH
 REVORA_SNOWFLAKE_DATABASE=REVORA_DB
-REVORA_SNOWFLAKE_PRIVATE_KEY_PATH=~/.revora/keys/revora_api_svc.p8
-REVORA_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE=<the passphrase from step 2>
+REVORA_SNOWFLAKE_PRIVATE_KEY_PATH=~/.revora/keys/revora_api_dev_svc.p8
+REVORA_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE=<written by the setup script>
 ```
 
 ```bash
@@ -252,9 +256,9 @@ app from Snowflake.
   QUALITY artefact. The backend reads it through `REFERENCES` only.
 - **The private key** never enters the repository, a worksheet or a chat. Only the public key
   body is pasted. It is encrypted at rest (AES-256-CBC PKCS#8) with mode 600.
-- **No network policy yet.** The optional user-level policy at the end of script 010 restricts
-  only `REVORA_API_SVC`, so it cannot lock you out. It needs a fixed egress IP, which a laptop
-  usually lacks, so it is left commented out. Recommended once the backend runs from a fixed host.
+- **No network policy yet.** A user-level policy would restrict only `REVORA_API_SVC`, so it
+  cannot lock you out. Render's free plan uses shared regional egress ranges, so a policy would
+  admit every Render service in the region; it is documented, not part of script 010.
 - **Warehouse sharing.** The backend uses `REVORA_DEV_WH`, covered by `REVORA_DEV_MONITOR`
   (5 credits monthly, NOTIFY 50 %, SUSPEND_IMMEDIATE 100 %; verified 2026-12-14). A dedicated warehouse would isolate cost but adds a billable object, so it
   was not created.
@@ -268,6 +272,6 @@ app from Snowflake.
 | V02 privilege blocker | Bypassed for the rehearsal by running as ACCOUNTADMIN, at your direction. The privilege question for a non-admin migration role is still open. Section D should get the same decision before it runs |
 | `REVORA_DEV_ROLE` grant to your user | Investigated live on 2026-12-14 (`docs/SNOWFLAKE_RECONCILIATION.md`): never granted; the user name must be double-quoted. Not a prerequisite for step 1, so deferred by your decision. The prepared grant stays in `snowflake/admin/005_reconciliation_corrections.sql` (not run) |
 | Snowsight Run All with `$$` blocks | Not verified by Claude (no account access). The per-statement fallback is documented above |
-| `GRANT … ON ALL/FUTURE SEMANTIC VIEWS` | The plural form follows Snowflake's generic grant syntax. The docs list `SEMANTIC VIEW` with `SELECT`/`REFERENCES`/`MONITOR`, but the plural is not spelled out. If Snowflake rejects it, the fallback is explicit `GRANT REFERENCES ON SEMANTIC VIEW <name>` per view |
+| Semantic-view grants | Script 010 uses explicit `GRANT … ON SEMANTIC VIEW <name>` per view. `GRANT SELECT ON SEMANTIC VIEW` appears verbatim in the docs; `REFERENCES` is listed for semantic views but no example statement is shown, so its form follows the SELECT pattern |
 | `ALTER USER … SET RSA_PUBLIC_KEY` with a wrong paste | The docs don't say whether the key is validated. A wrong paste shows up as a fingerprint mismatch in step 3 and a login failure in step 4. It does not create a security risk |
 | Section D (promotion to `SEMANTICS.SERVICE_HEALTH_V2`) | Not part of this mission. Needs your explicit approval after the rehearsal report is reviewed |

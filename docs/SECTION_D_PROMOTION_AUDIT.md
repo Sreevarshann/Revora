@@ -87,9 +87,10 @@ detail says what differed. A D00 failure means nothing was imported.
 ## After promotion
 
 - **Reading V2 from the backend:** once script 010 has run, `REVORA_API_READER` can list and
-  describe `SERVICE_HEALTH_V2`. The FUTURE grant covers it, or the ALL grant if 010 runs after
-  the promotion. The backend never queries semantic-view data; it runs the same V2 expressions
-  on `CORE`.
+  describe `SERVICE_HEALTH_V2` through an explicit per-view grant (script 010 has no ALL or
+  FUTURE grants since the final execution). It also gets SELECT on this one view for the native
+  metric path (`GET /api/v1/incidents/summary/native`), which is reconciled against the same
+  V2 expressions run on `CORE`.
 - **Wording updated after verification:** `backend/src/revora_api/services/intelligence.py`
   now describes the metric as the promoted view's definition computed on `CORE`.
 - **Local export compare:** the V09 detail is the exported YAML. Save it as

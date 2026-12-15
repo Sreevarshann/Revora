@@ -56,8 +56,8 @@ Paste it into Snowsight, click **Run All**, and paste back the last grid. The ex
 **Read-only verification:** the temporary inspection key expires on **2026-12-21**. Its
 `REFERENCES` grant predates both the rehearsal view and `SERVICE_HEALTH_V2`. So it can read
 the log rows and the `ACCOUNT_USAGE` metadata (up to 2 h behind), but it cannot describe either
-view. After stage 2, the backend role can describe both views through script 010's ALL and
-FUTURE grants.
+view. After stage 2, the backend role can describe every existing Revora semantic view and query
+`SERVICE_HEALTH_V2` through script 010's explicit per-view grants (no ALL or FUTURE grants).
 
 ## Stage 2: Snowflake service authentication
 
@@ -68,17 +68,27 @@ FUTURE grants.
    ```
 
    The script:
-   - generates an encrypted key pair in `~/.revora/keys` and refuses to overwrite an existing one;
-   - writes a filled copy of script 010, containing only the public key, outside the repository
-     and copies it to your clipboard;
-   - writes `backend/.env` (mode 600, gitignored) if it does not exist;
-   - prints the key fingerprint.
+   - generates two encrypted key pairs in `~/.revora/keys`, one for production
+     (`REVORA_API_SVC`, uploaded only to Render) and one for local development
+     (`REVORA_API_DEV_SVC`), and refuses to overwrite an existing key;
+   - stores the production passphrase in the macOS Keychain (service `revora-snowflake-key`,
+     account `revora-api-svc`), passed on stdin, never on a command line;
+   - writes a filled copy of script 010, containing only the two public keys, outside the
+     repository and copies it to your clipboard;
+   - writes `backend/.env` (mode 600, gitignored) for the development identity if it does not exist;
+   - prints both key fingerprints.
+
+   **Done on 2026-12-15** (authorised in the final execution prompt): both keys exist, encrypted,
+   mode 600; the Keychain passphrase was checked to open the production key; `backend/.env`
+   was written; the filled worksheet `~/.revora/010_revora_api_svc.sql` has no placeholders.
 
    Tests: `backend/tests/test_service_user_setup_script.py`.
 2. Paste the clipboard into a new Snowsight worksheet and click **Run All**. `RSA_PUBLIC_KEY_FP`
-   must equal the printed fingerprint.
+   of each user must equal its printed fingerprint.
 
-The role gets only USAGE, SELECT on the 7 contract objects, and REFERENCES on semantic views.
+The role gets only USAGE, SELECT on the 7 contract objects, SELECT on the one semantic view
+`SEMANTICS.SERVICE_HEALTH_V2` (the native metric path), and REFERENCES on each of the six
+existing semantic views, named one by one.
 It gets no ACCOUNTADMIN or other admin role, no writes and no secondary roles (`docs/SNOWFLAKE_LIVE_INTEGRATION.md`
 step 3). Claude then runs:
 

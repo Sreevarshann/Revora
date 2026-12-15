@@ -1,0 +1,176 @@
+/**
+ * The product's information architecture: five areas, organised around what a visitor wants
+ * to do, following the journey Discover → Explore → Investigate → Understand → Verify.
+ * Breadcrumbs, the top bar, the area tabs, page headers and the command palette all read this.
+ */
+export type AreaId = "overview" | "explore" | "investigate" | "studio" | "governance";
+
+export interface PageDef {
+  href: string;
+  /** Short label for tabs and breadcrumbs. */
+  label: string;
+  /** Plain-English title used in Guided mode. */
+  title: string;
+  /** Expert title (falls back to `title`). */
+  expertTitle?: string;
+  /** What am I looking at? */
+  description: string;
+  /** Why does it matter? */
+  why: string;
+}
+
+export interface AreaDef {
+  id: AreaId;
+  label: string;
+  /** The journey stage this area answers. */
+  stage: string;
+  question: string;
+  pages: PageDef[];
+}
+
+export const AREAS: AreaDef[] = [
+  {
+    id: "overview",
+    label: "Overview",
+    stage: "Discover",
+    question: "What is happening?",
+    pages: [
+      {
+        href: "/",
+        label: "Overview",
+        title: "Operational health, at a glance",
+        description: "Live incidents, the services they touch and whether the numbers can be trusted.",
+        why: "One screen tells you what needs attention before you dig in.",
+      },
+    ],
+  },
+  {
+    id: "explore",
+    label: "Explore",
+    stage: "Explore",
+    question: "How is everything connected?",
+    pages: [
+      {
+        href: "/explorer",
+        label: "Relationship map",
+        title: "How everything is connected",
+        expertTitle: "Ontology explorer",
+        description: "Departments, applications, cloud resources and incidents, drawn from live data with every link explained.",
+        why: "When something breaks, you need to know who owns it and what depends on it.",
+      },
+      {
+        href: "/bridge",
+        label: "Data bridge",
+        title: "From business terms to data",
+        expertTitle: "Model bridge",
+        description: "How each kind of entity maps to Snowflake tables and columns, and which governed metrics use it.",
+        why: "Every node on the map is traceable to the exact column it came from.",
+      },
+    ],
+  },
+  {
+    id: "investigate",
+    label: "Investigate",
+    stage: "Investigate",
+    question: "What is affected?",
+    pages: [
+      {
+        href: "/intelligence",
+        label: "Investigate",
+        title: "Trace an incident's impact",
+        expertTitle: "Intelligence",
+        description: "Pick an incident, application or department and follow its consequences across the business, with the evidence for each step.",
+        why: "Knowing what an incident reaches tells you who to call and what to fix first.",
+      },
+    ],
+  },
+  {
+    id: "studio",
+    label: "Semantic Studio",
+    stage: "Understand",
+    question: "What does the data mean?",
+    pages: [
+      {
+        href: "/studio",
+        label: "Models",
+        title: "Shared business definitions",
+        expertTitle: "Apache Ossie studio",
+        description: "The semantic models that define every metric once, validated against the Apache Ossie standard.",
+        why: "One definition per metric means every system gives the same answer.",
+      },
+      {
+        href: "/semantic-views",
+        label: "Semantic views",
+        title: "Definitions inside Snowflake",
+        expertTitle: "Semantic views",
+        description: "The governed semantic views registered in Snowflake, with their tables, dimensions and metrics.",
+        why: "Snowflake answers metric questions from the same governed definition.",
+      },
+      {
+        href: "/studio/compare",
+        label: "Compare",
+        title: "What changed between two models",
+        expertTitle: "Model compare",
+        description: "Pick two versions of a model and see which metrics, fields and relationships changed.",
+        why: "A changed definition changes every report that uses it; this shows exactly how.",
+      },
+      {
+        href: "/studio/roundtrip",
+        label: "Round-trip",
+        title: "Does a model survive the journey?",
+        expertTitle: "Round-trip lab",
+        description: "The Git model, Snowflake's semantic view and Snowflake's export of it, compared side by side.",
+        why: "Proves a definition is not lost or altered when it moves between systems.",
+      },
+    ],
+  },
+  {
+    id: "governance",
+    label: "Governance",
+    stage: "Verify",
+    question: "Can I trust the information?",
+    pages: [
+      {
+        href: "/governance",
+        label: "Trust centre",
+        title: "Can you trust these numbers?",
+        expertTitle: "Verification and governance",
+        description: "Metric reconciliation, data-quality checks, rule validation, reasoning and model lineage, plus proposals and reviews.",
+        why: "Every answer in Revora carries evidence you can check yourself.",
+      },
+      {
+        href: "/system",
+        label: "System",
+        title: "Data source and safeguards",
+        expertTitle: "System",
+        description: "Where data comes from, the expected data contract and the security constraints the backend enforces.",
+        why: "Shows exactly what Revora reads, and what it can never do.",
+      },
+    ],
+  },
+];
+
+export const ACCOUNT_PAGES: PageDef[] = [
+  { href: "/account", label: "Account", title: "Your account", description: "Who you are signed in as, your role and your saved preferences.", why: "Roles decide what you can change; the server checks them on every request." },
+  { href: "/signin", label: "Sign in", title: "Sign in to Revora", description: "Use a one-time email link. Reading is open to everyone; proposing and reviewing changes needs a role.", why: "Signing in lets you propose changes and keep your preferences." },
+];
+
+export const ALL_PAGES: (PageDef & { area?: AreaDef })[] = [
+  ...AREAS.flatMap((a) => a.pages.map((p) => ({ ...p, area: a }))),
+  ...ACCOUNT_PAGES,
+];
+
+export function isActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  if (href === "/studio") return pathname === "/studio";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function areaFor(pathname: string): AreaDef | undefined {
+  return AREAS.find((a) => a.pages.some((p) => isActive(pathname, p.href)));
+}
+
+export function pageFor(pathname: string): (PageDef & { area?: AreaDef }) | undefined {
+  // longest matching href wins (so /studio/compare beats /studio)
+  return [...ALL_PAGES].sort((a, b) => b.href.length - a.href.length).find((p) => isActive(pathname, p.href));
+}

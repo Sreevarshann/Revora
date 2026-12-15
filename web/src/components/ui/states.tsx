@@ -1,9 +1,11 @@
 "use client";
 
 import { AlertTriangle, CloudOff, Database, KeyRound, Lock, ServerCrash, ShieldAlert } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ApiError } from "@/lib/api/client";
+import { useWhoAmI } from "@/lib/api/hooks";
 import type { Provenance } from "@/lib/api/types";
 
 import { Chip } from "./primitives";
@@ -48,9 +50,23 @@ const HELP: Record<string, { title: string; body: ReactNode; icon: ReactNode }> 
   BACKEND_TIMEOUT: { title: "The backend timed out", body: "The request took too long and was abandoned.", icon: <CloudOff size={20} /> },
 };
 
+const SIGN_IN_HELP = {
+  title: "Sign in to do this",
+  body: (
+    <>
+      Anyone can look around Revora, but some actions, such as comparing, checking or editing models, need an account with the right role.{" "}
+      <Link href="/signin" className="font-medium text-accent underline underline-offset-2">Sign in</Link>, then try again. Roles are checked by the server, not the page.
+    </>
+  ),
+  icon: <Lock size={20} />,
+};
+
 export function ErrorState({ error, onRetry, compact }: { error: unknown; onRetry?: () => void; compact?: boolean }) {
   const e = error instanceof ApiError ? error : null;
-  const help = e ? HELP[e.code] : undefined;
+  const who = useWhoAmI();
+  // A refused action while signed out is a sign-in prompt, not a role problem.
+  const signedOut = e?.code === "FORBIDDEN" && who.data?.method === "anonymous";
+  const help = signedOut ? SIGN_IN_HELP : e ? HELP[e.code] : undefined;
   const missing = (e?.details?.missing_settings as string[] | undefined) ?? [];
   return (
     <div role="alert" className={`rounded-[10px] border border-hairline bg-recessed ${compact ? "p-3" : "p-5"}`}>

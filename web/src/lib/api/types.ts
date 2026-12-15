@@ -47,3 +47,6 @@ export type Review = S["ReviewOut"];
 export type ReviewHistory = S["ReviewHistoryOut"];
 export type ReviewRequest = S["ReviewRequest"];
 export type Preferences = S["PreferencesBody"];
+export type Inferences = S["InferencesOut"];
+export type DataQuality = S["QualityOut"];
+export type AiStatus = S["AiStatusOut"];

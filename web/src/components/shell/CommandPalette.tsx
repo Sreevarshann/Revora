@@ -1,18 +1,41 @@
 "use client";
 
-import { CornerDownLeft, Search } from "lucide-react";
+import { CornerDownLeft, Search, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useEntitySearch } from "@/lib/api/hooks";
+import { setExperience } from "@/lib/experience";
 import { visualFor } from "@/lib/graph/visual";
+import { ALL_PAGES } from "@/lib/nav";
 
+import { startTour } from "../onboarding/Tour";
 import { cx } from "../ui/cx";
-import { NAV } from "./AppShell";
 
 type Item =
   | { kind: "route"; key: string; label: string; hint: string; href: string }
-  | { kind: "entity"; key: string; label: string; hint: string; href: string; glyph: string };
+  | { kind: "entity"; key: string; label: string; hint: string; href: string; glyph: string }
+  | { kind: "action"; key: string; label: string; hint: string; run: () => void };
+
+const ACTIONS: { key: string; label: string; hint: string; run: () => void }[] = [
+  { key: "a:tour", label: "Take the guided tour", hint: "A two-minute walkthrough using a live incident", run: () => startTour() },
+  { key: "a:guided", label: "Switch to Guided mode", hint: "Plain-English explanations and suggested next steps", run: () => setExperience("guided") },
+  { key: "a:expert", label: "Switch to Expert mode", hint: "Full terminology, YAML, SQL and query evidence", run: () => setExperience("expert") },
+  {
+    key: "a:theme",
+    label: "Toggle light or dark theme",
+    hint: "Applies immediately and is remembered on this device",
+    run: () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem("revora-theme", next);
+      } catch {
+        /* not persisted */
+      }
+    },
+  },
+];
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -20,18 +43,19 @@ const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(n
 export function PaletteTrigger({ onOpen, compact = false }: { onOpen: () => void; compact?: boolean }) {
   if (compact) {
     return (
-      <button type="button" onClick={onOpen} aria-label="Search and jump to"
-        className="inline-flex size-11 items-center justify-center rounded-lg text-ink hover:bg-recessed">
+      <button type="button" onClick={onOpen} aria-label="Search or jump to"
+        className="inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-recessed">
         <Search size={18} aria-hidden />
       </button>
     );
   }
   return (
     <button type="button" onClick={onOpen} aria-keyshortcuts="Meta+K Control+K /"
-      className="flex h-8 w-full max-w-[360px] items-center gap-2 rounded-lg border border-hairline bg-panel px-2.5 text-[13px] text-muted shadow-elev-1 hover:text-ink">
+      className="flex h-8 items-center gap-2 rounded-full border border-hairline bg-panel px-3 text-[13px] text-muted shadow-[var(--shadow-1)] transition-colors hover:border-hairline-strong hover:text-ink">
       <Search size={14} aria-hidden />
-      <span className="flex-1 text-left">Search entities or jump to a page…</span>
-      <kbd className="rounded border border-hairline bg-recessed px-1.5 font-mono text-[11.5px] text-muted">{isMac() ? "⌘K" : "Ctrl K"}</kbd>
+      {/* The visible text is the accessible name; below 2xl it stays for screen readers only. */}
+      <span className="sr-only text-left 2xl:not-sr-only">Search or jump to…</span>
+      <kbd aria-hidden className="rounded-md border border-hairline bg-recessed px-1.5 font-mono text-[11px] text-muted">{isMac() ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   );
 }
@@ -71,9 +95,18 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const search = useEntitySearch(q);
   const items = useMemo<Item[]>(() => {
     const needle = text.trim().toLowerCase();
-    const routes: Item[] = NAV.filter(
-      (n) => !needle || n.label.toLowerCase().includes(needle) || n.hint.toLowerCase().includes(needle),
-    ).map((n) => ({ kind: "route", key: `r:${n.href}`, label: n.label, hint: n.hint, href: n.href }));
+    const routes: Item[] = ALL_PAGES.filter(
+      (n) =>
+        !needle ||
+        [n.label, n.title, n.expertTitle ?? "", n.description, n.area?.label ?? ""].some((t) => t.toLowerCase().includes(needle)),
+    ).map((n) => ({
+      kind: "route",
+      key: `r:${n.href}`,
+      label: n.area && n.area.label !== n.label ? `${n.area.label} · ${n.label}` : n.label,
+      hint: n.description,
+      href: n.href,
+    }));
+    const actions: Item[] = ACTIONS.filter((a) => !needle || `${a.label} ${a.hint}`.toLowerCase().includes(needle)).map((a) => ({ kind: "action", ...a }));
     const entities: Item[] = q
       ? (search.data ?? []).map((n) => {
           const v = visualFor(n.class_name);
@@ -87,14 +120,15 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
           };
         })
       : [];
-    return [...entities, ...routes];
+    return [...entities, ...routes, ...actions];
   }, [text, q, search.data]);
 
   const current = Math.min(active, Math.max(items.length - 1, 0));
 
   const go = (item: Item) => {
     onClose();
-    router.push(item.href);
+    if (item.kind === "action") item.run();
+    else router.push(item.href);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -126,8 +160,8 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[max(12vh,var(--safe-top))]" onKeyDown={onKeyDown}>
       <div aria-hidden className="rv-fade absolute inset-0 bg-overlay" onClick={onClose} />
-      <div ref={dialog} role="dialog" aria-modal="true" aria-label="Search and jump to"
-        className="rv-pop relative flex max-h-[min(560px,76dvh)] w-full max-w-[600px] flex-col overflow-hidden rounded-[var(--radius-sheet)] border border-hairline bg-panel shadow-elev-3">
+      <div ref={dialog} role="dialog" aria-modal="true" aria-label="Search or jump to"
+        className="rv-pop relative flex max-h-[min(580px,76dvh)] w-full max-w-[640px] flex-col overflow-hidden rounded-[var(--radius-sheet)] border border-hairline bg-panel shadow-[var(--shadow-3)]">
         <div className="flex items-center gap-2 border-b border-hairline px-3 focus-within:shadow-[inset_0_-2px_0_var(--accent)]">
           <Search size={16} aria-hidden className="text-muted" />
           <input
@@ -157,7 +191,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
               <li key={item.key} role="presentation">
                 {startsGroup && (
                   <p role="presentation" className="px-2.5 pb-1 pt-2 text-[11.5px] font-medium text-muted">
-                    {item.kind === "entity" ? "Entities" : "Pages"}
+                    {item.kind === "entity" ? "Entities" : item.kind === "route" ? "Pages" : "Actions"}
                   </p>
                 )}
                 <div
@@ -167,11 +201,13 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                   onMouseMove={() => setActive(i)}
                   onClick={() => go(item)}
                   className={cx(
-                    "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5",
+                    "flex min-h-11 cursor-pointer items-center gap-3 rounded-[12px] px-2.5 py-1.5",
                     i === current ? "bg-accent-soft" : "",
                   )}
                 >
-                  <span aria-hidden className="w-4 text-center text-muted">{item.kind === "entity" ? item.glyph : "→"}</span>
+                  <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-[9px] bg-recessed text-[12px] text-muted">
+                    {item.kind === "entity" ? item.glyph : item.kind === "action" ? <Sparkles size={13} /> : "→"}
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] text-ink">{item.label}</span>
                     <span className="block truncate text-[12px] text-muted">{item.hint}</span>

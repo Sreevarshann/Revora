@@ -13,64 +13,83 @@
    label, icon or shape next to it.
    ------------------------------------------------------------------ */
 :root {
-  --bg: #ffffff;
-  --bg-recessed: #f6f7f8;
+  /* ------------------------------------------------------------------
+     Revora · Canvas design system (docs/DESIGN_SYSTEM.md), 2026-12.
+     Soft white canvas, white tiles, near-black ink and one signature
+     gradient (indigo → magenta → amber) used sparingly for emphasis.
+     Accents come in two strengths:
+       --*-fill  marks, strokes, bars, focus rings (non-text, >= 3:1)
+       --*       text ink of the same hue (>= 4.5:1 on panel and recessed)
+     Status is never colour alone: every mark has a label, icon or shape.
+     ------------------------------------------------------------------ */
+  --bg: #f6f6f9;
+  --bg-recessed: #f0f0f5;
   --panel: #ffffff;
-  --hairline: #e5e7eb;
-  --text: #17191c;
-  --text-body: #2f343b;
-  --text-muted: #667085;
+  --glass: rgb(255 255 255 / 0.72);
+  --hairline: #e6e6ee;
+  --hairline-strong: #d3d3df;
+  --text: #0c0c14;
+  --text-body: #34343f;
+  --text-muted: #63637a;
   /* Decorative only (separators, disabled glyphs); never for text a user must read. */
-  --text-faint: #98a2b3;
+  --text-faint: #a5a5b6;
 
-  --accent: #2563c4;
-  --accent-fill: #4386e8;
-  --accent-soft: #edf3fd;
-  /* Text on a solid --accent fill (primary buttons). */
+  /* Signature hues */
+  --indigo: #5146ff;
+  --magenta: #e5409a;
+  --amber: #f5a524;
+  --grad: linear-gradient(100deg, var(--indigo) 0%, var(--magenta) 55%, var(--amber) 100%);
+  --grad-soft: linear-gradient(100deg, rgb(81 70 255 / 0.12), rgb(229 64 154 / 0.1) 55%, rgb(245 165 36 / 0.12));
+
+  --accent: #4136e8;
+  --accent-fill: #5146ff;
+  --accent-soft: #ecebff;
   --on-accent: #ffffff;
-  --verified: #1d7a64;
-  --verified-fill: #2ba98b;
-  --verified-soft: #e8f6f2;
-  --warning: #93600f;
-  --warning-fill: #e4a54b;
-  --warning-soft: #fcf4e7;
-  --danger: #b83b3b;
-  --danger-fill: #d95757;
-  --danger-soft: #fbeded;
-  --focus: #4386e8;
-  /* Relationship paths reuse the blue accent; stroke weight separates them from selection. */
-  --path: #2563c4;
-  --path-soft: #edf3fd;
-  --info: #2563c4;
-  --info-soft: #edf3fd;
-  --overlay: rgb(23 25 28 / 0.32);
+  --magenta-ink: #b5257a;
+  --magenta-soft: #fde8f3;
+  --verified: #0b7a52;
+  --verified-fill: #12a56e;
+  --verified-soft: #e3f6ee;
+  --warning: #8a5600;
+  --warning-fill: #f5a524;
+  --warning-soft: #fdf3e1;
+  --danger: #c0262a;
+  --danger-fill: #e5383b;
+  --danger-soft: #fdeaea;
+  --focus: #5146ff;
+  --path: #5146ff;
+  --path-soft: #ecebff;
+  --info: #4136e8;
+  --info-soft: #ecebff;
+  --overlay: rgb(12 12 20 / 0.36);
 
-  /* Graph canvas: light workspace in the light theme. */
-  --canvas-0: #fafbfc;
+  /* Graph canvas */
+  --canvas-0: #fafafc;
   --canvas-1: #ffffff;
-  --canvas-2: #e5e7eb;
-  --canvas-edge: #c4cad3;
-  --canvas-text: #17191c;
-  --canvas-muted: #667085;
-  --canvas-accent: #4386e8;
-  --canvas-verified: #2ba98b;
-  --canvas-path: #2563c4;
-  --canvas-grid: #e5e7eb;
-  --canvas-mask: rgb(246 247 248 / 0.72);
-  --canvas-selected-fill: #edf3fd;
-  --canvas-path-fill: #e3edfb;
+  --canvas-2: #e6e6ee;
+  --canvas-edge: #c9c9d8;
+  --canvas-text: #0c0c14;
+  --canvas-muted: #63637a;
+  --canvas-accent: #5146ff;
+  --canvas-verified: #12a56e;
+  --canvas-path: #5146ff;
+  --canvas-grid: #e9e9f1;
+  --canvas-mask: rgb(240 240 245 / 0.72);
+  --canvas-selected-fill: #ecebff;
+  --canvas-path-fill: #e4e2ff;
 
-  /* Ontology class marks (stroke colour; shape carries the class too). */
-  --class-department: #4386e8;
-  --class-application: #17191c;
-  --class-resource: #2ba98b;
-  --class-incident: #d95757;
-  --class-other: #98a2b3;
+  /* Ontology class marks (shape carries the class too) */
+  --class-department: #5146ff;
+  --class-application: #0c0c14;
+  --class-resource: #12a56e;
+  --class-incident: #e5383b;
+  --class-other: #a5a5b6;
 
-  /* Elevation: hairline-led; shadows only lift overlays. */
-  --shadow-1: 0 1px 2px rgb(23 25 28 / 0.04);
-  --shadow-2: 0 1px 2px rgb(23 25 28 / 0.05), 0 6px 16px -6px rgb(23 25 28 / 0.1);
-  --shadow-3: 0 2px 6px rgb(23 25 28 / 0.07), 0 24px 48px -12px rgb(23 25 28 / 0.22);
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgb(23 23 64 / 0.06);
+  --shadow-2: 0 1px 2px rgb(23 23 64 / 0.06), 0 10px 28px -14px rgb(23 23 64 / 0.2);
+  --shadow-3: 0 2px 6px rgb(23 23 64 / 0.08), 0 32px 64px -24px rgb(23 23 64 / 0.28);
+  --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.8);
 
   /* Motion */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -78,7 +97,7 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-fast: 120ms;
   --dur: 180ms;
-  --dur-slow: 260ms;
+  --dur-slow: 280ms;
 
   /* Layers */
   --z-sticky: 20;
@@ -88,7 +107,7 @@
   --z-toast: 60;
 
   /* Controls: compact for pointers, 44 px where touch is the primary input */
-  --control-h: 32px;
+  --control-h: 34px;
   --control-h-touch: 44px;
 
   --safe-top: env(safe-area-inset-top, 0px);
@@ -99,57 +118,68 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #111316;
-  --bg-recessed: #16191d;
-  --panel: #1a1d21;
-  --hairline: #2a2e35;
-  --text: #f2f3f5;
-  --text-body: #d5d8de;
-  --text-muted: #9ba3b0;
-  --text-faint: #6b7280;
-  --accent: #79a8f0;
-  --accent-fill: #4386e8;
-  --accent-soft: #1b2638;
-  --on-accent: #0e1013;
-  --verified: #5cc7aa;
-  --verified-fill: #2ba98b;
-  --verified-soft: #12291f;
-  --warning: #eab96f;
-  --warning-fill: #e4a54b;
-  --warning-soft: #2d2313;
-  --danger: #ef8a8a;
-  --danger-fill: #d95757;
-  --danger-soft: #331a1a;
-  --focus: #79a8f0;
-  --path: #79a8f0;
-  --path-soft: #1b2638;
-  --info: #79a8f0;
-  --info-soft: #1b2638;
-  --overlay: rgb(0 0 0 / 0.55);
+  --bg: #0a0a12;
+  --bg-recessed: #12121c;
+  --panel: #14141f;
+  --glass: rgb(20 20 31 / 0.72);
+  --hairline: #25253a;
+  --hairline-strong: #34344d;
+  --text: #f4f4fa;
+  --text-body: #cfcfdc;
+  --text-muted: #9d9db4;
+  --text-faint: #5c5c74;
 
-  --canvas-0: #0e1013;
-  --canvas-1: #181b20;
-  --canvas-2: #262a31;
-  --canvas-edge: #4a515d;
-  --canvas-text: #eceef2;
-  --canvas-muted: #9ba3b0;
-  --canvas-accent: #79a8f0;
-  --canvas-verified: #5cc7aa;
-  --canvas-path: #79a8f0;
-  --canvas-grid: #20242a;
-  --canvas-mask: rgb(14 16 19 / 0.72);
-  --canvas-selected-fill: #1d2a3f;
-  --canvas-path-fill: #1a2536;
+  --indigo: #7b73ff;
+  --magenta: #f45eae;
+  --amber: #ffb547;
+  --grad-soft: linear-gradient(100deg, rgb(123 115 255 / 0.18), rgb(244 94 174 / 0.14) 55%, rgb(255 181 71 / 0.14));
 
-  --class-department: #79a8f0;
-  --class-application: #eceef2;
-  --class-resource: #5cc7aa;
-  --class-incident: #ef8a8a;
-  --class-other: #9ba3b0;
+  --accent: #a39dff;
+  --accent-fill: #7b73ff;
+  --accent-soft: #1e1c3d;
+  --on-accent: #0a0a12;
+  --magenta-ink: #ff8cc6;
+  --magenta-soft: #361a2b;
+  --verified: #4fd6a0;
+  --verified-fill: #1fbf83;
+  --verified-soft: #0f2a20;
+  --warning: #ffc56b;
+  --warning-fill: #f5a524;
+  --warning-soft: #2e2312;
+  --danger: #ff8a8c;
+  --danger-fill: #f0484b;
+  --danger-soft: #341618;
+  --focus: #a39dff;
+  --path: #a39dff;
+  --path-soft: #1e1c3d;
+  --info: #a39dff;
+  --info-soft: #1e1c3d;
+  --overlay: rgb(0 0 0 / 0.6);
 
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 20px -8px rgb(0 0 0 / 0.6);
-  --shadow-3: 0 2px 8px rgb(0 0 0 / 0.4), 0 28px 56px -12px rgb(0 0 0 / 0.75);
+  --canvas-0: #0c0c15;
+  --canvas-1: #171724;
+  --canvas-2: #27273b;
+  --canvas-edge: #45455f;
+  --canvas-text: #eeeef6;
+  --canvas-muted: #9d9db4;
+  --canvas-accent: #a39dff;
+  --canvas-verified: #4fd6a0;
+  --canvas-path: #a39dff;
+  --canvas-grid: #1a1a28;
+  --canvas-mask: rgb(12 12 21 / 0.72);
+  --canvas-selected-fill: #222046;
+  --canvas-path-fill: #1d1b3d;
+
+  --class-department: #8f88ff;
+  --class-application: #eeeef6;
+  --class-resource: #4fd6a0;
+  --class-incident: #ff7b7e;
+  --class-other: #9d9db4;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -14px rgb(0 0 0 / 0.7);
+  --shadow-3: 0 2px 8px rgb(0 0 0 / 0.45), 0 32px 64px -20px rgb(0 0 0 / 0.8);
+  --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.04);
   color-scheme: dark;
 }
 
@@ -180,6 +210,13 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-overlay: var(--overlay);
+  --color-glass: var(--glass);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-indigo: var(--indigo);
+  --color-magenta: var(--magenta);
+  --color-magenta-ink: var(--magenta-ink);
+  --color-magenta-soft: var(--magenta-soft);
+  --color-amber: var(--amber);
   --color-canvas-path: var(--canvas-path);
   --shadow-elev-1: var(--shadow-1);
   --shadow-elev-2: var(--shadow-2);
@@ -192,17 +229,17 @@
   --color-canvas-muted: var(--canvas-muted);
   --color-canvas-accent: var(--canvas-accent);
   --color-canvas-verified: var(--canvas-verified);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-inter-tight), var(--font-inter), ui-sans-serif, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
-  --radius-control: 6px;
-  --radius-panel: 10px;
-  --radius-sheet: 16px;
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), var(--font-ui), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, SFMono-Regular, monospace;
+  --radius-control: 10px;
+  --radius-panel: 18px;
+  --radius-sheet: 24px;
 }
 
 @media (prefers-contrast: more) {
-  :root { --hairline: #b9bec7; --text-muted: #475467; --text-faint: #667085; --canvas-edge: #8a93a1; }
-  :root[data-theme="dark"] { --hairline: #4a5466; --text-muted: #c3cad6; --text-faint: #9aa3b2; }
+  :root { --hairline: #b4b4c6; --text-muted: #45455a; --text-faint: #6b6b80; --canvas-edge: #8a8aa0; }
+  :root[data-theme="dark"] { --hairline: #4a4a66; --text-muted: #c6c6d8; --text-faint: #9a9ab0; }
 }
 
 html,
@@ -210,12 +247,41 @@ body {
   background: var(--bg);
   color: var(--text-body);
 }
+/* A soft, fixed wash of the signature hues behind every page. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 28rem at 12% -8%, rgb(81 70 255 / 0.07), transparent 60%),
+    radial-gradient(48rem 24rem at 92% -4%, rgb(229 64 154 / 0.06), transparent 60%);
+}
+:root[data-theme="dark"] body::before {
+  background:
+    radial-gradient(60rem 28rem at 12% -8%, rgb(123 115 255 / 0.12), transparent 60%),
+    radial-gradient(48rem 24rem at 92% -4%, rgb(244 94 174 / 0.08), transparent 60%);
+}
+.rv-grad-text {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.rv-grad-bg { background: var(--grad); }
+.rv-grad-soft { background: var(--grad-soft); }
+.rv-glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  backdrop-filter: saturate(1.6) blur(18px);
+}
 
 body {
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.45;
-  font-feature-settings: "ss01", "cv11", "tnum";
+  line-height: 1.5;
+  font-feature-settings: "ss01", "tnum";
   -webkit-font-smoothing: antialiased;
 }
 
@@ -285,25 +351,273 @@ td {
 }
 
 /* React Flow on the dark canvas */
+/* Explore stage: the relationship map (components/explorer). Tokens only. */
+.rv-canvas {
+  background:
+    radial-gradient(ellipse 70% 55% at 12% 0%, color-mix(in oklab, var(--indigo) 7%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, color-mix(in oklab, var(--magenta) 5%, transparent), transparent 70%),
+    var(--canvas-0);
+}
 .rv-canvas .react-flow__edge-path {
   stroke: var(--canvas-edge);
-  stroke-width: 1.25;
-  transition: stroke 160ms var(--ease), opacity 160ms var(--ease);
+  stroke-width: 1.4;
+  transition: stroke 180ms var(--ease), opacity 180ms var(--ease), stroke-width 180ms var(--ease);
+}
+.rv-canvas .react-flow__edge:hover .react-flow__edge-path {
+  stroke: color-mix(in oklab, var(--canvas-accent) 55%, var(--canvas-edge));
 }
 .rv-canvas .react-flow__edge.rv-edge-active .react-flow__edge-path {
   stroke: var(--canvas-accent);
   stroke-width: 2;
 }
 .rv-canvas .react-flow__edge.rv-edge-path .react-flow__edge-path {
-  stroke: var(--canvas-path);
+  stroke: color-mix(in oklab, var(--canvas-path) 35%, transparent);
   stroke-width: 3;
+}
+.rv-canvas .react-flow__edge.rv-edge-impact .react-flow__edge-path {
+  stroke: color-mix(in oklab, var(--danger-fill) 25%, transparent);
+  stroke-width: 2.5;
 }
 .rv-canvas .react-flow__edge.rv-edge-alert .react-flow__edge-path {
   stroke: var(--danger-fill);
 }
-.rv-canvas .react-flow__edge.rv-dim {
-  opacity: 0.18;
+.rv-canvas .react-flow__edge.rv-edge-inferred .react-flow__edge-path {
+  stroke: color-mix(in oklab, var(--magenta) 72%, var(--canvas-edge));
+  stroke-dasharray: 5 4;
 }
+.rv-canvas .react-flow__edge.rv-edge-inferred.rv-edge-active .react-flow__edge-path {
+  stroke: var(--magenta);
+  stroke-width: 2.2;
+}
+.rv-canvas .react-flow__edge.rv-edge-violation .react-flow__edge-path {
+  stroke: var(--warning-fill);
+  stroke-dasharray: 2 3;
+}
+.rv-canvas .react-flow__edge.rv-dim {
+  opacity: 0.14;
+}
+.rv-canvas .react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: var(--canvas-accent);
+  stroke-width: 2.5;
+}
+/* A highlighted route draws itself along the edge (pathLength="1" on the overlay). */
+.rv-canvas .rv-edge-draw {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: rv-explore-draw 640ms var(--ease-out) forwards;
+  animation-delay: var(--rv-delay, 0ms);
+  pointer-events: none;
+}
+.rv-canvas .rv-edge-draw[data-tone="path"] { stroke: var(--canvas-path); stroke-width: 3; }
+.rv-canvas .rv-edge-draw[data-tone="impact"] { stroke: var(--danger-fill); stroke-width: 2.75; }
+.rv-canvas .rv-edge-pulse { fill: var(--danger-fill); pointer-events: none; }
+@keyframes rv-explore-draw { to { stroke-dashoffset: 0; } }
+
+/* Relationship labels (EdgeLabelRenderer): pills that collapse when they would collide. */
+.rv-canvas .rv-elabel {
+  position: absolute;
+  pointer-events: none;
+  white-space: nowrap;
+  font: 500 11px/1 var(--font-sans);
+  color: var(--canvas-muted);
+  background: var(--canvas-1);
+  border: 1px solid var(--canvas-2);
+  border-radius: 999px;
+  padding: 4px 7px;
+  box-shadow: var(--shadow-1);
+  transition: opacity 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.rv-canvas .rv-elabel.is-collapsed { opacity: 0; }
+.rv-canvas .rv-elabel.is-collapsed.is-hover { opacity: 1; z-index: 2; }
+.rv-canvas .rv-elabel[data-tone="active"] { color: var(--accent); border-color: color-mix(in oklab, var(--canvas-accent) 45%, transparent); }
+.rv-canvas .rv-elabel[data-tone="path"] { color: var(--accent); border-color: var(--canvas-path); }
+.rv-canvas .rv-elabel[data-tone="impact"] { color: var(--danger); border-color: color-mix(in oklab, var(--danger-fill) 55%, transparent); }
+.rv-canvas .rv-elabel[data-tone="dim"] { opacity: 0.25; }
+.rv-canvas .rv-elabel[data-kind="inferred"] {
+  color: var(--magenta-ink);
+  font-style: italic;
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--magenta) 55%, transparent);
+  background: color-mix(in oklab, var(--magenta-soft) 70%, var(--canvas-1));
+}
+.rv-canvas .rv-elabel-tag {
+  margin-left: 5px;
+  font-size: 9.5px;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+/* Entity cards */
+.rv-canvas .rv-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 224px;
+  height: 52px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--canvas-2);
+  border-radius: 14px;
+  background: var(--canvas-1);
+  box-shadow: var(--shadow-1);
+  transition: opacity 200ms var(--ease), box-shadow 200ms var(--ease), border-color 200ms var(--ease), transform 200ms var(--ease-out), filter 200ms var(--ease);
+}
+.rv-canvas .rv-node[data-cls="Department"] { border-radius: 16px; }
+.rv-canvas .rv-node[data-cls="CloudResource"] { border-radius: 10px; }
+.rv-canvas .rv-node[data-cls="Incident"] { border-radius: 999px; padding-right: 14px; }
+.rv-canvas .rv-node::before {
+  /* class colour hairline on the leading edge */
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--rv-hue);
+  opacity: 0.85;
+}
+.rv-canvas .rv-node[data-cls="Incident"]::before { display: none; }
+.rv-canvas .react-flow__node:hover .rv-node {
+  border-color: var(--hairline-strong);
+  box-shadow: var(--shadow-2);
+  transform: translateY(-1px);
+}
+.rv-canvas .rv-node[data-state="neighbour"] { border-color: color-mix(in oklab, var(--canvas-accent) 35%, var(--canvas-2)); }
+.rv-canvas .rv-node[data-state="selected"] {
+  border-color: var(--canvas-accent);
+  background: var(--canvas-selected-fill);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--canvas-accent) 18%, transparent), var(--shadow-2);
+}
+.rv-canvas .rv-node[data-state="path"] {
+  border-color: var(--canvas-path);
+  background: var(--canvas-path-fill);
+}
+.rv-canvas .rv-node[data-state="dim"] { opacity: 0.3; filter: saturate(0.5); }
+.rv-canvas .rv-impact-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid transparent;
+  pointer-events: none;
+  animation: rv-explore-hit 900ms var(--ease-out) both;
+  animation-delay: var(--rv-delay, 0ms);
+}
+.rv-canvas .rv-node[data-impact="root"] {
+  border-color: var(--danger-fill);
+  background: color-mix(in oklab, var(--danger-soft) 70%, var(--canvas-1));
+}
+@keyframes rv-explore-hit {
+  0% { box-shadow: 0 0 0 0 transparent; border-color: transparent; }
+  35% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--danger-fill) 28%, transparent); border-color: var(--danger-fill); }
+  100% { box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger-fill) 18%, transparent); border-color: var(--danger-fill); }
+}
+.rv-canvas .rv-node-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.2;
+  color: var(--canvas-text);
+}
+.rv-canvas .rv-node-sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--canvas-muted);
+}
+/* Class badge: shape + icon; incidents add a severity ring. */
+.rv-canvas .rv-badge { position: relative; display: grid; place-items: center; flex: none; width: 34px; height: 34px; color: var(--rv-hue); }
+.rv-canvas .rv-badge > svg:first-child { position: absolute; inset: 0; }
+.rv-canvas .rv-badge-icon { position: relative; }
+.rv-canvas .rv-badge[data-shape="triangle"] .rv-badge-icon { top: 3px; }
+.rv-canvas .rv-sev-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 2px solid var(--rv-sev);
+  pointer-events: none;
+}
+.rv-canvas .rv-sev-ring[data-open="false"] { border-style: dashed; opacity: 0.55; }
+.rv-canvas .rv-sev-ring[data-pulse="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--rv-sev);
+  animation: rv-explore-ring 1.8s var(--ease-out) infinite;
+}
+@keyframes rv-explore-ring { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.55); opacity: 0; } }
+.rv-canvas .rv-alert {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  border-radius: 999px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  font-weight: 650;
+}
+.rv-canvas .rv-alert[data-critical="true"] { background: var(--danger-soft); color: var(--danger); }
+.rv-canvas .rv-alert[data-critical="false"] { background: var(--warning-soft); color: var(--warning); }
+.rv-canvas .rv-expanded-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--canvas-accent);
+  border: 2px solid var(--canvas-1);
+}
+/* Far zoom: card text would be unreadable, so it gives way to counter-scaled labels for the
+   entities that matter (selection, its neighbours, path, departments) and for hover/focus. */
+.rv-canvas .rv-node-float {
+  position: absolute;
+  /* Centred on its own card, so a label can only ever cover the card it names. */
+  left: 50%;
+  top: 50%;
+  display: none;
+  transform-origin: 50% 50%;
+  transform: translate(-50%, -50%) scale(min(2.2, calc(1 / var(--rv-zoom, 1))));
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid var(--canvas-2);
+  background: var(--canvas-1);
+  color: var(--canvas-text);
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--shadow-2);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms var(--ease);
+  z-index: 3;
+}
+.rv-canvas[data-zoom="far"] .rv-node-text,
+.rv-canvas[data-zoom="far"] .rv-alert { visibility: hidden; }
+.rv-canvas[data-zoom="far"] .rv-node-float { display: block; }
+.rv-canvas[data-zoom="far"] .rv-node:is([data-state="selected"], [data-state="neighbour"], [data-state="path"], [data-impact]) .rv-node-float,
+.rv-canvas[data-zoom="far"] .rv-node[data-cls="Department"]:not([data-state="dim"]) .rv-node-float,
+.rv-canvas[data-zoom="far"] .react-flow__node:hover .rv-node-float,
+.rv-canvas[data-zoom="far"] .react-flow__node:focus-visible .rv-node-float { opacity: 1; }
+.rv-canvas[data-zoom="far"] .rv-elabel:not([data-tone="active"]):not([data-tone="path"]):not(.is-hover) { opacity: 0; }
+
+/* Column and band headings */
+.rv-canvas .rv-lane { width: 224px; padding: 0 4px; pointer-events: none; user-select: none; }
+.rv-canvas .rv-lane-title { font-size: 11px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: var(--canvas-muted); }
+.rv-canvas .rv-lane-caption { margin-top: 2px; font-size: 11.5px; color: var(--canvas-muted); }
+
 .rv-canvas .react-flow__edge-textbg {
   fill: var(--canvas-1);
 }
@@ -313,14 +627,18 @@ td {
   font-family: var(--font-sans);
 }
 .rv-canvas .react-flow__node:focus-visible {
-  outline: 2px solid var(--canvas-accent);
-  outline-offset: 4px;
-  border-radius: 8px;
+  outline: none;
+}
+.rv-canvas .react-flow__node:focus-visible .rv-node {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 .rv-canvas .react-flow__controls {
-  box-shadow: none;
+  /* clear of the attribution link below it, so neither target overlaps the other */
+  margin-bottom: 36px;
+  box-shadow: var(--shadow-2);
   border: 1px solid var(--canvas-2);
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--canvas-1);
 }
@@ -328,8 +646,8 @@ td {
   background: var(--canvas-1);
   border-bottom: 1px solid var(--canvas-2);
   color: var(--canvas-text);
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
 }
 .rv-canvas .react-flow__controls-button:hover {
   background: var(--canvas-2);
@@ -340,7 +658,9 @@ td {
 .rv-canvas .react-flow__minimap {
   background: var(--canvas-1);
   border: 1px solid var(--canvas-2);
-  border-radius: 8px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
 }
 .rv-canvas .react-flow__attribution {
   background: transparent;
@@ -348,79 +668,16 @@ td {
 }
 .rv-canvas .react-flow__attribution a {
   color: var(--canvas-muted);
+  /* WCAG 2.5.8: a 24px target */
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 4px;
 }
-
-/* ------------------------------------------------------------------
-   Design-concept prototypes (/concepts/*), 2026-12-15. Three candidate
-   directions for the redesign; each is scoped to its own root element.
-   ------------------------------------------------------------------ */
-[data-concept="observatory"] {
-  /* A: cinematic dark: luminous graph, glass panels */
-  --o-bg: #06070b;
-  --o-bg-2: #0b0e15;
-  --o-surface: #10141d;
-  --o-glass: rgba(18, 23, 34, 0.62);
-  --o-glass-strong: rgba(22, 28, 41, 0.86);
-  --o-line: rgba(148, 163, 196, 0.14);
-  --o-line-strong: rgba(148, 163, 196, 0.28);
-  --o-ink: #eef2fa;
-  --o-body: #c3cad9;
-  --o-muted: #8a93a8;
-  --o-faint: #4b5468;
-  --o-cyan: #5ee1ff;
-  --o-violet: #8f7dff;
-  --o-mint: #46e3ad;
-  --o-amber: #ffbe55;
-  --o-rose: #ff5f7a;
-  --o-glow-cyan: rgba(94, 225, 255, 0.38);
-  --o-glow-violet: rgba(143, 125, 255, 0.32);
-  --o-glow-rose: rgba(255, 95, 122, 0.4);
-  color-scheme: dark;
-  background: var(--o-bg);
-  color: var(--o-body);
-}
-[data-concept="briefing"] {
-  /* B: editorial briefing: warm paper, serif storytelling */
-  --b-paper: #f4efe4;
-  --b-paper-2: #ebe4d4;
-  --b-card: #fbf8f1;
-  --b-ink: #1a1915;
-  --b-body: #3b3932;
-  --b-muted: #77705f;
-  --b-rule: #d6cdb9;
-  --b-rule-strong: #b9ae95;
-  --b-oxblood: #8e2c1c;
-  --b-oxblood-soft: #f1ddd5;
-  --b-teal: #1d5b58;
-  --b-teal-soft: #d9e8e4;
-  --b-gold: #c99a2e;
-  --b-highlight: #f3dc8b;
-  --b-shadow: rgba(60, 48, 24, 0.12);
-  color-scheme: light;
-  background: var(--b-paper);
-  color: var(--b-body);
-}
-[data-concept="canvas"] {
-  /* C: spatial canvas: bright, bento tiles, electric gradient, command-first */
-  --c-bg: #f6f6f9;
-  --c-surface: #ffffff;
-  --c-surface-2: #f0f0f5;
-  --c-line: #e6e6ee;
-  --c-line-strong: #d3d3df;
-  --c-ink: #0c0c14;
-  --c-body: #3a3a48;
-  --c-muted: #6e6e80;
-  --c-faint: #a5a5b6;
-  --c-indigo: #5146ff;
-  --c-magenta: #e5409a;
-  --c-amber: #f5a524;
-  --c-green: #12a56e;
-  --c-red: #e5383b;
-  --c-indigo-soft: #ecebff;
-  --c-magenta-soft: #fde8f3;
-  --c-shadow: rgba(23, 23, 64, 0.08);
-  --c-shadow-strong: rgba(23, 23, 64, 0.18);
-  color-scheme: light;
-  background: var(--c-bg);
-  color: var(--c-body);
+@media (prefers-reduced-motion: reduce) {
+  .rv-canvas .rv-edge-draw { animation: none; stroke-dashoffset: 0; }
+  .rv-canvas .rv-impact-ring { animation: none; border-color: var(--danger-fill); }
+  .rv-canvas .rv-sev-ring[data-pulse="true"]::after { animation: none; display: none; }
+  .rv-canvas .rv-node,
+  .rv-canvas .react-flow__node:hover .rv-node { transition: none; transform: none; }
 }

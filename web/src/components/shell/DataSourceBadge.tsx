@@ -27,10 +27,12 @@ export function DataSourceBadge() {
     label = "Data source unavailable";
   }
   return (
-    <div className="flex items-center gap-2 rounded-full border border-hairline bg-panel px-2.5 py-1 text-[12px]" title={detail} role="status">
-      <span aria-hidden className={`h-2 w-2 rounded-full ${dot}`} />
-      <span className="font-medium text-ink">{label}</span>
-      {detail && <span className="hidden text-muted xl:inline">· {detail}</span>}
+    <div className="flex h-8 items-center gap-2 rounded-full border border-hairline bg-panel px-2.5 text-[12px] shadow-[var(--shadow-1)]" title={detail ? `${label} · ${detail}` : label} role="status">
+      <span aria-hidden className="relative flex size-2">
+        {dot === "bg-verified-fill" && <span className="absolute inline-flex size-full animate-ping rounded-full bg-verified-fill opacity-50 motion-reduce:hidden" />}
+        <span className={`relative inline-flex size-2 rounded-full ${dot}`} />
+      </span>
+      <span className="sr-only whitespace-nowrap 2xl:not-sr-only 2xl:font-medium 2xl:text-ink">{label}</span>
     </div>
   );
 }

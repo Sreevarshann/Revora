@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,48 +27,57 @@ describe("app shell", () => {
   beforeEach(() => {
     push.mockReset();
     localStorage.clear();
+    sessionStorage.clear();
+    // the first-visit tour invitation is covered in onboarding tests
+    localStorage.setItem("revora.tour", "done");
   });
 
-  it("marks the current page and has no axe violations on desktop", async () => {
+  it("marks the current area and page, and has no axe violations on desktop", async () => {
     setViewport(true);
-    mockFetch({ "system/info": system, health: { status: "ok" } });
+    mockFetch({ "system/info": system, health: { status: "ok" }, incidents: { incidents: [] } });
     const { container } = renderWithQuery(<AppShell><p>content</p></AppShell>);
-    expect(screen.getByRole("link", { name: /Ontology Explorer/ })).toHaveAttribute("aria-current", "page");
+    const primary = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(primary).getByRole("link", { name: /Explore/ })).toHaveAttribute("aria-current", "page");
+    expect(within(primary).getByRole("link", { name: /Overview/ })).not.toHaveAttribute("aria-current");
+    const tabs = screen.getByRole("navigation", { name: "Explore pages" });
+    expect(within(tabs).getByRole("link", { name: "Relationship map" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "Data bridge" })).toHaveAttribute("href", "/bridge");
     const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(res.violations.map((v) => v.id)).toEqual([]);
   });
 
-  it("collapses the desktop rail and remembers it", async () => {
+  it("switches between Guided and Expert and remembers the choice", async () => {
     setViewport(true);
-    mockFetch({ "system/info": system, health: { status: "ok" } });
+    mockFetch({ "system/info": system, health: { status: "ok" }, incidents: { incidents: [] } });
     renderWithQuery(<AppShell><p>content</p></AppShell>);
-    await userEvent.click(screen.getByRole("button", { name: "Collapse navigation" }));
-    expect(await screen.findByRole("button", { name: "Expand navigation" })).toBeInTheDocument();
-    expect(localStorage.getItem("revora-nav-collapsed")).toBe("1");
-    expect(screen.getByRole("link", { name: "Ontology Explorer" })).toBeInTheDocument();
+    const group = screen.getByRole("radiogroup", { name: "Experience level" });
+    expect(within(group).getByRole("radio", { name: /Guided/ })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(within(group).getByRole("radio", { name: /Expert/ }));
+    expect(within(group).getByRole("radio", { name: /Expert/ })).toHaveAttribute("aria-checked", "true");
+    expect(localStorage.getItem("revora.experience")).toBe("expert");
   });
 
-  it("keeps the closed mobile drawer out of the tab order and closes it with Escape", async () => {
+  it("opens the mobile drawer as a modal dialog and closes it with Escape", async () => {
     setViewport(false);
-    mockFetch({ "system/info": system, health: { status: "ok" } });
+    mockFetch({ "system/info": system, health: { status: "ok" }, incidents: { incidents: [] } });
     renderWithQuery(<AppShell><p>content</p></AppShell>);
-    const nav = document.getElementById("primary-nav")!;
-    expect(nav).toHaveAttribute("inert");
+    expect(document.getElementById("primary-nav")).toBeNull();
     const menu = screen.getByRole("button", { name: "Open navigation" });
     await userEvent.click(menu);
-    expect(nav).not.toHaveAttribute("inert");
-    expect(nav).toHaveAttribute("aria-modal", "true");
+    const drawer = await screen.findByRole("dialog", { name: "Navigation" });
+    expect(drawer).toHaveAttribute("aria-modal", "true");
+    expect(within(drawer).getByRole("link", { name: "Relationship map" })).toHaveAttribute("aria-current", "page");
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(nav).toHaveAttribute("inert"));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull());
     expect(menu).toHaveFocus();
   });
 
   it("opens the command palette with Ctrl+K", async () => {
     setViewport(true);
-    mockFetch({ "system/info": system, health: { status: "ok" } });
+    mockFetch({ "system/info": system, health: { status: "ok" }, incidents: { incidents: [] } });
     renderWithQuery(<AppShell><p>content</p></AppShell>);
     await userEvent.keyboard("{Control>}k{/Control}");
-    expect(await screen.findByRole("dialog", { name: "Search and jump to" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Search or jump to" })).toBeInTheDocument();
   });
 });
 
@@ -82,7 +91,7 @@ describe("command palette", () => {
     const input = screen.getByRole("combobox", { name: "Search entities or pages" });
     expect(input).toHaveFocus();
     await userEvent.type(input, "bridge");
-    expect(screen.getByRole("option", { name: /Model Bridge/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("option", { name: /Data bridge/ })).toHaveAttribute("aria-selected", "true");
     await userEvent.keyboard("{Enter}");
     expect(push).toHaveBeenCalledWith("/bridge");
     expect(onClose).toHaveBeenCalled();
@@ -97,6 +106,17 @@ describe("command palette", () => {
     await userEvent.click(option);
     expect(push).toHaveBeenCalledWith(`/explorer?entity=${encodeURIComponent(node.id)}`);
     expect(calls.some((c) => c.includes("graph/entities"))).toBe(true);
+  });
+
+  it("offers actions such as the guided tour and the experience level", async () => {
+    mockFetch({ "graph/entities": [] });
+    const onClose = vi.fn();
+    renderWithQuery(<CommandPalette open onClose={onClose} />);
+    await userEvent.type(screen.getByRole("combobox"), "expert");
+    await userEvent.click(screen.getByRole("option", { name: /Switch to Expert mode/ }));
+    expect(localStorage.getItem("revora.experience")).toBe("expert");
+    expect(onClose).toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("closes on Escape", async () => {

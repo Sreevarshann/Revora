@@ -152,7 +152,7 @@ project's signing-key page and make ES256 the current key.
 2. Set ES256 as the current signing key.
 3. Enable the access-token hook that Claude prepares.
 
-**Code changes Claude prepares** (each in a PR with tests):
+**Code changes: all four are done** (PR #28, merged 2026-12-15; `docs/SUPABASE_AUTH.md`). The JWKS cache is configurable up to 600 s (default 300) and no longer memoises keys. The roles claim accepts a dotted path and refuses user metadata. Sign-in is server-side with `@supabase/ssr`; the browser never contacts Supabase, so the CSP needs no change. The hook is in `supabase/migrations/0001_revora_core.sql`. The original list follows:
 
 1. **JWKS cache:** `auth/authenticators.py` caches the JWKS for 3600 s. Lower it to 600 s or
    less, per Supabase's revocation guidance.
@@ -188,7 +188,7 @@ Backend environment: `REVORA_AUTH_MODE=oidc`,
 **Recommended:** a **separate key pair** for Render in `RSA_PUBLIC_KEY_2`, so the laptop key and
 the production key can be revoked independently.
 
-**Code change Claude prepares:** the image trusts `X-Forwarded-*` only from 127.0.0.1. Behind
+**Done (2026-12-15):** client addresses now come from a trusted proxy (`docs/DEPLOYMENT.md`, *Client addresses*), and the Blueprint is `render.yaml`. Original note: the image trusts `X-Forwarded-*` only from 127.0.0.1. Behind
 Render's proxy, per-client rate limits would then key on the proxy address. Make the trusted
 proxy list configurable (`docs/DEPLOYMENT.md` item 3). Render's proxy addresses are not stated in
 its docs.
@@ -207,7 +207,7 @@ counts against the same quota.
 |---|---|---|
 | Root directory | `web` | [monorepos](https://vercel.com/docs/monorepos) |
 | `REVORA_API_URL` | The Render service URL. Server-only: it has no `NEXT_PUBLIC_` prefix, so it is not inlined into the browser bundle | [env vars](https://vercel.com/docs/environment-variables) |
-| Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | as above |
+| Supabase | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `REVORA_SITE_URL`, `REVORA_PROXY_SHARED_SECRET`. All server-only: sign-in runs on the server (`docs/DEPLOYMENT.md`) | as above |
 | Scope | Production first. Preview deployments get no backend until decided | [env vars](https://vercel.com/docs/environment-variables) |
 
 Backend: `REVORA_CORS_ORIGINS=["https://<vercel-domain>"]`. Production refuses wildcard and

@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiGet, apiPost } from "./client";
 import type * as T from "./types";
@@ -164,3 +164,18 @@ export const useProposalDiff = (id: string | null) =>
 
 export const useCreateProposal = () =>
   useMutation({ mutationFn: (body: T.ProposalRequest) => apiPost<T.Proposal>("api/v1/semantic/proposals", body) });
+
+export const useReviews = (proposalId: string | null) =>
+  useQuery({
+    queryKey: ["semantic", "proposals", proposalId, "reviews"],
+    queryFn: ({ signal }) => apiGet<T.ReviewHistory>(`api/v1/semantic/proposals/${encodeURIComponent(proposalId!)}/reviews`, { signal }),
+    enabled: proposalId !== null,
+  });
+
+export const useReviewProposal = (proposalId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: T.ReviewRequest) => apiPost<T.Review>(`api/v1/semantic/proposals/${encodeURIComponent(proposalId)}/reviews`, body),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["semantic", "proposals", proposalId, "reviews"] }),
+  });
+};

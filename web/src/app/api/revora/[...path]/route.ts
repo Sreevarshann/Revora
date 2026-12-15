@@ -49,6 +49,17 @@ async function forward(request: NextRequest, segments: string[], method: "GET" |
     const token = await accessToken();
     if (token && /^[\w.~+/=-]{1,8192}$/.test(token)) headers.Authorization = `Bearer ${token}`;
   }
+  // Names the visitor for the backend's per-client rate limit. Only sent with the shared secret,
+  // which the backend requires before it believes the address. On Vercel, x-real-ip and
+  // x-forwarded-for are set by the platform, not by the browser.
+  const secret = process.env.REVORA_PROXY_SHARED_SECRET;
+  if (secret) {
+    const ip = (request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0] ?? "").trim();
+    if (/^[0-9a-fA-F:.]{2,45}$/.test(ip)) {
+      headers["X-Revora-Proxy-Auth"] = secret;
+      headers["X-Revora-Client-IP"] = ip;
+    }
+  }
   let body: Uint8Array | undefined;
   if (method === "POST") {
     // Refuse on the declared size before reading, then count bytes while reading. The bytes are

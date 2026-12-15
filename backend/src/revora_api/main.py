@@ -17,6 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import __version__
 from .api import ai, data, graph, incidents, intelligence, me, ontology, semantic, system
 from .auth.authenticators import Authenticator, OidcAuthenticator, build_authenticator
+from .clientip import client_ip
 from .data.base import Repository
 from .data.fixture import FixtureRepository
 from .data.snowflake import SnowflakeRepository
@@ -152,7 +153,7 @@ def create_app(
         request.state.request_id = rid
         started = time.perf_counter()
         ip_limiter: Limiter | None = request.app.state.ip_limiter
-        client = request.client.host if request.client else "unknown"
+        client = client_ip(request, settings)
         wait = 0.0 if ip_limiter is None or request.url.path.startswith("/health") else ip_limiter.take(client)
         response: Response
         if wait > 0:

@@ -1,0 +1,172 @@
+# One-time account actions
+
+These steps need your accounts, your admin authority, or public deployment. Claude cannot do them
+and must not. Everything else is prepared, tested and merged. Every service stays on its free
+tier; no step needs a payment method.
+
+Do the steps in order. Each ends with a **success check**. Tell Claude when a step is done:
+Claude verifies the step from its side (listed under each one) before relying on it.
+
+Values that come from your own machine are read with copy commands. They never appear in this
+file or in Git.
+
+---
+
+## A. Snowflake: create the two read-only service identities
+
+**What it does.** Runs one worksheet that:
+
+- creates the role `REVORA_API_READER`;
+- creates two key-pair `SERVICE` users: `REVORA_API_SVC` for production (Render) and
+  `REVORA_API_DEV_SVC` for local development.
+
+The role is read-only:
+
+- `USAGE` on the warehouse, database and schemas;
+- `SELECT` on the eight CORE views;
+- `REFERENCES` on the six semantic views;
+- `SELECT` on the semantic view `SERVICE_HEALTH_V2`.
+
+No `ON ALL` or `ON FUTURE` grants, no write privileges, secondary roles disabled. Re-running the
+worksheet is safe. It is not the Section D promotion worksheet, which must never be rerun.
+
+**Cost.** Users and roles are free. Queries run on `REVORA_DEV_WH`, which is capped by
+`REVORA_DEV_MONITOR` (5 credits a month, suspended at 100 %).
+
+1. Copy the filled worksheet. It holds two public keys, which are not secret:
+   ```bash
+   pbcopy < ~/.revora/010_revora_api_svc.sql
+   ```
+2. In Snowsight, open a new SQL worksheet, paste it and choose **Run All**. It switches to
+   `USERADMIN` and `SECURITYADMIN` itself. The backend never uses either role.
+
+**Success check:**
+
+- The `DESC USER` grids show these values for `RSA_PUBLIC_KEY_FP`:
+  - `REVORA_API_SVC`: `SHA256:2Kegle0THIYAydMoVguCn+fwapzmdaq80aw6fcV5ats=`
+  - `REVORA_API_DEV_SVC`: `SHA256:kHlj95uc4BlPkdjcbP/PEpsc4vELvSes34SgGsjnhSM=`
+- The last grid (`SHOW GRANTS TO ROLE REVORA_API_READER`) lists USAGE ×7, SELECT ×8 and
+  REFERENCES ×6, and no other privileges.
+
+**Claude then verifies** with the development key:
+
+- the identity and role;
+- every API query;
+- the native semantic-view metrics against the CORE calculation (5/4/1/2/1/1/1/2);
+- that writes, DDL and other roles are denied, using statements that cannot change anything;
+- the effective privileges.
+
+---
+
+## B. Supabase: free project for sign-in and proposal storage
+
+1. Create a project at supabase.com on the **Free** plan, in region *West US (Oregon)*.
+2. **SQL Editor:** paste and run the migration:
+   ```bash
+   pbcopy < ~/Revora/supabase/migrations/0001_revora_core.sql
+   ```
+3. **Authentication → Hooks → Customize Access Token (JWT) Claims:** enable it, type *Postgres*,
+   schema `public`, function `revora_access_token_hook`.
+4. **Project Settings → JWT Keys (signing keys):** make sure the current key is asymmetric, ES256
+   preferred. Not the legacy HS256 secret.
+5. **Authentication → URL Configuration:**
+   - Site URL: the Vercel URL from step D. Until then, use `http://localhost:3000`.
+   - Redirect URLs: `http://localhost:3000/auth/callback`. After step D, also add
+     `https://<vercel-domain>/auth/callback`.
+6. Send Claude two values from **Project Settings → API Keys**: the **project URL** and the
+   **publishable key** (`sb_publishable_…`). Never send the secret or service-role key. Revora
+   does not use it.
+7. After your first sign-in, make yourself administrator (SQL Editor; your address stays in
+   Supabase only):
+   ```sql
+   insert into public.user_roles (user_id, role)
+   select id, 'administrator' from auth.users where email = '<your sign-in email>'
+   on conflict (user_id) do update set role = excluded.role;
+   ```
+   Then sign out and back in, so the new token carries the role.
+
+**Success checks:**
+
+- `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json` returns at least one key, with
+  `"alg":"ES256"` or `"RS256"`.
+- After step 7, `/account` shows the role `administrator`.
+
+**Note.** Supabase's built-in email sender is rate-limited on the free plan, to a few emails an
+hour. That is fine for a demo; custom SMTP is optional.
+
+---
+
+## C. Render: backend web service (free)
+
+**Public deployment, so it needs your explicit go-ahead.**
+
+1. Render dashboard: **New → Blueprint**. Connect the GitHub repository `Sreevarshann/Revora`;
+   Render reads `render.yaml` (one free web service, `revora-api`, Oregon).
+2. Fill in the `sync: false` values:
+
+   | Variable | How to get it |
+   |---|---|
+   | `REVORA_SNOWFLAKE_ACCOUNT` | `grep '^REVORA_SNOWFLAKE_ACCOUNT' ~/Revora/backend/.env` (same account as development) |
+   | `REVORA_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE` | `security find-generic-password -a revora-api-svc -s revora-snowflake-key -w \| pbcopy` |
+   | `REVORA_PROXY_SHARED_SECRET` | `security find-generic-password -a revora-proxy-secret -s revora-deploy -w \| pbcopy` |
+   | `REVORA_OIDC_ISSUER` | `https://<ref>.supabase.co/auth/v1` |
+   | `REVORA_OIDC_JWKS_URL` | `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json` |
+   | `REVORA_SUPABASE_URL` | `https://<ref>.supabase.co` |
+   | `REVORA_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+   | `REVORA_CORS_ORIGINS` | `["https://<vercel-domain>"]`. Use your best guess (for example `https://revora.vercel.app`) and correct it after step D |
+
+3. **Environment → Secret Files:** add a file named `revora_api_svc.p8` and upload or paste
+   `~/.revora/keys/revora_api_svc.p8`. It is the encrypted production key; the passphrase is
+   separate.
+4. Choose **Manual Deploy → Deploy latest commit**. Send Claude the service URL
+   (`https://revora-api-….onrender.com`).
+
+**Success check:** `https://<render-url>/health` returns `"status":"ok"`. It can take about a
+minute after a cold start.
+
+**Claude then verifies:**
+
+- readiness;
+- live Snowflake data through the production identity;
+- anonymous viewer access versus 401 for a bad token;
+- 404 for `/docs`;
+- the security headers;
+- cold-start time.
+
+---
+
+## D. Vercel: web frontend (Hobby, free)
+
+**Public deployment, so it needs your explicit go-ahead.**
+
+1. vercel.com: **Add New → Project**, import `Sreevarshann/Revora`, project name `revora`,
+   **Root Directory `web`**. The framework is detected as Next.js.
+2. Environment variables (Production). All are server-only:
+
+   | Variable | Value |
+   |---|---|
+   | `REVORA_API_URL` | The Render URL from step C |
+   | `REVORA_PROXY_SHARED_SECRET` | The same value as on Render (copy command above) |
+   | `SUPABASE_URL` | `https://<ref>.supabase.co` |
+   | `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+   | `REVORA_SITE_URL` | `https://<vercel-domain>`. Use the domain Vercel assigns, then redeploy |
+
+3. Deploy. Then finish the steps that need the final domain:
+   - Supabase step B5: set the Site URL and add the redirect URL.
+   - Render: correct `REVORA_CORS_ORIGINS` and redeploy.
+
+**Success check:** `https://<vercel-domain>/` shows the Overview with the chip *Live · Snowflake*.
+A magic-link sign-in returns to `/account`.
+
+**Claude then verifies** every page in a browser and runs the production smoke checks
+(`docs/LIVE_DEPLOYMENT_SEQUENCE.md` stage 7).
+
+---
+
+## E. Snowflake: remove the temporary inspection key (after A is verified)
+
+Once Claude confirms the service identities work, run the removal SQL from
+`docs/LIVE_DEPLOYMENT_SEQUENCE.md` (end of stage 2). It removes only `REVORA_RECON_KEY` and drops
+`REVORA_RECON_RO`. Claude then deletes the local inspection key files and their Keychain entry.
+
+**Success check:** `SHOW ROLES LIKE 'REVORA_RECON_RO'` returns no rows.

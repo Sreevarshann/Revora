@@ -10,7 +10,7 @@ def mk(**kw):
     return Settings(_env_file=None, **kw)  # type: ignore[call-arg]
 
 
-@pytest.mark.parametrize("role", ["ACCOUNTADMIN", "securityadmin"])
+@pytest.mark.parametrize("role", ["ACCOUNTADMIN", "securityadmin", "SYSADMIN", "sysadmin"])
 def test_admin_roles_are_refused(role):
     with pytest.raises(ValidationError):
         mk(snowflake_role=role)

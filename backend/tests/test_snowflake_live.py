@@ -27,7 +27,7 @@ def repo() -> SnowflakeRepository:
 
 def test_ping_uses_a_non_admin_role(repo):
     info = repo.ping()
-    assert info["ROLE"] not in {"ACCOUNTADMIN", "SECURITYADMIN", "ORGADMIN"}
+    assert info["ROLE"] not in {"ACCOUNTADMIN", "SECURITYADMIN", "SYSADMIN", "ORGADMIN"}
 
 
 def test_incident_summary_matches_verified_counts(repo):

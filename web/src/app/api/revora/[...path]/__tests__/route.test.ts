@@ -152,3 +152,26 @@ describe("session token forwarding", () => {
     vi.doUnmock("@/lib/auth/server");
   });
 });
+
+describe("client address for rate limiting", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("passes the platform-set client address only with the shared secret", async () => {
+    vi.stubEnv("REVORA_PROXY_SHARED_SECRET", "x".repeat(40));
+    const calls = backend();
+    await GET(new NextRequest("http://localhost/api/revora/api/v1/graph", { headers: { "x-real-ip": "203.0.113.7" } }), ctx(["api", "v1", "graph"]));
+    const h = calls[0].init.headers as Record<string, string>;
+    expect(h["X-Revora-Client-IP"]).toBe("203.0.113.7");
+    expect(h["X-Revora-Proxy-Auth"]).toBe("x".repeat(40));
+  });
+
+  it("sends neither header without a secret, and never a malformed address", async () => {
+    let calls = backend();
+    await GET(new NextRequest("http://localhost/api/revora/api/v1/graph", { headers: { "x-real-ip": "203.0.113.7" } }), ctx(["api", "v1", "graph"]));
+    expect((calls[0].init.headers as Record<string, string>)["X-Revora-Client-IP"]).toBeUndefined();
+    vi.stubEnv("REVORA_PROXY_SHARED_SECRET", "x".repeat(40));
+    calls = backend();
+    await GET(new NextRequest("http://localhost/api/revora/api/v1/graph", { headers: { "x-real-ip": "1.1.1.1;evil=<x>" } }), ctx(["api", "v1", "graph"]));
+    expect((calls[0].init.headers as Record<string, string>)["X-Revora-Proxy-Auth"]).toBeUndefined();
+  });
+});

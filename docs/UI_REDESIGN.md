@@ -46,8 +46,8 @@ enterprise intelligence platform. Its priorities:
 | Ontology | Force-directed constellation; blast radius animated along impact paths | Layered or radial diagram linked to prose; margin notes | Pivotable column lens (Department → Application → Resource), with a force-graph toggle |
 | Signature | Light travelling along evidence paths | Every number has a sentence and a footnoted source | Shared-layout tile expansion and the command palette |
 
-Tokens for each concept are scoped in `web/src/app/globals.css` (`[data-concept=…]`). Libraries
-added for the prototypes: `motion` (animation) and `d3-force` (graph layout).
+Libraries added for the prototypes and kept for the product: `motion` (animation) and
+`d3-force` (graph layout). The per-concept tokens were removed with the prototypes.
 
 ## Review status (2026-12-15)
 
@@ -72,5 +72,27 @@ Gates on the branch: `tsc`, `eslint`, `next build`, and 106 web tests all pass.
 
 ## Decision
 
-_Pending the owner's review of the three prototypes._ Nothing in `/concepts/*` is merged to
-`main`, and nothing is deployed, until a concept is approved.
+**Concept C · Canvas, approved by the owner on 2026-12-15**, with the instruction to make it
+significantly more premium, sophisticated and intuitive without changing direction. The other
+two prototypes and the `/concepts/*` routes have been removed now that Canvas is integrated
+(the prototype code stays in the Git history at `ffaa88f`).
+
+## Integration (built locally, awaiting the owner's final approval)
+
+- **Design system:** Canvas tokens replace the monochrome set in `app/globals.css` (light and
+  dark), with Geist / Sora / Geist Mono type and the gradient brand mark. See
+  `docs/DESIGN_SYSTEM.md`.
+- **Journey and navigation:** five areas follow the visitor's questions:
+  Overview (Discover: what is happening?), Explore (how is everything connected?),
+  Investigate (what is affected?), Semantic Studio (Understand: what does the data mean?)
+  and Governance (Verify: can I trust it?). One model (`lib/nav.ts`) drives the top bar, the
+  area tabs, the breadcrumbs, page headers and the ⌘K palette. Existing URLs are kept.
+- **Experience levels:** Guided (the default: plain English, collapsed evidence, suggested
+  next steps) and Expert (full terminology, YAML, SQL, query IDs, advanced graph controls),
+  switched in the header and stored on the device. Both read the same live API.
+- **Explanations:** a glossary (`lib/glossary.ts`) of plain sentences, real examples and
+  technical detail, shown inline through `Term`.
+- **Onboarding:** an optional, non-blocking tour (welcome → the five stages, on the most severe
+  open incident from the API), with progress, previous/next, skip and restart.
+- **Trust centre:** a new `/governance` page that gathers reconciliation, data quality, SHACL,
+  reasoning, lineage, proposals and an honest AI status.

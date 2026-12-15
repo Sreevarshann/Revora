@@ -176,3 +176,11 @@ def test_validation_errors_are_structured(client):
 def test_semantic_views_require_snowflake(client):
     r = client.get("/api/v1/semantic/views")
     assert r.status_code == 503 and r.json()["error"]["code"] == "DATA_SOURCE_NOT_CONFIGURED"
+
+
+def test_capabilities_state_what_is_written_and_what_is_not_enabled(client):
+    caps = client.get("/api/v1/system/info").json()["capabilities"]
+    assert caps["writes"].startswith("Snowflake: none")
+    assert "process memory" in caps["writes"]  # no Supabase configured in tests
+    assert "not enabled" in caps["ai"]
+    assert "not used" in caps["native_ontology"]

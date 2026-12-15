@@ -35,3 +35,42 @@ export function shapePath(shape: Shape, s: number): string {
       return `M${h},0A${h},${h} 0 1,1 ${h - 0.01},0Z`;
   }
 }
+
+type Attributed = { label: string; class_name: string; entity_id?: string; attributes: Record<string, unknown> };
+
+const str = (n: Attributed, k: string): string | null => {
+  const v = n.attributes[k];
+  return v === null || v === undefined || v === "" ? null : String(v);
+};
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+/** The most readable name for an entity: an incident's title when the label is only its id. */
+export function displayName(n: Attributed): string {
+  if (n.class_name === "Incident") return str(n, "INCIDENT_TITLE") ?? str(n, "TITLE") ?? n.label;
+  return n.label;
+}
+
+/** A short second line built from real attributes only; null when there is nothing to add. */
+export function subtitle(n: Attributed): string | null {
+  switch (n.class_name) {
+    case "Application": {
+      const c = str(n, "CRITICALITY");
+      return c ? `${cap(c)} criticality` : null;
+    }
+    case "CloudResource": {
+      const t = str(n, "RESOURCE_TYPE");
+      const s = str(n, "STATUS");
+      const parts = [t && cap(t), s && !["ACTIVE", "RUNNING", "HEALTHY"].includes(s.toUpperCase()) ? s.toLowerCase() : null].filter(Boolean);
+      return parts.length ? parts.join(" · ") : null;
+    }
+    case "Incident": {
+      const parts = [str(n, "SEVERITY") && cap(str(n, "SEVERITY")!), str(n, "STATUS")?.toLowerCase()].filter(Boolean) as string[];
+      if (displayName(n) !== n.label) parts.unshift(n.label);
+      return parts.length ? parts.join(" · ") : null;
+    }
+    case "Department":
+      return str(n, "BUSINESS_UNIT");
+    default:
+      return null;
+  }
+}

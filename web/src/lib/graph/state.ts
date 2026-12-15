@@ -15,16 +15,18 @@ export interface ExplorerState {
   hidden: { classes: string[]; relationships: string[] };
   path: { from: string; to: string; steps: PathStep[]; found: boolean } | null;
   mode: "overview" | "focus";
+  /** Hops around the focused entity when mode is "focus". */
+  focusDepth: number;
 }
 
 export const initialState: ExplorerState = {
   nodes: {}, edges: {}, visible: [], expansions: {}, selectedNode: null, selectedEdge: null,
-  hidden: { classes: [], relationships: [] }, path: null, mode: "overview",
+  hidden: { classes: [], relationships: [] }, path: null, mode: "overview", focusDepth: 1,
 };
 
 export type Action =
   | { type: "load"; graph: GraphOut }
-  | { type: "focus"; id: string; graph: GraphOut }
+  | { type: "focus"; id: string; graph: GraphOut; depth?: number }
   | { type: "expand"; id: string; graph: GraphOut }
   | { type: "collapse"; id: string }
   | { type: "select-node"; id: string | null }
@@ -54,7 +56,7 @@ export function reducer(state: ExplorerState, a: Action): ExplorerState {
       return { ...initialState, hidden: state.hidden, ...merge(initialState, a.graph), visible: a.graph.nodes.map((n) => n.id) };
     case "focus":
       return {
-        ...state, ...merge(state, a.graph), mode: "focus", visible: a.graph.nodes.map((n) => n.id),
+        ...state, ...merge(state, a.graph), mode: "focus", focusDepth: a.depth ?? 1, visible: a.graph.nodes.map((n) => n.id),
         expansions: { [a.id]: a.graph.nodes.map((n) => n.id).filter((x) => x !== a.id) },
         selectedNode: a.id, selectedEdge: null, path: null,
       };

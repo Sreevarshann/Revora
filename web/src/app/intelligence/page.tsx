@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Intelligence } from "@/components/intelligence/Intelligence";
 import { LoadingBlock } from "@/components/ui/primitives";
 
-export const metadata: Metadata = { title: "Intelligence" };
+export const metadata: Metadata = { title: "Investigate" };
 
 export default function IntelligencePage() {
   return (

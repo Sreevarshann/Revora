@@ -62,6 +62,8 @@ worksheet is safe. It is not the Section D promotion worksheet, which must never
 
 ## B. Supabase: free project for sign-in and proposal storage
 
+**Done 2026-12-15** (steps 1–6; checks in `docs/SUPABASE_AUTH.md`). Step 7 follows your first sign-in.
+
 1. Create a project at https://supabase.com/dashboard/new on the **Free** plan, in region *West US (Oregon)*.
 2. **SQL Editor:** paste and run the migration:
    ```bash
@@ -111,10 +113,10 @@ hour. That is fine for a demo; custom SMTP is optional.
    | `REVORA_SNOWFLAKE_ACCOUNT` | `grep '^REVORA_SNOWFLAKE_ACCOUNT' ~/Revora/backend/.env` (same account as development) |
    | `REVORA_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE` | `security find-generic-password -a revora-api-svc -s revora-snowflake-key -w \| pbcopy` |
    | `REVORA_PROXY_SHARED_SECRET` | `security find-generic-password -a revora-proxy-secret -s revora-deploy -w \| pbcopy` |
-   | `REVORA_OIDC_ISSUER` | `https://<ref>.supabase.co/auth/v1` |
-   | `REVORA_OIDC_JWKS_URL` | `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json` |
-   | `REVORA_SUPABASE_URL` | `https://<ref>.supabase.co` |
-   | `REVORA_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+   | `REVORA_OIDC_ISSUER` | `grep '^REVORA_OIDC_ISSUER' ~/Revora/backend/.env` (same project as local) |
+   | `REVORA_OIDC_JWKS_URL` | `grep '^REVORA_OIDC_JWKS_URL' ~/Revora/backend/.env` |
+   | `REVORA_SUPABASE_URL` | `grep '^REVORA_SUPABASE_URL' ~/Revora/backend/.env` |
+   | `REVORA_SUPABASE_PUBLISHABLE_KEY` | `grep '^REVORA_SUPABASE_PUBLISHABLE_KEY' ~/Revora/backend/.env` |
    | `REVORA_CORS_ORIGINS` | `["https://<vercel-domain>"]`. Use your best guess (for example `https://revora.vercel.app`) and correct it after step D |
 
 3. **Environment → Secret Files:** add a file named `revora_api_svc.p8` and upload or paste
@@ -149,8 +151,8 @@ minute after a cold start.
    |---|---|
    | `REVORA_API_URL` | The Render URL from step C |
    | `REVORA_PROXY_SHARED_SECRET` | The same value as on Render (copy command above) |
-   | `SUPABASE_URL` | `https://<ref>.supabase.co` |
-   | `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+   | `SUPABASE_URL` | `grep '^SUPABASE_URL' ~/Revora/web/.env.local` |
+   | `SUPABASE_PUBLISHABLE_KEY` | `grep '^SUPABASE_PUBLISHABLE_KEY' ~/Revora/web/.env.local` |
    | `REVORA_SITE_URL` | `https://<vercel-domain>`. Use the domain Vercel assigns, then redeploy |
 
 3. Deploy. Then finish the steps that need the final domain:

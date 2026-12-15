@@ -55,11 +55,32 @@ Backend (Render): `REVORA_AUTH_MODE=oidc`, `REVORA_OIDC_ISSUER=https://<ref>.sup
 Web (Vercel, server-only, no `NEXT_PUBLIC_` prefix): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
 `REVORA_SITE_URL`, `REVORA_API_URL`.
 
+## Live project status (2026-12-15)
+
+You created the project (free plan) and ran the migration, then enabled the access-token hook,
+set an ES256 signing key, and configured the Site URL and redirect URL. Checks Claude made:
+
+| Check | Result |
+|---|---|
+| JWKS (`/auth/v1/.well-known/jwks.json`) | One key: ES256, EC P-256 |
+| Anonymous key, `GET /rest/v1/proposals` | 200 (public read, as designed) |
+| Anonymous key, `GET /rest/v1/user_roles` | 42501 permission denied (as designed) |
+| Local backend, no token | Anonymous viewer (`method: anonymous`) |
+| Local backend, forged token | 401 |
+| Local backend, anonymous POST to proposals or preferences | 403 |
+| Local backend, proposal storage label | "Supabase Postgres (durable …)" |
+| Web `/account` without a session | Redirects to `/signin?next=/account` |
+
+Local configuration lives only in gitignored files: `backend/.env` (`REVORA_AUTH_MODE=oidc`,
+issuer, JWKS, audience, `REVORA_SUPABASE_*`) and `web/.env.local` (`SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY`, `REVORA_SITE_URL`).
+
 ## What is not verified
 
-- No real Supabase project has issued a token to this code. The JWKS shape, the hook's claim
-  and RLS behaviour are tested against local doubles and static SQL checks only.
-- Whether a new project signs with an asymmetric key by default is stated inconsistently in
-  Supabase's docs. The JWKS URL must return at least one key before the backend can verify
-  tokens; `docs/USER_ACTIONS.md` includes that check.
+- **A real signed-in session.** It needs your inbox: request the link and open it in the same
+  browser, because the sign-in uses PKCE. Still unverified until then:
+  - the hook's `revora_roles` claim in a real token;
+  - the role-gated writes;
+  - the `author_id = auth.uid()` RLS check on insert;
+  - preference persistence.
 - Supabase's built-in email sender has low hourly limits; it is suitable for a demo only.

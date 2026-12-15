@@ -37,7 +37,7 @@ worksheet is safe. It is not the Section D promotion worksheet, which must never
    ```bash
    pbcopy < ~/.revora/010_revora_api_svc.sql
    ```
-2. In Snowsight, open a new SQL worksheet, paste it and choose **Run All**. It switches to
+2. In Snowsight (https://app.snowflake.com, signed in as your admin user), open a new SQL worksheet, paste it and choose **Run All**. It switches to
    `USERADMIN` and `SECURITYADMIN` itself. The backend never uses either role.
 
 **Success check:**
@@ -60,7 +60,7 @@ worksheet is safe. It is not the Section D promotion worksheet, which must never
 
 ## B. Supabase: free project for sign-in and proposal storage
 
-1. Create a project at supabase.com on the **Free** plan, in region *West US (Oregon)*.
+1. Create a project at https://supabase.com/dashboard/new on the **Free** plan, in region *West US (Oregon)*.
 2. **SQL Editor:** paste and run the migration:
    ```bash
    pbcopy < ~/Revora/supabase/migrations/0001_revora_core.sql
@@ -100,7 +100,7 @@ hour. That is fine for a demo; custom SMTP is optional.
 
 **Public deployment, so it needs your explicit go-ahead.**
 
-1. Render dashboard: **New → Blueprint**. Connect the GitHub repository `Sreevarshann/Revora`;
+1. Open https://dashboard.render.com/blueprint/new (**New → Blueprint**). Connect the GitHub repository `Sreevarshann/Revora`;
    Render reads `render.yaml` (one free web service, `revora-api`, Oregon).
 2. Fill in the `sync: false` values:
 
@@ -139,7 +139,7 @@ minute after a cold start.
 
 **Public deployment, so it needs your explicit go-ahead.**
 
-1. vercel.com: **Add New → Project**, import `Sreevarshann/Revora`, project name `revora`,
+1. Open https://vercel.com/new (**Add New → Project**), import `Sreevarshann/Revora`, project name `revora`,
    **Root Directory `web`**. The framework is detected as Next.js.
 2. Environment variables (Production). All are server-only:
 

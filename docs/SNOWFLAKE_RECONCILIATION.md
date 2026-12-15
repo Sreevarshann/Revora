@@ -202,8 +202,11 @@ again.
 | Q36 | Every log row since 20:30 | `01c9146d-020e-15a5-0035-bac30002b8a6` | Exactly 7 rows (D00, V06–V10, D99): one run, no partial or repeated attempt |
 | Q37 | Registry with recomputed hash | `01c9146e-020e-24ac-0035-bac30004414a` | `OSSIE_RT_FIXTURE`/002-r2 and `SERVICE_HEALTH_V2`/003-r1 = `ac7bfc9f…7b84`, both hashes OK; unchanged |
 | Q38 | `SHOW SEMANTIC VIEWS IN DATABASE REVORA_DB` | `01c9146e-020e-24e0-0035-bac300041156` | The 4 views of 2026-12-10, `created_on`/`updated_on` unchanged. `SEMANTICS.SERVICE_HEALTH_V2` and the rehearsal view are **not visible to this role** (no privilege on views created after the role) |
-| Q39, Q42 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` | `01c9146e-020e-15a5-0035-bac30002b8aa`, `01c91470-020e-2802-0035-bac30004c06a` | 5 views; `SEMANTICS.SERVICE_HEALTH_V2` not yet listed at 21:04 (this view lags up to 2 h). **Recheck pending** |
-| Q40, Q43 | `ACCOUNT_USAGE.SEMANTIC_METRICS` for `SERVICE_HEALTH_V2` | `01c9146e-020e-0b45-0035-bac300033192`, `01c91470-020e-266e-0035-bac300043182` | 0 rows yet (same lag). **Recheck pending** |
+| Q39, Q42 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` | `01c9146e-020e-15a5-0035-bac30002b8aa`, `01c91470-020e-2802-0035-bac30004c06a` | 5 views; `SEMANTICS.SERVICE_HEALTH_V2` not yet listed at 21:04 (this view lags up to 2 h). Resolved by Q47 |
+| Q40, Q43 | `ACCOUNT_USAGE.SEMANTIC_METRICS` for `SERVICE_HEALTH_V2` | `01c9146e-020e-0b45-0035-bac300033192`, `01c91470-020e-266e-0035-bac300043182` | 0 rows yet (same lag). Resolved by Q48 |
+| Q46 | Session check, 2026-12-14 21:48 PST | `01c9149c-020e-24ac-0035-bac30004414e` | Role `REVORA_RECON_RO` |
+| Q47 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` recheck | `01c9149c-020e-15a5-0035-bac30002b8b2` | 6 views: the 5 above, plus **`SEMANTICS.SERVICE_HEALTH_V2` created 20:48:45.105, not deleted**. Verified independently of the worksheet |
+| Q48 | `ACCOUNT_USAGE.SEMANTIC_METRICS` recheck for `SERVICE_HEALTH_V2` | `01c9149c-020e-24e0-0035-bac30004115a` | Exactly the 8 V2 metrics (CRITICAL, HIGH, LOW, MEDIUM, RESOLVED, TOTAL, UNRESOLVED_CRITICAL, UNRESOLVED) |
 | Q41 | Eight V2 expressions on `CORE.INCIDENTS` | `01c9146e-020e-2802-0035-bac30004c066` | 5/4/1/2/1/1/1/2 |
 | Q44 | `ACCOUNT_USAGE.RESOURCE_MONITORS` | `01c9146e-020e-25d0-0035-bac30004513e` | `REVORA_DEV_MONITOR` unchanged: quota 5, used 0.70, NOTIFY 50 %, SUSPEND_IMMEDIATE 100 %, `REVORA_DEV_WH` |
 | Q45 | V09 log detail (the exported YAML) | `01c91470-020e-2137-0035-bac30003917a` | 5,466 characters, saved unmodified as `snowflake/captures/003/service_health_v2_export.yaml` (SHA-256 `38375e9c…be92`) |

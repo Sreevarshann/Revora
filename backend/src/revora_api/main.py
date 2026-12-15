@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import __version__
-from .api import ai, data, graph, incidents, intelligence, ontology, semantic, system
+from .api import ai, data, graph, incidents, intelligence, me, ontology, semantic, system
 from .auth.authenticators import Authenticator, OidcAuthenticator, build_authenticator
 from .data.base import Repository
 from .data.fixture import FixtureRepository
@@ -26,10 +26,12 @@ from .errors import ApiError
 from .limits import BodyLimitMiddleware
 from .logging_setup import configure_logging, log
 from .ossie.library import ModelLibrary
-from .ossie.proposals import ProposalStore
+from .ossie.proposals import ProposalRepository, ProposalStore
+from .ossie.proposals_supabase import SupabaseProposalStore
 from .ratelimit import Limiter, Metrics, retry_after
 from .services.bridge import MappingService
 from .services.graph_service import GraphService
+from .services.preferences import MemoryPreferenceStore, SupabasePreferenceStore
 from .services.reasoner_service import ReasonerService
 from .services.shacl_service import ShaclService
 from .settings import DataSource, Settings, get_settings
@@ -54,6 +56,14 @@ def build_repository(settings: Settings) -> Repository:
     if settings.data_source is DataSource.FIXTURE:
         return FixtureRepository()
     return SnowflakeRepository(settings)
+
+
+def _proposal_store(settings: Settings) -> ProposalRepository:
+    if settings.supabase_url and settings.supabase_publishable_key:
+        return SupabaseProposalStore(
+            settings.supabase_url, settings.supabase_publishable_key, max_items=settings.max_proposals
+        )
+    return ProposalStore(max_items=settings.max_proposals, log_path=settings.proposals_path)
 
 
 def create_app(
@@ -104,7 +114,12 @@ def create_app(
         reasoner=ReasonerService(
             onto, max_facts=settings.max_inferred_facts, deadline_seconds=settings.reasoner_deadline_seconds
         ),
-        proposals=ProposalStore(max_items=settings.max_proposals, log_path=settings.proposals_path),
+        proposals=_proposal_store(settings),
+        preferences=(
+            SupabasePreferenceStore(settings.supabase_url, settings.supabase_publishable_key)
+            if settings.supabase_url and settings.supabase_publishable_key
+            else MemoryPreferenceStore()
+        ),
     )
     app.state.authenticator = authenticator or build_authenticator(settings)
     app.state.metrics = Metrics()
@@ -214,7 +229,7 @@ def create_app(
         )
         return _error(500, "INTERNAL_ERROR", "An unexpected error occurred.", request)
 
-    routers = (system, ontology, graph, incidents, semantic, intelligence, data, ai)
+    routers = (system, ontology, graph, incidents, semantic, intelligence, data, ai, me)
     for r in (m.router for m in routers):
         app.include_router(r)
     return app

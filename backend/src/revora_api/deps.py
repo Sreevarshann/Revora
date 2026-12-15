@@ -12,6 +12,7 @@ from .ossie.library import ModelLibrary
 from .ossie.proposals import ProposalRepository
 from .services.bridge import MappingService
 from .services.graph_service import GraphService
+from .services.preferences import PreferenceStore
 from .services.reasoner_service import ReasonerService
 from .services.shacl_service import ShaclService
 from .settings import Settings
@@ -28,6 +29,7 @@ class AppContext:
     mapping: MappingService
     reasoner: ReasonerService
     proposals: ProposalRepository
+    preferences: PreferenceStore
 
 
 def ctx(request: Request) -> AppContext:

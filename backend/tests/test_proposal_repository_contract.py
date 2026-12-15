@@ -11,6 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from fake_postgrest import FakePostgrest
 
 from revora_api.errors import NotFound
 from revora_api.ossie.proposals import ProposalRepository, ProposalStore, ProposalStoreFull
@@ -26,10 +27,21 @@ class Backend:
     durable: bool
 
 
-@pytest.fixture(params=["memory", "local-log"])
+@pytest.fixture(params=["memory", "local-log", "supabase"])
 def backend(request: pytest.FixtureRequest, tmp_path: Path) -> Backend:
     if request.param == "memory":
         return Backend("memory", lambda cap: ProposalStore(max_items=cap), durable=False)
+    if request.param == "supabase":
+        from revora_api.ossie.proposals_supabase import SupabaseProposalStore
+
+        db = FakePostgrest()  # one database shared by every instance, so a restart keeps rows
+        return Backend(
+            "supabase",
+            lambda cap: SupabaseProposalStore(
+                "https://ref.supabase.co", db.key, max_items=cap, transport=db.transport()
+            ),
+            durable=True,
+        )
     path = tmp_path / "p.jsonl"
     return Backend("local-log", lambda cap: ProposalStore(max_items=cap, log_path=path), durable=True)
 
@@ -44,6 +56,7 @@ def add(repo: ProposalRepository, text: str, parent: str = ROOT, root: str = ROO
         message="m",
         validation=VALID,
         generation=generation,
+        auth_token="alice:semantic_model_editor",  # ignored by stores without row-level security
     )
 
 

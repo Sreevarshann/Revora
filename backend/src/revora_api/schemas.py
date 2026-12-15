@@ -65,7 +65,7 @@ class SystemInfo(BaseModel):
 class WhoAmI(BaseModel):
     subject: str
     display_name: str | None
-    method: Literal["oidc", "development"]
+    method: Literal["oidc", "development", "anonymous"]
     roles: list[str]
     highest_role: str | None
     auth_mode: Literal["disabled", "oidc"]
@@ -373,6 +373,26 @@ class ProposalOut(BaseModel):
     validation: ValidationSummary
     created: bool = Field(description="False when an identical proposal on the same parent already existed")
     storage: str = Field(description="Where proposals live: process memory (lost on restart) or a local log")
+
+
+class ReviewRequest(BaseModel):
+    decision: Literal["approved", "changes_requested", "rejected"]
+    comment: str = Field(default="", max_length=1000, pattern=r"^[^\x00-\x08\x0b-\x1f\x7f]*$")
+
+
+class ReviewOut(BaseModel):
+    proposal_id: str
+    decision: str
+    comment: str
+    reviewer: str
+    created_at: datetime
+
+
+class ReviewHistoryOut(BaseModel):
+    proposal_id: str
+    reviews: list[ReviewOut]
+    # The latest decision, or "pending" when nobody has reviewed the proposal yet.
+    state: str
 
 
 class ProposalDetailOut(ProposalOut):

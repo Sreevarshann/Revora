@@ -53,6 +53,9 @@ ossie-check:        ## Validate the Ossie models and SQL batch safety
 	cd backend && uv run python ../tools/ossie_check.py sql-safety ../snowflake/batches/003_service_health_v2.sql \
 	  --allow-import-target REVORA_DB.QUALITY --allow-import-target REVORA_DB.SEMANTICS \
 	  --allow-model SERVICE_HEALTH_V2 --allow-model OSSIE_RT_SERVICE_HEALTH_V2
+	# snowflake/worksheets/mission8_controlled_execution.sql is checked by test_snowflake_admin_scripts.py:
+	# its rehearsal part must pass sql-safety; the whole file may trip only the approved monitor.
+	cd backend && uv run pytest -q tests/test_snowflake_admin_scripts.py
 
 build-web:
 	cd web && npx next build

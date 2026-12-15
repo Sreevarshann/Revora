@@ -1,6 +1,22 @@
 # Revora — Project State
 
-_Last updated: 2026-12-14 · M0–M16, the UI clarity redesign and Missions 4–7 done locally (overall ~65%, see `docs/LOCAL_ENGINEERING_COMPLETION.md`); round trip verified 11/11; V2 rehearsal still blocked at V02 by a role privilege; no live app queries yet; nothing deployed_
+_Last updated: 2026-12-14 · M0–M16, the UI clarity redesign and Missions 4–7 done locally (overall ~65%, see `docs/LOCAL_ENGINEERING_COMPLETION.md`); round trip verified 11/11; **V2 rehearsal verified in Snowflake 9/9 (Mission 8, 2026-12-14)**; Section D not run; no live app queries yet; nothing deployed_
+
+## Verified cloud state (live read-only inspection, 2026-12-14)
+Full report with query IDs: `docs/SNOWFLAKE_RECONCILIATION.md`. Labels used from now on: **locally implemented**, **locally tested**, **deployed to Snowflake**, **verified in Snowflake**.
+
+| Item | State |
+|---|---|
+| Access used | Your user, via a named key pair restricted to the temporary read-only role `REVORA_RECON_RO`, expiring 2026-12-21. Read-only statements only |
+| Schemas, `CORE` tables (4/5/6/5 rows), `ONTOLOGY.CLASSES`, `ONTOLOGY.ENTITY_RELATIONSHIPS` | Deployed and verified. **`ENTITY_RELATIONSHIPS` is a view.** The repo holds no DDL for any of these (created by hand) |
+| Registry | Deployed and verified. `OSSIE_RT_FIXTURE`/002-r2 and `SERVICE_HEALTH_V2`/003-r1; stored hashes equal recomputed hashes and the Git models |
+| Test log | Batch 002: 11/11 PASS (verified). Batch 003 on 2026-12-10: V02 ERROR (no CREATE SEMANTIC VIEW on `QUALITY` for SYSADMIN). **Mission 8 run, 2026-12-14 20:19 (ACCOUNTADMIN): C01, P00, V00–V05, R01 all PASS, verified read-only (Q21, Q22).** V06–V10 (Section D) never run |
+| Semantic views | `SERVICE_HEALTH`, `SERVICE_HEALTH_OSSIE_TEST`, `QUALITY.OSSIE_RT_FIXTURE`, `QUALITY.OSSIE_RT_FIXTURE_GEN2` verified unchanged since 2026-12-10 (R01, Q24). **`QUALITY.OSSIE_RT_SERVICE_HEALTH_V2` deployed 2026-12-14** (V02; 8 native DERIVED_METRICs, V03; values 5/4/1/2/1/1/1/2, V04); not yet inspected by a second role. `SEMANTICS.SERVICE_HEALTH_V2` does **not** exist (Section D) |
+| Source data | Verified: the eight V2 expressions on `CORE.INCIDENTS` give 5/4/1/2/1/1/1/2 |
+| `REVORA_DEV_ROLE` | Deployed, but **granted to no user or role**, so it cannot be activated. The user name is a lowercase name containing a dot and must be double-quoted in grants. Correction prepared (`snowflake/admin/005`, not executed) |
+| Backend service role/user, `backend/.env` | **Locally implemented and tested only.** Not deployed; the backend has never served live data |
+| Your user | Default warehouse `COMPUTE_WH` does not exist. Left unchanged by your decision |
+| Resource monitor | `REVORA_DEV_MONITOR`, deployed 2026-12-10 and attached to `REVORA_DEV_WH` (verified, Q31): 5 credits monthly, NOTIFY 50 %, SUSPEND_IMMEDIATE 100 %, 0.70 used. **Differs from the 2026-12-14 proposal (NOTIFY 75 %, SUSPEND 100 %); not modified, by your instruction** |
 
 ## Verified local environment (macOS 26.6.2, arm64)
 | Tool | Status |
@@ -33,7 +49,7 @@ _The account locator is deliberately kept out of this file because the repo may 
 |---|---|
 | Region | `AWS_US_WEST_2` |
 | Snowflake version | 10.44.101 |
-| Dev warehouse | `REVORA_DEV_WH`: X-Small, AUTO_SUSPEND 60 s, resource monitor `REVORA_DEV_MONITOR` (you reported this) |
+| Dev warehouse | `REVORA_DEV_WH`: X-Small, AUTO_SUSPEND 60 s. `REVORA_DEV_MONITOR` attached (verified 2026-12-14 via `ACCOUNT_USAGE.RESOURCE_MONITORS`; an earlier "null" reading was a `SHOW` visibility limit, see `docs/SNOWFLAKE_RECONCILIATION.md` §6) |
 | Database | `REVORA_DB` |
 | Schemas | `RAW`, `CORE`, `ONTOLOGY`, `SEMANTICS`, `INTELLIGENCE`, `GOVERNANCE`, `QUALITY` |
 
@@ -153,8 +169,11 @@ _The account locator is deliberately kept out of this file because the repo may 
 **SERVICE_HEALTH_V2 is NOT verified.** The expected values (5/4/1/2/1/1/1/2) are source-data counts, not V2 results.
 The fix is a privilege decision for you, not something to work around: either run V02 as the role that owns `QUALITY`, or grant `CREATE SEMANTIC VIEW` on schema `REVORA_DB.QUALITY` to the role you use. V02 can be rerun on its own; it only appends log rows and replaces Revora's own rehearsal view.
 
+## Batch 003 rehearsal: verified in Snowflake (Mission 8, 2026-12-14 20:19 PST)
+`snowflake/worksheets/mission8_controlled_execution.sql` (m8-r1), run once by you as ACCOUNTADMIN: **9/9 PASS** (C01, P00, V00–V05, R01). Read back over the read-only connection with query IDs in `docs/SNOWFLAKE_RECONCILIATION.md` §6. `QUALITY.OSSIE_RT_SERVICE_HEALTH_V2` exists with 8 native metrics equal to `CORE` (5/4/1/2/1/1/1/2); `SERVICE_HEALTH` reconciles (TOTAL 5, OPEN 4); all four pre-existing views and the registry hash are unchanged. **SERVICE_HEALTH_V2 is verified in its QUALITY rehearsal; promotion into SEMANTICS (Section D) has not run.**
+
 ## Next step
-**You, in Snowsight (when ready):** decide the role or privilege for `QUALITY` (above), then rerun V02 → V05 from `snowflake/batches/003_service_health_v2.sql` and send the return strings. Section D remains a separate, deliberate step.
+**Mission 8:** the V02 blocker remains open as a privilege question for a non-admin role; the rehearsal ran as ACCOUNTADMIN by your decision. `snowflake/admin/010_revora_api_readonly_service_user.sql` creates the backend's read-only role `REVORA_API_READER` and key-pair service user `REVORA_API_SVC`. Runbook: `docs/SNOWFLAKE_LIVE_INTEGRATION.md`. Script 010 is statically tested only (`test_snowflake_admin_scripts.py`): **locally tested, not deployed to Snowflake.** No backend credentials exist; a temporary role-restricted read-only key exists for verification (see the verified cloud state above). Section D remains a separate, deliberate step.
 
 **Application development:** under way locally (backend, ontology graph, frontend, Ossie Studio). Progress and evidence levels are tracked in the "Application milestones" section below and in `docs/OVERNIGHT_HANDOFF.md`.
 

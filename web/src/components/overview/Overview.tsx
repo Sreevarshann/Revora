@@ -29,7 +29,7 @@ function IncidentPanel() {
           </div>
           <p className="mt-4 text-[12px] text-muted">{q.data.computed_by}</p>
           <ProvenanceBar provenance={q.data.provenance} className="mt-2" />
-          <NativeCheck />
+          <NativeCheck source={q.data.provenance.source} />
         </>
       )}
     </Panel>
@@ -38,8 +38,16 @@ function IncidentPanel() {
 
 /* The same eight metrics answered by Snowflake through the promoted semantic view, reconciled
    with the CORE calculation above. Never simulated: without Snowflake it says so. */
-function NativeCheck() {
-  const q = useNativeSummary();
+function NativeCheck({ source }: { source: string }) {
+  const live = source === "snowflake";
+  const q = useNativeSummary(live);
+  if (!live) {
+    return (
+      <p className="mt-3 border-t border-hairline pt-3 text-[12px] text-muted" data-testid="native-check">
+        Native semantic view check: needs the Snowflake data source; the fixture has no semantic views (not simulated).
+      </p>
+    );
+  }
   if (q.isLoading) return null;
   if (q.error) {
     const notConfigured = q.error instanceof ApiError && q.error.code === "DATA_SOURCE_NOT_CONFIGURED";

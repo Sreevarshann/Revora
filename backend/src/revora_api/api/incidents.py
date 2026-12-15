@@ -8,23 +8,39 @@ from ..auth.model import Role
 from ..auth.policy import require
 from ..contracts import RESOLVED_STATUSES, SEVERITIES
 from ..data.base import IncidentFilter
+from ..data.snowflake import SEMANTIC_VIEW_METRICS_SQL, SEMANTIC_VIEW_NAME, SEMANTIC_VIEW_SCHEMA
 from ..deps import AppContext, ctx
 from ..errors import BadRequest
-from ..schemas import IncidentListOut, IncidentOut, IncidentSummaryOut, Provenance
+from ..ratelimit import expensive
+from ..schemas import (
+    IncidentListOut,
+    IncidentOut,
+    IncidentSummaryOut,
+    MetricReconciliation,
+    NativeMetricsOut,
+    Provenance,
+)
 from ..services.graph_service import provenance_notes
 
 router = APIRouter(prefix="/api/v1/incidents", tags=["incidents"], dependencies=[Depends(require(Role.VIEWER))])
 TABLE = "CORE.INCIDENTS"
 
 
-def _prov(c: AppContext, truncated: bool = False) -> Provenance:
+def _prov(
+    c: AppContext, truncated: bool = False, query_ids: list[str | None] | None = None, objects: list[str] | None = None
+) -> Provenance:
     return Provenance(
         source=c.repo.source,
         generated_at=datetime.now(UTC).isoformat(timespec="seconds"),
-        objects=[f"{c.settings.snowflake_database}.{TABLE}"],
+        objects=objects or [f"{c.settings.snowflake_database}.{TABLE}"],
         truncated=truncated,
         notes=provenance_notes(c.repo.source),
+        query_ids=[q for q in (query_ids or []) if q],
     )
+
+
+def _ints(row: dict[str, object]) -> dict[str, int]:
+    return {str(k).lower(): int(v or 0) for k, v in row.items()}  # type: ignore[call-overload]
 
 
 @router.get("", response_model=IncidentListOut)
@@ -59,8 +75,8 @@ def list_incidents(
     summary="SERVICE_HEALTH_V2 metric definitions evaluated on CORE.INCIDENTS",
 )
 def summary(c: AppContext = Depends(ctx)) -> IncidentSummaryOut:
-    row = c.repo.incident_summary()
-    metrics = {k.lower(): int(v or 0) for k, v in row.items()}
+    res = c.repo.incident_summary_result()
+    metrics = _ints(res.rows[0] if res.rows else {})
     resolved = ", ".join(RESOLVED_STATUSES)
     return IncidentSummaryOut(
         metrics=metrics,
@@ -79,9 +95,39 @@ def summary(c: AppContext = Depends(ctx)) -> IncidentSummaryOut:
             "Evaluated in Python over the local development fixture with the same definitions. This is not "
             "Snowflake data."
             if c.repo.source == "fixture"
-            else "Direct read-only SQL on CORE.INCIDENTS using the SERVICE_HEALTH_V2 metric expressions. The V2 "
-            "semantic view is not yet created in Snowflake (batch 003 V02 is blocked), so these numbers don't come "
-            "from the semantic view."
+            else "Direct read-only SQL on CORE.INCIDENTS using the SERVICE_HEALTH_V2 metric expressions (a CORE "
+            "calculation). The native semantic-view answer is at /api/v1/incidents/summary/native."
         ),
-        provenance=_prov(c),
+        computation="fixture" if c.repo.source == "fixture" else "core_sql",
+        provenance=_prov(c, query_ids=[res.query_id]),
+    )
+
+
+@router.get(
+    "/summary/native",
+    response_model=NativeMetricsOut,
+    summary="SERVICE_HEALTH_V2 metrics evaluated by Snowflake through the promoted semantic view",
+    dependencies=[Depends(expensive)],
+)
+def native_summary(c: AppContext = Depends(ctx)) -> NativeMetricsOut:
+    """A fixed statement, no request input. Fixture mode returns 503 DATA_SOURCE_NOT_CONFIGURED:
+    there is no simulated semantic-view answer. Each answer is reconciled against the CORE
+    calculation so a definition drift is visible."""
+    native = c.repo.semantic_view_metrics()
+    core = c.repo.incident_summary_result()
+    metrics = _ints(native.rows[0] if native.rows else {})
+    core_metrics = _ints(core.rows[0] if core.rows else {})
+    keys = sorted(set(metrics) | set(core_metrics))
+    diff = {k: [metrics.get(k, -1), core_metrics.get(k, -1)] for k in keys if metrics.get(k) != core_metrics.get(k)}
+    db = c.settings.snowflake_database
+    view = f"{db}.{SEMANTIC_VIEW_SCHEMA}.{SEMANTIC_VIEW_NAME}"
+    return NativeMetricsOut(
+        metrics=metrics,
+        semantic_view=view,
+        statement=SEMANTIC_VIEW_METRICS_SQL.format(view=view),
+        query_id=native.query_id,
+        reconciliation=MetricReconciliation(
+            core_metrics=core_metrics, core_query_id=core.query_id, equal=not diff, differences=diff
+        ),
+        provenance=_prov(c, query_ids=[native.query_id, core.query_id], objects=[view, f"{db}.{TABLE}"]),
     )

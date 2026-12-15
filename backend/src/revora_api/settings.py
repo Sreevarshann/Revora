@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     max_graph_depth: int = Field(default=3, ge=1, le=6)
     max_graph_nodes: int = Field(default=200, ge=1, le=2000)
     transient_retries: int = Field(default=2, ge=0, le=5)
+    # Seconds an aggregate Snowflake result (incident summary, native semantic-view metrics) is
+    # reused before the warehouse is queried again. 0 disables the cache.
+    query_cache_seconds: int = Field(default=60, ge=0, le=3600)
     max_inferred_facts: int = Field(default=50_000, ge=100, le=1_000_000)
     reasoner_deadline_seconds: float = Field(default=2.0, gt=0, le=30)
     ai_provider: Literal["none"] = "none"

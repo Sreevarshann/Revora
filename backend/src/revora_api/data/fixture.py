@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from ..contracts import INCIDENT_COLUMNS, RESOLVED_STATUSES, EntityTable
-from ..errors import NotFound
+from ..errors import DataSourceNotConfigured, NotFound
 from .base import IncidentFilter, QueryResult, Row
 
 DEFAULT_FIXTURE = Path(__file__).resolve().parent.parent / "fixtures" / "dev_dataset.json"
@@ -70,6 +70,16 @@ class FixtureRepository:
             "LOW_INCIDENTS": sum(sev(r, "LOW") for r in rows),
             "UNRESOLVED_CRITICAL_INCIDENTS": sum(sev(r, "CRITICAL") and unresolved(r) for r in rows),
         }
+
+    def incident_summary_result(self) -> QueryResult:
+        row = self.incident_summary()
+        return QueryResult([row], False, list(row))
+
+    def semantic_view_metrics(self) -> QueryResult:
+        # No fixture stand-in: a native semantic-view answer must come from Snowflake or not at all.
+        raise DataSourceNotConfigured(
+            "Native semantic view queries need the Snowflake data source; the fixture has no semantic views."
+        )
 
     def fetch_columns(self) -> list[Row]:
         out: list[Row] = []

@@ -1649,6 +1649,15 @@
    },
    "IncidentSummaryOut": {
     "properties": {
+     "computation": {
+      "default": "core_sql",
+      "enum": [
+       "core_sql",
+       "fixture"
+      ],
+      "title": "Computation",
+      "type": "string"
+     },
      "computed_by": {
       "title": "Computed By",
       "type": "string"
@@ -1954,6 +1963,50 @@
     "title": "Liveness",
     "type": "object"
    },
+   "MetricReconciliation": {
+    "properties": {
+     "core_metrics": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Core Metrics",
+      "type": "object"
+     },
+     "core_query_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Core Query Id"
+     },
+     "differences": {
+      "additionalProperties": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "title": "Differences",
+      "type": "object"
+     },
+     "equal": {
+      "title": "Equal",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "core_metrics",
+     "core_query_id",
+     "equal",
+     "differences"
+    ],
+    "title": "MetricReconciliation",
+    "type": "object"
+   },
    "ModelDetailOut": {
     "properties": {
      "document": {
@@ -2257,6 +2310,59 @@
      "has_custom_extensions"
     ],
     "title": "ModelSummaryItem",
+    "type": "object"
+   },
+   "NativeMetricsOut": {
+    "description": "SERVICE_HEALTH_V2 evaluated by Snowflake through the promoted semantic view.",
+    "properties": {
+     "computation": {
+      "const": "snowflake_semantic_view",
+      "default": "snowflake_semantic_view",
+      "title": "Computation",
+      "type": "string"
+     },
+     "metrics": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Metrics",
+      "type": "object"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/Provenance"
+     },
+     "query_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Query Id"
+     },
+     "reconciliation": {
+      "$ref": "#/components/schemas/MetricReconciliation"
+     },
+     "semantic_view": {
+      "title": "Semantic View",
+      "type": "string"
+     },
+     "statement": {
+      "title": "Statement",
+      "type": "string"
+     }
+    },
+    "required": [
+     "metrics",
+     "semantic_view",
+     "statement",
+     "query_id",
+     "reconciliation",
+     "provenance"
+    ],
+    "title": "NativeMetricsOut",
     "type": "object"
    },
    "NodeOut": {
@@ -2980,6 +3086,13 @@
        "type": "string"
       },
       "title": "Objects",
+      "type": "array"
+     },
+     "query_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Query Ids",
       "type": "array"
      },
      "source": {
@@ -4596,6 +4709,28 @@
      }
     },
     "summary": "SERVICE_HEALTH_V2 metric definitions evaluated on CORE.INCIDENTS",
+    "tags": [
+     "incidents"
+    ]
+   }
+  },
+  "/api/v1/incidents/summary/native": {
+   "get": {
+    "description": "A fixed statement, no request input. Fixture mode returns 503 DATA_SOURCE_NOT_CONFIGURED:\nthere is no simulated semantic-view answer. Each answer is reconciled against the CORE\ncalculation so a definition drift is visible.",
+    "operationId": "native_summary_api_v1_incidents_summary_native_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NativeMetricsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "SERVICE_HEALTH_V2 metrics evaluated by Snowflake through the promoted semantic view",
     "tags": [
      "incidents"
     ]

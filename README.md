@@ -86,8 +86,8 @@ browser ──https──▶ Overview · Explorer · Intelligence · Semantic vi
 
 | What | Result | Evidence |
 |---|---|---|
-| Backend tests | 742 passed, 8 skipped (the skips are live-Snowflake tests that run only with credentials) | `make check`, CI |
-| Web tests | 101 unit/component tests, plus Playwright end-to-end journeys in CI | CI `web`, `e2e` |
+| Backend tests | 744 passed, 8 skipped (the skips are live-Snowflake tests that run only with credentials) | `make check`, CI |
+| Web tests | 104 unit/component tests, plus Playwright end-to-end journeys in CI | CI `web`, `e2e` |
 | Ossie round trip (fixture) | 11/11 PASS in Snowflake | `docs/OSSIE_ROUNDTRIP.md` |
 | `SERVICE_HEALTH_V2` promotion | 13/13 PASS in Snowflake, run once; values 5/4/1/2/1/1/1/2 equal the CORE SQL; export equal to Git | `docs/SNOWFLAKE_RECONCILIATION.md` §7 |
 | Live API against Snowflake | **Pending**: needs the service identity (user action A) | `docs/USER_ACTIONS.md` |

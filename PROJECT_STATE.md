@@ -1,6 +1,6 @@
 # Revora — Project State
 
-_Last updated: 2026-12-14 · M0–M16, the UI clarity redesign and Missions 4–7 done locally (overall ~65%, see `docs/LOCAL_ENGINEERING_COMPLETION.md`); round trip verified 11/11; **V2 rehearsal verified in Snowflake 9/9 (Mission 8)**; **SERVICE_HEALTH_V2 promoted into SEMANTICS and verified 13/13 (Mission 9, 2026-12-14 20:48)**; no live app queries yet; nothing deployed_
+_Last updated: 2026-12-15 · Product complete locally (PRs #26–#28 plus deployment-readiness); **SERVICE_HEALTH_V2 promoted and verified 13/13 (Mission 9)**; service identities, Supabase, Render and Vercel **prepared, awaiting the one-time account steps in `docs/USER_ACTIONS.md`**; no live app queries yet; nothing deployed_
 
 ## Verified cloud state (live read-only inspection, 2026-12-14)
 Full report with query IDs: `docs/SNOWFLAKE_RECONCILIATION.md`. Labels used from now on: **locally implemented**, **locally tested**, **deployed to Snowflake**, **verified in Snowflake**.
@@ -176,9 +176,19 @@ The fix is a privilege decision for you, not something to work around: either ru
 `m9-r1`, run once by you as ACCOUNTADMIN: **13/13 PASS, verdict PROMOTED**. Read back over the read-only connection (query IDs in `docs/SNOWFLAKE_RECONCILIATION.md` §7): exactly one run (7 new log rows), registry hash unchanged, all five pre-existing semantic views unchanged, monitor unchanged. Snowflake's export is saved as `snowflake/captures/003/service_health_v2_export.yaml` and compares equal to the Git model (8/8 `NATIVE_EQUAL`). **Do not rerun the worksheet.** Limitation: the inspection role cannot query the new view; its values were checked by V08 as ACCOUNTADMIN.
 
 ## Next step
-**Mission 8 → deployment:** the full remaining sequence (promotion, service authentication, live FastAPI, Supabase, Render, Vercel, production E2E) is in `docs/LIVE_DEPLOYMENT_SEQUENCE.md`. **Section D is done** (m9-r1, verified 13/13; never rerun it). **Service user:** `tools/snowflake_service_user_setup.sh` prepares the key pair, the filled script 010 and `backend/.env` in one command (locally tested), to be run only after you approve creating the credential. The V02 blocker remains open as a privilege question for a non-admin role; the rehearsal ran as ACCOUNTADMIN by your decision. `snowflake/admin/010_revora_api_readonly_service_user.sql` creates the backend's read-only role `REVORA_API_READER` and key-pair service user `REVORA_API_SVC`. Runbook: `docs/SNOWFLAKE_LIVE_INTEGRATION.md`. Script 010 is statically tested only (`test_snowflake_admin_scripts.py`): **locally tested, not deployed to Snowflake.** No backend credentials exist; a temporary role-restricted read-only key exists for verification (see the verified cloud state above).
+**Waiting on you: `docs/USER_ACTIONS.md` (A–E), in order.** Everything else is merged and tested.
 
-**Application development:** under way locally (backend, ontology graph, frontend, Ossie Studio). Progress and evidence levels are tracked in the "Application milestones" section below and in `docs/OVERNIGHT_HANDOFF.md`.
+| Piece | Evidence level (2026-12-15) |
+|---|---|
+| Service identities `REVORA_API_SVC` (production) / `REVORA_API_DEV_SVC` (local): keys generated locally (AES-256 encrypted, production passphrase in Keychain), worksheet `~/.revora/010_revora_api_svc.sql` filled, `backend/.env` written | Locally implemented and tested; **not yet run in Snowflake** (action A) |
+| Native Semantic View metrics endpoint (`/api/v1/incidents/summary/native`) with CORE reconciliation and query IDs | Locally tested (mocks and contract); live run after A |
+| Supabase sign-in, JWT verification (JWKS ≤ 600 s, no key memoisation), RLS migration, proposals, reviews (API and Studio UI), preferences | Locally tested; no real project yet (action B) |
+| Trusted-proxy client addresses, SYSADMIN refusal, Render Blueprint, deployment config tests | Locally tested (`docs/DEPLOYMENT.md`) |
+| Render and Vercel | Prepared; **not deployed** (actions C, D; public deployment needs your go-ahead) |
+| Temporary inspection key `REVORA_RECON_KEY` / `REVORA_RECON_RO` | Still present (expires 2026-12-21); removal SQL ready (action E) after A is verified |
+| `ACCOUNT_USAGE.SEMANTIC_VIEWS` listing of `SERVICE_HEALTH_V2` | Recheck pending (it lagged at 21:04 PST on 2026-12-14) |
+
+Section D is done (m9-r1, verified 13/13). **Never rerun it.** After each action, Claude runs the verification listed under that action, then the production checks in `docs/LIVE_DEPLOYMENT_SEQUENCE.md` stage 7. Cost and trial notes: `docs/COST.md`. Cortex and Business Ontology decision: `docs/SNOWFLAKE_AI_AND_ONTOLOGY.md`.
 
 ## Application milestones (sprint of 2026-12-10)
 Evidence levels: **Verified locally** means automated tests and/or a manual browser check ran on this machine. **Implemented, not verified against Snowflake** means the code exists and is tested with fakes or fixtures only.

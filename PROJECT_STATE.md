@@ -14,7 +14,7 @@ Full report with query IDs: `docs/SNOWFLAKE_RECONCILIATION.md`. Labels used from
 | Semantic views | `SERVICE_HEALTH`, `SERVICE_HEALTH_OSSIE_TEST`, `QUALITY.OSSIE_RT_FIXTURE`, `QUALITY.OSSIE_RT_FIXTURE_GEN2` verified unchanged since 2026-12-10 (R01, Q24). **`QUALITY.OSSIE_RT_SERVICE_HEALTH_V2` deployed 2026-12-14** (V02; 8 native DERIVED_METRICs, V03; values 5/4/1/2/1/1/1/2, V04); existence and its 8 metrics confirmed independently from `ACCOUNT_USAGE` (Q32, Q33). **`SEMANTICS.SERVICE_HEALTH_V2` deployed 2026-12-14 20:48** (V06; 8 native metrics, V07; 5/4/1/2/1/1/1/2, V08; export equal to Git, V09 plus local compare PASS; protected views unchanged, V10, D99). Not visible to the inspection role (privilege limitation, Q38); **`ACCOUNT_USAGE` confirms the view and its 8 metrics (Q47, Q48, 2026-12-14 21:48 PST)** |
 | Source data | Verified: the eight V2 expressions on `CORE.INCIDENTS` give 5/4/1/2/1/1/1/2 |
 | `REVORA_DEV_ROLE` | Deployed, but **granted to no user or role**, so it cannot be activated. The user name is a lowercase name containing a dot and must be double-quoted in grants. Correction prepared (`snowflake/admin/005`, not executed) |
-| Backend service role/user, `backend/.env` | **Locally implemented and tested only.** Not deployed; the backend has never served live data |
+| Backend service role/user, `backend/.env` | **Deployed and verified in Snowflake (2026-12-14 22:13 PST)**: `REVORA_API_SVC` and `REVORA_API_DEV_SVC` with `REVORA_API_READER` (21 grants, no grant option, no secondary roles). The live API served real data through the development identity; the native metrics equal CORE (`docs/SNOWFLAKE_RECONCILIATION.md` §8). The production key has not been used yet (Render not deployed) |
 | Your user | Default warehouse `COMPUTE_WH` does not exist. Left unchanged by your decision |
 | Resource monitor | `REVORA_DEV_MONITOR`, deployed 2026-12-10 and attached to `REVORA_DEV_WH` (verified, Q31): 5 credits monthly, NOTIFY 50 %, SUSPEND_IMMEDIATE 100 %, 0.70 used. **Differs from the 2026-12-14 proposal (NOTIFY 75 %, SUSPEND 100 %); not modified, by your instruction** |
 
@@ -176,15 +176,15 @@ The fix is a privilege decision for you, not something to work around: either ru
 `m9-r1`, run once by you as ACCOUNTADMIN: **13/13 PASS, verdict PROMOTED**. Read back over the read-only connection (query IDs in `docs/SNOWFLAKE_RECONCILIATION.md` §7): exactly one run (7 new log rows), registry hash unchanged, all five pre-existing semantic views unchanged, monitor unchanged. Snowflake's export is saved as `snowflake/captures/003/service_health_v2_export.yaml` and compares equal to the Git model (8/8 `NATIVE_EQUAL`). **Do not rerun the worksheet.** Limitation: the inspection role cannot query the new view; its values were checked by V08 as ACCOUNTADMIN.
 
 ## Next step
-**Waiting on you: `docs/USER_ACTIONS.md` (A–E), in order.** Everything else is merged and tested.
+**Action A is done and verified.** Next comes the UI redesign; public deployment (C, D) is on hold until it is finished, by your decision. Supabase (B) and the recon-key removal (E) can happen at any time.
 
 | Piece | Evidence level (2026-12-15) |
 |---|---|
-| Service identities `REVORA_API_SVC` (production) / `REVORA_API_DEV_SVC` (local): keys generated locally (AES-256 encrypted, production passphrase in Keychain), worksheet `~/.revora/010_revora_api_svc.sql` filled, `backend/.env` written | Locally implemented and tested; **not yet run in Snowflake** (action A) |
-| Native Semantic View metrics endpoint (`/api/v1/incidents/summary/native`) with CORE reconciliation and query IDs | Locally tested (mocks and contract); live run after A |
+| Service identities `REVORA_API_SVC` (production) / `REVORA_API_DEV_SVC` (local) | **Verified in Snowflake** (worksheet run by you; §8 S1–S7). Optional PUBLIC-role hardening prepared: `snowflake/admin/011` (S9) |
+| Native Semantic View metrics endpoint (`/api/v1/incidents/summary/native`) | **Verified live** (local API on live Snowflake): equal to CORE, query IDs returned, cache works (§8 S10) |
 | Supabase sign-in, JWT verification (JWKS ≤ 600 s, no key memoisation), RLS migration, proposals, reviews (API and Studio UI), preferences | Locally tested; no real project yet (action B) |
 | Trusted-proxy client addresses, SYSADMIN refusal, Render Blueprint, deployment config tests | Locally tested (`docs/DEPLOYMENT.md`) |
-| Render and Vercel | Prepared; **not deployed** (actions C, D; public deployment needs your go-ahead) |
+| Render and Vercel | Prepared; **on hold by your decision (2026-12-15) until the UI redesign** |
 | Temporary inspection key `REVORA_RECON_KEY` / `REVORA_RECON_RO` | Still present (expires 2026-12-21); removal SQL ready (action E) after A is verified |
 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` listing of `SERVICE_HEALTH_V2` | **Verified** (Q47, Q48): listed with its 8 metrics |
 

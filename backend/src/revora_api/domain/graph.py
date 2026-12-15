@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from ..contracts import ENTITY_TABLES, first_present, normalize_type
-from .ontology import Ontology
+from .ontology import Ontology, OntologyProperty
 
 Direction = Literal["out", "in", "both"]
 
@@ -106,7 +106,9 @@ class EntityGraph:
         self.nodes[nid] = node
         return node
 
-    def add_edge(self, source: str, target: str, rel: str, evidence: Evidence) -> Edge | None:
+    def add_edge(
+        self, source: str, target: str, rel: str, evidence: Evidence, prop_override: OntologyProperty | None = None
+    ) -> Edge | None:
         missing = [n for n in (source, target) if n not in self.nodes]
         if missing:
             self.findings.append(
@@ -119,7 +121,7 @@ class EntityGraph:
             self.findings.append(
                 GraphFinding("G008", "warning", f"{source} has a {rel} relationship to itself", source)
             )
-        prop = self.ontology.property_for_code(rel)
+        prop = prop_override or self.ontology.property_for_code(rel)
         # Codes that map to the same ontology property are the same assertion.
         eid = _edge_id(source, prop.name if prop else rel, target)
         if eid in self.edges:  # duplicate assertion: keep one edge, merge the evidence
@@ -177,12 +179,13 @@ class EntityGraph:
                     )
                 )
                 continue
-            self.add_edge(
-                node_id(st, row.get(cols["source_id"])),
-                node_id(tt, row.get(cols["target_id"])),
-                rel,
-                Evidence("relationship_table", table, f"row {i + 1}"),
-            )
+            src, tgt = node_id(st, row.get(cols["source_id"])), node_id(tt, row.get(cols["target_id"]))
+            evidence = Evidence("relationship_table", table, f"row {i + 1}")
+            inverse = self.ontology.inverse_property_for_code(rel)
+            if inverse is not None:  # `X SUPPORTS Y` is recorded as `Y runsOn X`; the row stays the evidence
+                self.add_edge(tgt, src, rel, evidence, prop_override=inverse)
+            else:
+                self.add_edge(src, tgt, rel, evidence)
 
     def report_cycles(self) -> None:
         """G009 (info) for each group of entities that reach one another through a transitive

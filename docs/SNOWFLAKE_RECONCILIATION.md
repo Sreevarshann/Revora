@@ -258,6 +258,40 @@ You ran worksheet 010 in Snowsight and reported 21 grants (USAGE ×7, SELECT ×8
 
 Note: the S7 probe was meant as a denial check. It was harmless because temporary tables are session-scoped, but it was a poor choice of probe.
 
+## 9. PUBLIC role: account-wide impact of script 011 (measured 2026-12-15 08:00 PST)
+
+Read-only, inspection role, `ACCOUNT_USAGE` (which lags by up to 2 h).
+
+| # | Check | Query ID | Result |
+|---|---|---|---|
+| P1 | Users and their roles (`GRANTS_TO_USERS`) | `01c91700-020e-1b5e-0035-bac30003d2e6` | **3 users only**: your admin user (ACCOUNTADMIN, ORGADMIN, REVORA_RECON_RO), `REVORA_API_SVC` and `REVORA_API_DEV_SVC` (both REVORA_API_READER). Nobody else is affected |
+| P2 | `USE AI FUNCTIONS` grantees | `01c91700-020e-24ac-0035-bac300044186` | PUBLIC, **ACCOUNTADMIN (its own direct grant)**, APP_PUBLIC (Native Apps) |
+| P3 | Cortex model roles | `01c91703-020e-24ac-0035-bac30004418a` | ACCOUNTADMIN holds 133 directly; PUBLIC holds 1 |
+| P4 | `CORTEX_USER` grantees | `01c91703-020e-2137-0035-bac3000391a2` | Not recorded in `GRANTS_TO_ROLES` (it is a system grant). `SHOW GRANTS TO ROLE PUBLIC` (S9) shows it on PUBLIC. **Whether ACCOUNTADMIN also holds it directly is not visible to the inspection role**; 011 checks this first |
+| P5 | Learning objects | `01c91702-020e-25d0-0035-bac30004519a`, `01c91702-020e-2137-0035-bac30003919e`, `01c91702-020e-266e-0035-bac3000431ba` | ACCOUNTADMIN owns `SNOWFLAKE_LEARNING_ROLE`, `_DB` and `_WH`. `SNOWFLAKE_LEARNING_DB` has **0 schemas and 0 tables**: unused |
+| P6 | Resource monitors | `01c91704-020e-24ac-0035-bac30004418e` | One monitor only: `REVORA_DEV_MONITOR` on `REVORA_DEV_WH`, **0.97 of 5 credits used**. `SNOWFLAKE_LEARNING_WH` has no monitor |
+
+**Impact of the three revokes:**
+
+- **The service users** lose Cortex AI functions and the learning role. This is the intent; Revora uses neither.
+- **Your ACCOUNTADMIN sessions:**
+  - `USE AI FUNCTIONS` stays (direct grant, P2), and so do the model roles (P3).
+  - `CORTEX_USER` stays only if ACCOUNTADMIN holds it directly. 011 shows this before revoking, and re-grants it to ACCOUNTADMIN if needed, so the admin's Cortex access is unchanged.
+  - Learning objects stay reachable, because ACCOUNTADMIN owns them. Only `USE ROLE SNOWFLAKE_LEARNING_ROLE` stops working, unless you grant it to yourself.
+- **ORGADMIN and REVORA_RECON_RO sessions** lose the PUBLIC-inherited Cortex and learning access. Neither uses it.
+- **Unaffected:** Native Apps (APP_PUBLIC keeps its own grant), Snowsight Copilot (its database role stays on PUBLIC), sample data, and REVORA_DB access.
+
+**Rollback** (ACCOUNTADMIN; restores the exact previous state):
+
+```sql
+GRANT USE AI FUNCTIONS ON ACCOUNT TO ROLE PUBLIC;
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE PUBLIC;
+GRANT ROLE SNOWFLAKE_LEARNING_ROLE TO ROLE PUBLIC;
+```
+
+If 011 had to re-grant `CORTEX_USER` to ACCOUNTADMIN, that grant is harmless after a rollback
+and can stay.
+
 ## Findings about the inspection access itself
 
 - `CURRENT_AVAILABLE_ROLES()` in the restricted session listed every role granted to your user,

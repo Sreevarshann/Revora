@@ -83,3 +83,20 @@ def test_native_semantic_view_metrics_equal_the_core_calculation(repo):
             "UNRESOLVED_CRITICAL_INCIDENTS",
         )
     ] == [5, 4, 1, 2, 1, 1, 1, 2]
+
+
+def test_live_graph_builds_without_contract_errors(repo):
+    """The entity graph from live CORE tables and ONTOLOGY.ENTITY_RELATIONSHIPS: every relationship
+    row maps to an ontology property and both endpoints exist (regression for 2026-12-15)."""
+    from pathlib import Path
+
+    from revora_api.domain.ontology import load_ontology
+    from revora_api.services.graph_service import GraphService
+
+    onto = load_ontology(Path(__file__).resolve().parents[2] / "ontology" / "revora.ttl")
+    built = GraphService(repo, onto, repo.settings).get()
+    g = built.graph
+    bad = [f for f in g.findings if f.code in {"G001", "G002", "G003", "G004"}]
+    assert not bad, bad
+    props = {e.property for e in g.edges.values()}
+    assert {"ownedBy", "runsOn", "affects"} <= props

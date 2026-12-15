@@ -176,13 +176,13 @@ The fix is a privilege decision for you, not something to work around: either ru
 `m9-r1`, run once by you as ACCOUNTADMIN: **13/13 PASS, verdict PROMOTED**. Read back over the read-only connection (query IDs in `docs/SNOWFLAKE_RECONCILIATION.md` §7): exactly one run (7 new log rows), registry hash unchanged, all five pre-existing semantic views unchanged, monitor unchanged. Snowflake's export is saved as `snowflake/captures/003/service_health_v2_export.yaml` and compares equal to the Git model (8/8 `NATIVE_EQUAL`). **Do not rerun the worksheet.** Limitation: the inspection role cannot query the new view; its values were checked by V08 as ACCOUNTADMIN.
 
 ## Next step
-**Action A is done and verified.** Next comes the UI redesign; public deployment (C, D) is on hold until it is finished, by your decision. Supabase (B) and the recon-key removal (E) can happen at any time.
+**Actions A and B are done.** A live bug was found and fixed on 2026-12-15: the graph failed against Snowflake (`DATA_CONTRACT_MISMATCH`), because the relationship view uses `SOURCE_CLASS`/`TARGET_CLASS` and camelCase property names. The fix adds explicit codes (`OWNEDBY`, and `SUPPORTS` as an inverse code of `runsOn`) and a live regression test. Next comes the UI redesign; public deployment (C, D) is on hold until it is finished, by your decision. Supabase (B) and the recon-key removal (E) can happen at any time.
 
 | Piece | Evidence level (2026-12-15) |
 |---|---|
 | Service identities `REVORA_API_SVC` (production) / `REVORA_API_DEV_SVC` (local) | **Verified in Snowflake** (worksheet run by you; §8 S1–S7). Optional PUBLIC-role hardening prepared: `snowflake/admin/011` (S9) |
 | Native Semantic View metrics endpoint (`/api/v1/incidents/summary/native`) | **Verified live** (local API on live Snowflake): equal to CORE, query IDs returned, cache works (§8 S10) |
-| Supabase sign-in, JWT verification (JWKS ≤ 600 s, no key memoisation), RLS migration, proposals, reviews (API and Studio UI), preferences | Locally tested; no real project yet (action B) |
+| Supabase sign-in, JWT verification (JWKS ≤ 600 s, no key memoisation), RLS migration, proposals, reviews (API and Studio UI), preferences (API and Account UI) | **Project live (free plan; migration, hook, ES256, URLs done by you).** Anonymous and denial paths verified against the real project (`docs/SUPABASE_AUTH.md`). A real signed-in session is pending your sign-in |
 | Trusted-proxy client addresses, SYSADMIN refusal, Render Blueprint, deployment config tests | Locally tested (`docs/DEPLOYMENT.md`) |
 | Render and Vercel | Prepared; **on hold by your decision (2026-12-15) until the UI redesign** |
 | Temporary inspection key `REVORA_RECON_KEY` / `REVORA_RECON_RO` | Still present (expires 2026-12-21); removal SQL ready (action E) after A is verified |

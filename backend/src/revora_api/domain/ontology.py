@@ -38,6 +38,8 @@ class OntologyProperty:
     transitive: bool
     relationship_codes: list[str]
     inferred_only: bool = False  # rev:inferredOnly: produced by the reasoner, never by a source table
+    # rev:inverseRelationshipCode: a row `X <code> Y` asserts `Y <this property> X` (e.g. SUPPORTS for runsOn).
+    inverse_codes: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -113,6 +115,13 @@ class Ontology:
                 return p
         return None
 
+    def inverse_property_for_code(self, code: str | None) -> OntologyProperty | None:
+        """The property a code asserts in the opposite direction (rev:inverseRelationshipCode)."""
+        if not code:
+            return None
+        key = code.strip().upper()
+        return next((p for p in self.properties.values() if key in p.inverse_codes), None)
+
     @property
     def valid(self) -> bool:
         return not any(f.severity == "error" for f in self.findings)
@@ -164,6 +173,7 @@ def parse_ontology(text: str, *, fmt: str = "turtle") -> Ontology:
             transitive=(s, RDF.type, OWL.TransitiveProperty) in g,
             relationship_codes=sorted(str(o).strip().upper() for o in g.objects(s, REV.relationshipCode)),
             inferred_only=any(str(o).lower() == "true" for o in g.objects(s, REV.inferredOnly)),
+            inverse_codes=sorted(str(o).strip().upper() for o in g.objects(s, REV.inverseRelationshipCode)),
         )
     pairs: set[tuple[str, str]] = set()
     for a, b in g.subject_objects(OWL.disjointWith):
@@ -238,7 +248,7 @@ def validate(onto: Ontology) -> list[Finding]:
             out.append(
                 Finding("O012", "error", f"property {prop.name} is inverse of unknown {prop.inverse_of}", prop.name)
             )
-        for code in prop.relationship_codes:
+        for code in [*prop.relationship_codes, *prop.inverse_codes]:
             if code in seen_codes:
                 out.append(
                     Finding(

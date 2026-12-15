@@ -62,6 +62,8 @@ worksheet is safe. It is not the Section D promotion worksheet, which must never
 
 ## B. Supabase: free project for sign-in and proposal storage
 
+**Done 2026-12-15** (steps 1–6; checks in `docs/SUPABASE_AUTH.md`). Step 7 follows your first sign-in.
+
 1. Create a project at https://supabase.com/dashboard/new on the **Free** plan, in region *West US (Oregon)*.
 2. **SQL Editor:** paste and run the migration:
    ```bash
@@ -111,10 +113,10 @@ hour. That is fine for a demo; custom SMTP is optional.
    | `REVORA_SNOWFLAKE_ACCOUNT` | `grep '^REVORA_SNOWFLAKE_ACCOUNT' ~/Revora/backend/.env` (same account as development) |
    | `REVORA_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE` | `security find-generic-password -a revora-api-svc -s revora-snowflake-key -w \| pbcopy` |
    | `REVORA_PROXY_SHARED_SECRET` | `security find-generic-password -a revora-proxy-secret -s revora-deploy -w \| pbcopy` |
-   | `REVORA_OIDC_ISSUER` | `https://<ref>.supabase.co/auth/v1` |
-   | `REVORA_OIDC_JWKS_URL` | `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json` |
-   | `REVORA_SUPABASE_URL` | `https://<ref>.supabase.co` |
-   | `REVORA_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+   | `REVORA_OIDC_ISSUER` | `grep '^REVORA_OIDC_ISSUER' ~/Revora/backend/.env` (same project as local) |
+   | `REVORA_OIDC_JWKS_URL` | `grep '^REVORA_OIDC_JWKS_URL' ~/Revora/backend/.env` |
+   | `REVORA_SUPABASE_URL` | `grep '^REVORA_SUPABASE_URL' ~/Revora/backend/.env` |
+   | `REVORA_SUPABASE_PUBLISHABLE_KEY` | `grep '^REVORA_SUPABASE_PUBLISHABLE_KEY' ~/Revora/backend/.env` |
    | `REVORA_CORS_ORIGINS` | `["https://<vercel-domain>"]`. Use your best guess (for example `https://revora.vercel.app`) and correct it after step D |
 
 3. **Environment → Secret Files:** add a file named `revora_api_svc.p8` and upload or paste
@@ -149,8 +151,8 @@ minute after a cold start.
    |---|---|
    | `REVORA_API_URL` | The Render URL from step C |
    | `REVORA_PROXY_SHARED_SECRET` | The same value as on Render (copy command above) |
-   | `SUPABASE_URL` | `https://<ref>.supabase.co` |
-   | `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` |
+   | `SUPABASE_URL` | `grep '^SUPABASE_URL' ~/Revora/web/.env.local` |
+   | `SUPABASE_PUBLISHABLE_KEY` | `grep '^SUPABASE_PUBLISHABLE_KEY' ~/Revora/web/.env.local` |
    | `REVORA_SITE_URL` | `https://<vercel-domain>`. Use the domain Vercel assigns, then redeploy |
 
 3. Deploy. Then finish the steps that need the final domain:
@@ -167,6 +169,8 @@ A magic-link sign-in returns to `/account`.
 
 ## E. Snowflake: remove the temporary inspection key (A is verified, so this can run now)
 
+**No longer needed (checked 2026-12-15).** Its last duties are done: the `ACCOUNT_USAGE` recheck (Q47, Q48), the PUBLIC impact analysis (§9) and the monitor reading (0.97 of 5 credits). Everything the app needs runs as `REVORA_API_DEV_SVC`. Later `ACCOUNT_USAGE` readings, such as credits for the final report, will be a Snowsight query that you run. The role would expire on 2026-12-21 anyway.
+
 Once Claude confirms the service identities work, run the removal SQL from
 `docs/LIVE_DEPLOYMENT_SEQUENCE.md` (end of stage 2). It removes only `REVORA_RECON_KEY` and drops
 `REVORA_RECON_RO`. Claude then deletes the local inspection key files and their Keychain entry.
@@ -178,12 +182,23 @@ Once Claude confirms the service identities work, run the removal SQL from
 ## F. Optional: harden the PUBLIC role (recommended)
 
 Every Snowflake role inherits `PUBLIC`. On this trial account `PUBLIC` holds Cortex access and
-the learning role, so the service role inherits them (§8 S9). To remove them account-wide, run:
+the learning role, so the service role inherits them (§8 S9). The measured impact is in
+`docs/SNOWFLAKE_RECONCILIATION.md` §9:
+
+- Only your user and the two Revora service users exist.
+- ACCOUNTADMIN keeps its Cortex access; the script makes sure of `CORTEX_USER`.
+- The learning database is empty.
 
 ```bash
 pbcopy < ~/Revora/snowflake/admin/011_public_role_hardening.sql
 ```
 
-Paste it into Snowsight and choose **Run All** (it uses ACCOUNTADMIN). **Success:** the final
-`SHOW GRANTS TO ROLE PUBLIC` no longer lists `USE AI FUNCTIONS`, `CORTEX_USER` or
-`SNOWFLAKE_LEARNING_ROLE`. To undo, run the same statements as `GRANT … TO ROLE PUBLIC`.
+Paste it into Snowsight and choose **Run All**. **Success:** the second `SHOW GRANTS TO ROLE
+PUBLIC` no longer lists `USE AI FUNCTIONS`, `CORTEX_USER` or `SNOWFLAKE_LEARNING_ROLE`, and the
+final grid lists `CORTEX_USER` for ACCOUNTADMIN. **Rollback** (all three, as ACCOUNTADMIN):
+
+```sql
+GRANT USE AI FUNCTIONS ON ACCOUNT TO ROLE PUBLIC;
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE PUBLIC;
+GRANT ROLE SNOWFLAKE_LEARNING_ROLE TO ROLE PUBLIC;
+```

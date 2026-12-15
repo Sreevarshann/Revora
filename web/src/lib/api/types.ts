@@ -46,3 +46,4 @@ export type WhoAmI = S["WhoAmI"];
 export type Review = S["ReviewOut"];
 export type ReviewHistory = S["ReviewHistoryOut"];
 export type ReviewRequest = S["ReviewRequest"];
+export type Preferences = S["PreferencesBody"];

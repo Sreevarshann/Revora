@@ -94,9 +94,15 @@ def info(c: AppContext = Depends(ctx)) -> SystemInfo:
         },
         capabilities={
             "sql_execution": "none: there is no arbitrary-SQL endpoint",
-            "writes": "none: the API is read-only",
+            "writes": (
+                "Snowflake: none (read-only role). Revora's own records only: proposals and reviews "
+                "(append-only) and each user's preferences, stored in "
+                + ("Supabase under row-level security" if s.supabase_url else "process memory")
+            ),
             "ossie_import": "disabled: imports run only through reviewed Snowsight batches",
             "reasoning": "asserted hierarchy and bounded traversal; no OWL reasoner",
+            "ai": "deterministic tools only; Snowflake Cortex is not enabled (billable, needs approval)",
+            "native_ontology": "RDF/OWL/SHACL run in Revora; Snowflake Business Ontology (preview) is not used",
         },
     )
 

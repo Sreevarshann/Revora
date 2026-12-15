@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -58,6 +59,26 @@ SELECT COUNT(INCIDENT_ID) AS TOTAL_INCIDENTS,
          AS UNRESOLVED_CRITICAL_INCIDENTS
 FROM {{table}}
 """  # noqa: S608 - built from constants only, no request data
+
+
+# The governed native path: the eight SERVICE_HEALTH_V2 metrics queried through the promoted
+# semantic view itself (Snowflake evaluates the view's own definitions). A fixed statement built
+# from constants: no request value ever reaches it. The metrics are derived metrics, which
+# Snowflake references by their unqualified names.
+SEMANTIC_VIEW_SCHEMA = "SEMANTICS"
+SEMANTIC_VIEW_NAME = "SERVICE_HEALTH_V2"
+SEMANTIC_VIEW_METRICS = (
+    "TOTAL_INCIDENTS",
+    "UNRESOLVED_INCIDENTS",
+    "RESOLVED_INCIDENTS",
+    "CRITICAL_INCIDENTS",
+    "HIGH_INCIDENTS",
+    "MEDIUM_INCIDENTS",
+    "LOW_INCIDENTS",
+    "UNRESOLVED_CRITICAL_INCIDENTS",
+)
+_METRIC_LIST = ", ".join(SEMANTIC_VIEW_METRICS)
+SEMANTIC_VIEW_METRICS_SQL = f"SELECT * FROM SEMANTIC_VIEW({{view}} METRICS {_METRIC_LIST})"  # noqa: S608 - constants
 
 
 READ_KEYWORDS = frozenset({"SELECT", "WITH", "SHOW", "DESCRIBE"})
@@ -209,6 +230,22 @@ class SnowflakeRepository:
         self._connect = connect
         self._sleep = sleep
         self.db = settings.snowflake_database
+        # Short result cache for the aggregate reads the Overview polls, so repeated page loads
+        # (and anonymous demo traffic) don't each resume the warehouse. Keyed by fixed labels.
+        self._cache: dict[str, tuple[float, QueryResult]] = {}
+        self._cache_lock = threading.Lock()
+
+    def _cached(self, label: str, run: Callable[[], QueryResult]) -> QueryResult:
+        ttl = self.settings.query_cache_seconds
+        now = time.monotonic()
+        with self._cache_lock:
+            hit = self._cache.get(label)
+            if ttl > 0 and hit and now - hit[0] < ttl:
+                return hit[1]
+        res = run()
+        with self._cache_lock:
+            self._cache[label] = (time.monotonic(), res)
+        return res
 
     # ------------------------------------------------------------------ plumbing
     @contextmanager
@@ -244,6 +281,7 @@ class SnowflakeRepository:
                         bound = limit if limit is not None else self.settings.max_rows
                         rows = cur.fetchmany(bound + 1)
                         columns = [d[0] for d in (cur.description or [])]
+                        query_id = getattr(cur, "sfqid", None)
                     finally:
                         cur.close()
                 log(
@@ -253,8 +291,14 @@ class SnowflakeRepository:
                     query=label,
                     rows=len(rows),
                     ms=round((time.perf_counter() - started) * 1000),
+                    query_id=query_id,
                 )
-                return QueryResult(rows=[dict(r) for r in rows[:bound]], truncated=len(rows) > bound, columns=columns)
+                return QueryResult(
+                    rows=[dict(r) for r in rows[:bound]],
+                    truncated=len(rows) > bound,
+                    columns=columns,
+                    query_id=query_id if isinstance(query_id, str) else None,
+                )
             except ApiError:
                 raise
             except Exception as exc:  # noqa: BLE001 - classified below, never leaked
@@ -319,10 +363,19 @@ class SnowflakeRepository:
         sql, params = build_incident_query(_fqn(self.db, "CORE", "INCIDENTS"), flt, limit)
         return self._run(sql, params, limit=limit, label="incidents")
 
-    def incident_summary(self) -> Row:
+    def incident_summary_result(self) -> QueryResult:
         sql = INCIDENT_SUMMARY_SQL.format(table=_fqn(self.db, "CORE", "INCIDENTS"))
-        res = self._run(sql, label="incident_summary")
+        return self._cached("incident_summary", lambda: self._run(sql, label="incident_summary"))
+
+    def incident_summary(self) -> Row:
+        res = self.incident_summary_result()
         return res.rows[0] if res.rows else {}
+
+    def semantic_view_metrics(self) -> QueryResult:
+        """One row: the eight SERVICE_HEALTH_V2 metrics evaluated natively by Snowflake through
+        the promoted semantic view. Needs SELECT on that view (script 010)."""
+        sql = SEMANTIC_VIEW_METRICS_SQL.format(view=_fqn(self.db, SEMANTIC_VIEW_SCHEMA, SEMANTIC_VIEW_NAME))
+        return self._cached("semantic_view_metrics", lambda: self._run(sql, limit=1, label="semantic_view_metrics"))
 
     def fetch_columns(self) -> list[Row]:
         sql = (

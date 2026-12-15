@@ -78,6 +78,13 @@ export const useIncidentSummary = () =>
     retry: false,
   });
 
+export const useNativeSummary = () =>
+  useQuery({
+    queryKey: ["incidents", "summary", "native"],
+    queryFn: ({ signal }) => apiGet<T.NativeMetrics>("api/v1/incidents/summary/native", { signal }),
+    retry: false,
+  });
+
 export const useIncidents = () =>
   useQuery({ queryKey: ["incidents"], queryFn: ({ signal }) => apiGet<T.IncidentList>("api/v1/incidents", { signal }), retry: false });
 

@@ -15,6 +15,7 @@ export type OntologyProperty = S["OntologyPropertyOut"];
 export type RelationshipTypes = S["RelationshipTypesOut"];
 export type IncidentList = S["IncidentListOut"];
 export type IncidentSummary = S["IncidentSummaryOut"];
+export type NativeMetrics = S["NativeMetricsOut"];
 export type ModelLibrary = S["ModelLibraryOut"];
 export type ModelEntry = S["ModelEntryOut"];
 export type ModelDetail = S["ModelDetailOut"];

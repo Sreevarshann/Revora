@@ -62,3 +62,24 @@ def test_every_contract_entity_table_is_readable(repo):
 def test_semantic_view_listing_is_complete(repo):
     # Raises DataSourceUnavailable instead of returning a partial list (Mission 6, A1).
     assert isinstance(repo.list_semantic_views(), list)
+
+
+def test_native_semantic_view_metrics_equal_the_core_calculation(repo):
+    # Needs SELECT on SEMANTICS.SERVICE_HEALTH_V2 (script 010). Verified vector 5/4/1/2/1/1/1/2.
+    native = repo.semantic_view_metrics()
+    assert native.query_id
+    row = {k.upper(): int(v) for k, v in native.rows[0].items()}
+    assert row == {k.upper(): int(v) for k, v in repo.incident_summary().items()}
+    assert [
+        row[k]
+        for k in (
+            "TOTAL_INCIDENTS",
+            "UNRESOLVED_INCIDENTS",
+            "RESOLVED_INCIDENTS",
+            "CRITICAL_INCIDENTS",
+            "HIGH_INCIDENTS",
+            "MEDIUM_INCIDENTS",
+            "LOW_INCIDENTS",
+            "UNRESOLVED_CRITICAL_INCIDENTS",
+        )
+    ] == [5, 4, 1, 2, 1, 1, 1, 2]

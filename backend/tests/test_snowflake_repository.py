@@ -17,6 +17,7 @@ class FakeCursor:
     def __init__(self, conn):
         self.conn = conn
         self.description = [("A",)]
+        self.sfqid = f"01fake-{len(conn.calls)}"
 
     def execute(self, sql, params, timeout=None):
         self.conn.calls.append((sql, params, timeout))
@@ -359,3 +360,49 @@ def test_every_repository_query_passes_the_read_only_guard():
     repo.fetch_test_log("003")
     repo.describe_semantic_view("S", "V")
     assert len(conn.calls) == 10
+
+
+def test_native_semantic_view_metrics_use_one_fixed_statement_and_report_the_query_id():
+    conn = FakeConn(rows={"SEMANTIC_VIEW(": [{"TOTAL_INCIDENTS": 5, "UNRESOLVED_INCIDENTS": 4}]})
+    res = repo_with(conn).semantic_view_metrics()
+    sql, params, _ = conn.calls[0]
+    assert sql == (
+        "SELECT * FROM SEMANTIC_VIEW(REVORA_DB.SEMANTICS.SERVICE_HEALTH_V2 METRICS TOTAL_INCIDENTS, "
+        "UNRESOLVED_INCIDENTS, RESOLVED_INCIDENTS, CRITICAL_INCIDENTS, HIGH_INCIDENTS, MEDIUM_INCIDENTS, "
+        "LOW_INCIDENTS, UNRESOLVED_CRITICAL_INCIDENTS)"
+    )
+    assert params == {}
+    assert res.rows == [{"TOTAL_INCIDENTS": 5, "UNRESOLVED_INCIDENTS": 4}] and res.query_id == "01fake-0"
+
+
+def test_native_metrics_name_exactly_the_promoted_models_metrics():
+    import yaml
+
+    from revora_api.data.snowflake import SEMANTIC_VIEW_METRICS
+    from revora_api.settings import REPO_ROOT
+
+    model = yaml.safe_load((REPO_ROOT / "semantic/service_health_v2.ossie.yaml").read_text())
+    names = sorted(m["name"].upper() for m in model["semantic_model"][0]["metrics"])
+    assert sorted(SEMANTIC_VIEW_METRICS) == names
+
+
+def test_aggregate_reads_are_cached_for_the_configured_time():
+    conn = FakeConn()
+    r = repo_with(conn, query_cache_seconds=60)
+    first = r.incident_summary_result()
+    assert r.incident_summary_result() is first and len(conn.calls) == 1
+    r.semantic_view_metrics()
+    r.semantic_view_metrics()
+    assert len(conn.calls) == 2  # each label has its own entry
+    uncached = repo_with(FakeConn(), query_cache_seconds=0)
+    uncached.incident_summary_result()
+    uncached.incident_summary_result()
+    assert len(uncached._connect(uncached.settings).calls) == 2
+
+
+def test_failed_reads_are_not_cached():
+    conn = FakeConn(fail=[sf_errors.ProgrammingError("no")])
+    r = repo_with(conn, query_cache_seconds=60)
+    with pytest.raises(DataSourceUnavailable):
+        r.semantic_view_metrics()
+    assert r.semantic_view_metrics().rows == [{"A": 1}]

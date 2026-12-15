@@ -25,6 +25,8 @@ class Provenance(BaseModel):
     objects: list[str]
     truncated: bool = False
     notes: list[str] = Field(default_factory=list)
+    # Snowflake query ids of the statements behind this response (empty for the fixture).
+    query_ids: list[str] = Field(default_factory=list)
 
 
 class Finding(BaseModel):
@@ -234,6 +236,27 @@ class IncidentSummaryOut(BaseModel):
     definitions: dict[str, str]
     semantic_model: str
     computed_by: str
+    # "core_sql": the V2 metric expressions run directly on CORE.INCIDENTS (or the fixture).
+    computation: Literal["core_sql", "fixture"] = "core_sql"
+    provenance: Provenance
+
+
+class MetricReconciliation(BaseModel):
+    core_metrics: dict[str, int]
+    core_query_id: str | None
+    equal: bool
+    differences: dict[str, list[int]]
+
+
+class NativeMetricsOut(BaseModel):
+    """SERVICE_HEALTH_V2 evaluated by Snowflake through the promoted semantic view."""
+
+    metrics: dict[str, int]
+    computation: Literal["snowflake_semantic_view"] = "snowflake_semantic_view"
+    semantic_view: str
+    statement: str
+    query_id: str | None
+    reconciliation: MetricReconciliation
     provenance: Provenance
 
 

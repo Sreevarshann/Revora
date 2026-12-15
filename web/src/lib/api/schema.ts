@@ -208,6 +208,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incidents/summary/native": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SERVICE_HEALTH_V2 metrics evaluated by Snowflake through the promoted semantic view
+         * @description A fixed statement, no request input. Fixture mode returns 503 DATA_SOURCE_NOT_CONFIGURED:
+         *     there is no simulated semantic-view answer. Each answer is reconciled against the CORE
+         *     calculation so a definition drift is visible.
+         */
+        get: operations["native_summary_api_v1_incidents_summary_native_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/intelligence/applications/{entity_id}/health": {
         parameters: {
             query?: never;
@@ -1302,6 +1324,12 @@ export interface components {
         };
         /** IncidentSummaryOut */
         IncidentSummaryOut: {
+            /**
+             * Computation
+             * @default core_sql
+             * @enum {string}
+             */
+            computation: "core_sql" | "fixture";
             /** Computed By */
             computed_by: string;
             /** Definitions */
@@ -1419,6 +1447,21 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** MetricReconciliation */
+        MetricReconciliation: {
+            /** Core Metrics */
+            core_metrics: {
+                [key: string]: number;
+            };
+            /** Core Query Id */
+            core_query_id: string | null;
+            /** Differences */
+            differences: {
+                [key: string]: number[];
+            };
+            /** Equal */
+            equal: boolean;
+        };
         /** ModelDetailOut */
         ModelDetailOut: {
             /** Document */
@@ -1509,6 +1552,30 @@ export interface components {
             name: string | null;
             /** Relationships */
             relationships: number;
+        };
+        /**
+         * NativeMetricsOut
+         * @description SERVICE_HEALTH_V2 evaluated by Snowflake through the promoted semantic view.
+         */
+        NativeMetricsOut: {
+            /**
+             * Computation
+             * @default snowflake_semantic_view
+             * @constant
+             */
+            computation: "snowflake_semantic_view";
+            /** Metrics */
+            metrics: {
+                [key: string]: number;
+            };
+            provenance: components["schemas"]["Provenance"];
+            /** Query Id */
+            query_id: string | null;
+            reconciliation: components["schemas"]["MetricReconciliation"];
+            /** Semantic View */
+            semantic_view: string;
+            /** Statement */
+            statement: string;
         };
         /** NodeOut */
         NodeOut: {
@@ -1763,6 +1830,8 @@ export interface components {
             notes?: string[];
             /** Objects */
             objects: string[];
+            /** Query Ids */
+            query_ids?: string[];
             /**
              * Source
              * @enum {string}
@@ -2447,6 +2516,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IncidentSummaryOut"];
+                };
+            };
+        };
+    };
+    native_summary_api_v1_incidents_summary_native_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeMetricsOut"];
                 };
             };
         };

@@ -3,7 +3,8 @@
 import { ArrowUpRight, Boxes, CheckCircle2, Network, Radar, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
-import { useIncidents, useIncidentSummary, useModelLibrary, useOntology, useRoundTrip } from "@/lib/api/hooks";
+import { ApiError } from "@/lib/api/client";
+import { useIncidents, useIncidentSummary, useModelLibrary, useNativeSummary, useOntology, useRoundTrip } from "@/lib/api/hooks";
 
 import { Chip, LoadingBlock, PageHeader, Panel, Stat } from "../ui/primitives";
 import { ErrorState, ProvenanceBar } from "../ui/states";
@@ -28,9 +29,39 @@ function IncidentPanel() {
           </div>
           <p className="mt-4 text-[12px] text-muted">{q.data.computed_by}</p>
           <ProvenanceBar provenance={q.data.provenance} className="mt-2" />
+          <NativeCheck />
         </>
       )}
     </Panel>
+  );
+}
+
+/* The same eight metrics answered by Snowflake through the promoted semantic view, reconciled
+   with the CORE calculation above. Never simulated: without Snowflake it says so. */
+function NativeCheck() {
+  const q = useNativeSummary();
+  if (q.isLoading) return null;
+  if (q.error) {
+    const notConfigured = q.error instanceof ApiError && q.error.code === "DATA_SOURCE_NOT_CONFIGURED";
+    return (
+      <p className="mt-3 border-t border-hairline pt-3 text-[12px] text-muted" data-testid="native-check">
+        Native semantic view check: {notConfigured ? "needs the Snowflake data source (not simulated)." : "unavailable right now."}
+      </p>
+    );
+  }
+  if (!q.data) return null;
+  const r = q.data.reconciliation;
+  return (
+    <div className="mt-3 border-t border-hairline pt-3" data-testid="native-check">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Chip tone={r.equal ? "verified" : "warning"}>
+          {r.equal ? <CheckCircle2 size={12} aria-hidden /> : <TriangleAlert size={12} aria-hidden />}
+          {r.equal ? "Native semantic view agrees with CORE" : `${Object.keys(r.differences).length} metrics differ from CORE`}
+        </Chip>
+        <span className="font-mono text-[11px] text-muted">{q.data.semantic_view}</span>
+      </div>
+      {q.data.query_id && <p className="mt-1 font-mono text-[11px] text-faint">Snowflake query {q.data.query_id}</p>}
+    </div>
   );
 }
 

@@ -62,14 +62,43 @@ describe("states", () => {
 
 describe("overview", () => {
   it("renders backend metrics and the fixture label, and has no axe violations", async () => {
-    mockFetch({ "incidents/summary": summary, "api/v1/ontology": ontology, "semantic/roundtrip": roundtrip, "semantic/models": models });
+    mockFetch({
+      "incidents/summary": summary,
+      "incidents/summary/native": { status: 503, body: { error: { code: "DATA_SOURCE_NOT_CONFIGURED", message: "x" } } },
+      "api/v1/ontology": ontology, "semantic/roundtrip": roundtrip, "semantic/models": models,
+    });
     const { container } = renderWithQuery(<Overview />);
     expect(await screen.findByText("Total incidents")).toBeInTheDocument();
+    expect(await screen.findByText(/needs the Snowflake data source \(not simulated\)/)).toBeInTheDocument();
     expect(screen.getByText(String(summary.metrics.total_incidents))).toBeInTheDocument();
     expect(await screen.findByText("ROUND-TRIP VERIFIED")).toBeInTheDocument();
     expect(screen.getAllByText(/Fixture data · not Snowflake/).length).toBeGreaterThan(0);
     const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(res.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it("shows the native semantic view answer, its reconciliation and query id", async () => {
+    const native = {
+      metrics: summary.metrics, computation: "snowflake_semantic_view", semantic_view: "REVORA_DB.SEMANTICS.SERVICE_HEALTH_V2",
+      statement: "SELECT * FROM SEMANTIC_VIEW(...)", query_id: "01native-qid",
+      reconciliation: { core_metrics: summary.metrics, core_query_id: "01core", equal: true, differences: {} },
+      provenance: { ...summary.provenance, source: "snowflake", query_ids: ["01native-qid", "01core"] },
+    };
+    mockFetch({ "incidents/summary": summary, "incidents/summary/native": native, "api/v1/ontology": ontology, "semantic/roundtrip": roundtrip, "semantic/models": models });
+    renderWithQuery(<Overview />);
+    expect(await screen.findByText("Native semantic view agrees with CORE")).toBeInTheDocument();
+    expect(screen.getByText("Snowflake query 01native-qid")).toBeInTheDocument();
+  });
+
+  it("flags a native result that disagrees with CORE", async () => {
+    const native = {
+      metrics: summary.metrics, computation: "snowflake_semantic_view", semantic_view: "V", statement: "S", query_id: null,
+      reconciliation: { core_metrics: summary.metrics, core_query_id: null, equal: false, differences: { unresolved_incidents: [3, 4] } },
+      provenance: summary.provenance,
+    };
+    mockFetch({ "incidents/summary": summary, "incidents/summary/native": native, "api/v1/ontology": ontology, "semantic/roundtrip": roundtrip, "semantic/models": models });
+    renderWithQuery(<Overview />);
+    expect(await screen.findByText("1 metrics differ from CORE")).toBeInTheDocument();
   });
 
   it("shows an actionable error when the backend is offline", async () => {

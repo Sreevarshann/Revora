@@ -72,6 +72,66 @@ def test_incident_summary_matches_fixture_and_states_its_method(client):
     assert s["metrics"]["total_incidents"] == 6 and s["metrics"]["unresolved_incidents"] == 4
     assert s["metrics"]["unresolved_critical_incidents"] == 2
     assert "fixture" in s["computed_by"] and "not" in s["computed_by"]
+    assert s["computation"] == "fixture" and s["provenance"]["query_ids"] == []
+
+
+def test_native_semantic_view_metrics_are_never_simulated_from_the_fixture(client):
+    r = client.get("/api/v1/incidents/summary/native")
+    assert r.status_code == 503
+    assert r.json()["error"]["code"] == "DATA_SOURCE_NOT_CONFIGURED"
+
+
+class _NativeRepo:
+    """Stands in for SnowflakeRepository at the repository boundary (no driver involved)."""
+
+    source = "snowflake"
+
+    def __init__(self, native: dict, core: dict) -> None:
+        self.native, self.core = native, core
+
+    def semantic_view_metrics(self):
+        from revora_api.data.base import QueryResult
+
+        return QueryResult([self.native], query_id="01native")
+
+    def incident_summary_result(self):
+        from revora_api.data.base import QueryResult
+
+        return QueryResult([self.core], query_id="01core")
+
+
+V2 = {
+    "TOTAL_INCIDENTS": 5,
+    "UNRESOLVED_INCIDENTS": 4,
+    "RESOLVED_INCIDENTS": 1,
+    "CRITICAL_INCIDENTS": 2,
+    "HIGH_INCIDENTS": 1,
+    "MEDIUM_INCIDENTS": 1,
+    "LOW_INCIDENTS": 1,
+    "UNRESOLVED_CRITICAL_INCIDENTS": 2,
+}
+
+
+def test_native_metrics_are_labelled_reconciled_and_carry_query_ids(client):
+    client.app.state.ctx.repo = _NativeRepo(V2, V2)
+    body = client.get("/api/v1/incidents/summary/native").json()
+    assert body["computation"] == "snowflake_semantic_view"
+    assert body["semantic_view"] == "REVORA_DB.SEMANTICS.SERVICE_HEALTH_V2"
+    assert body["statement"].startswith("SELECT * FROM SEMANTIC_VIEW(REVORA_DB.SEMANTICS.SERVICE_HEALTH_V2 METRICS ")
+    assert body["metrics"]["total_incidents"] == 5 and body["query_id"] == "01native"
+    assert body["reconciliation"] == {
+        "core_metrics": {k.lower(): v for k, v in V2.items()},
+        "core_query_id": "01core",
+        "equal": True,
+        "differences": {},
+    }
+    assert body["provenance"]["source"] == "snowflake" and body["provenance"]["query_ids"] == ["01native", "01core"]
+
+
+def test_native_and_core_disagreement_is_reported_not_hidden(client):
+    client.app.state.ctx.repo = _NativeRepo({**V2, "UNRESOLVED_INCIDENTS": 3}, V2)
+    rec = client.get("/api/v1/incidents/summary/native").json()["reconciliation"]
+    assert rec["equal"] is False and rec["differences"] == {"unresolved_incidents": [3, 4]}
 
 
 def test_incident_filters_validate(client):

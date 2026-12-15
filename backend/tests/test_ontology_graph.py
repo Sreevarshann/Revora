@@ -230,3 +230,49 @@ def test_bounded_neighbourhood_does_not_depend_on_source_row_order(onto):
     hops, path = make(0)
     assert hops == ["Application:A0", "Application:A1", "Application:A10", "Department:D1"]
     assert path is not None and len(path) == 2
+
+
+def test_snowflake_relationship_view_shape_builds_edges(onto):
+    """REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS as it exists in Snowflake (verified 2026-12-15,
+    query 01c91706-020e-2a21-0035-bac30005b03a): SOURCE_CLASS/TARGET_CLASS with class names and
+    camelCase property names. This shape used to fail with DATA_CONTRACT_MISMATCH."""
+    from revora_api.contracts import resolve_relationship_columns
+
+    cols = resolve_relationship_columns(["RELATIONSHIP", "SOURCE_CLASS", "SOURCE_ID", "TARGET_CLASS", "TARGET_ID"])
+    assert cols == {
+        "source_type": "SOURCE_CLASS",
+        "source_id": "SOURCE_ID",
+        "relationship": "RELATIONSHIP",
+        "target_type": "TARGET_CLASS",
+        "target_id": "TARGET_ID",
+    }
+    g = EntityGraph(onto)
+    g.add_node("Application", {"APPLICATION_ID": "APP001"}, "APPLICATION_ID", "CORE.APPLICATIONS")
+    g.add_node("Department", {"DEPARTMENT_ID": "DEP001"}, "DEPARTMENT_ID", "CORE.DEPARTMENTS")
+    g.add_node("CloudResource", {"RESOURCE_ID": "RES001"}, "RESOURCE_ID", "CORE.CLOUD_RESOURCES")
+    rows = [
+        {
+            "SOURCE_CLASS": "Application",
+            "SOURCE_ID": "APP001",
+            "RELATIONSHIP": "ownedBy",
+            "TARGET_CLASS": "Department",
+            "TARGET_ID": "DEP001",
+        },
+        {
+            "SOURCE_CLASS": "CloudResource",
+            "SOURCE_ID": "RES001",
+            "RELATIONSHIP": "supports",
+            "TARGET_CLASS": "Application",
+            "TARGET_ID": "APP001",
+        },
+    ]
+    g.add_relationship_rows(rows, cols, "ONTOLOGY.ENTITY_RELATIONSHIPS")
+    assert not [f for f in g.findings if f.severity in ("error", "warning")]
+    by_prop = {e.property: e for e in g.edges.values()}
+    assert set(by_prop) == {"ownedBy", "runsOn"}
+    owned = by_prop["ownedBy"]
+    assert (owned.source, owned.target) == ("Application:APP001", "Department:DEP001")
+    # `RES001 supports APP001` is recorded as `APP001 runsOn RES001`, with the source row as evidence.
+    runs = by_prop["runsOn"]
+    assert (runs.source, runs.target, runs.relationship) == ("Application:APP001", "CloudResource:RES001", "SUPPORTS")
+    assert runs.evidence[0].detail == "row 2" and runs.conforms is True

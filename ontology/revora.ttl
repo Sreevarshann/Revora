@@ -29,6 +29,8 @@ rev:inferredOnly a owl:AnnotationProperty ;
     rdfs:comment "true when no source table asserts this property; values come only from the reasoner." .
 rev:relationshipCode a owl:AnnotationProperty ;
     rdfs:comment "Value in ONTOLOGY.ENTITY_RELATIONSHIPS that maps to this property (case-insensitive). Unmapped codes are reported, not guessed." .
+rev:inverseRelationshipCode a owl:AnnotationProperty ;
+    rdfs:comment "Value in ONTOLOGY.ENTITY_RELATIONSHIPS that asserts this property in the opposite direction: a row X code Y means Y property X (case-insensitive)." .
 
 # --- Classes -----------------------------------------------------------------
 rev:BusinessEntity a owl:Class ;
@@ -99,7 +101,7 @@ rev:ownedBy a owl:ObjectProperty ;
     rdfs:domain rev:TechnologyAsset ;
     rdfs:range rev:OrganizationUnit ;
     owl:inverseOf rev:owns ;
-    rev:relationshipCode "OWNED_BY", "BELONGS_TO" .
+    rev:relationshipCode "OWNED_BY", "OWNEDBY", "BELONGS_TO" .
 
 rev:owns a owl:ObjectProperty ;
     rdfs:label "owns" ;
@@ -111,7 +113,8 @@ rev:runsOn a owl:ObjectProperty ;
     rdfs:label "runs on" ;
     rdfs:domain rev:Application ;
     rdfs:range rev:CloudResource ;
-    rev:relationshipCode "RUNS_ON", "HOSTED_ON", "USES" .
+    rev:relationshipCode "RUNS_ON", "HOSTED_ON", "USES" ;
+    rev:inverseRelationshipCode "SUPPORTS" .
 
 rev:dependsOn a owl:ObjectProperty, owl:TransitiveProperty ;
     rdfs:label "depends on" ;

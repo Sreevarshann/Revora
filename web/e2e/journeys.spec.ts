@@ -73,7 +73,8 @@ test("D. explore the ontology: modes, class filter and a dependency path", async
 test("E. inspect an Ossie model: contains, valid, YAML", async ({ page }) => {
   await page.goto("/studio");
   await expect(page.getByText(/describes 2 datasets with 9 fields, joined by 1 relationship, and defines 4 metrics/)).toBeVisible();
-  await page.getByRole("button", { name: /SERVICE_HEALTH_V2/ }).click();
+  // The library also lists Snowflake's export of the promoted view; open the Git model.
+  await page.getByRole("button", { name: /SERVICE_HEALTH_V2/ }).filter({ hasText: "semantic/service_health_v2.ossie.yaml" }).click();
   await expect(page.getByLabel("Model at a glance")).toContainText("8 metrics");
   await expect(page.getByLabel("Model at a glance")).toContainText("Valid");
   await page.getByRole("tab", { name: /Valid\?/ }).click();

@@ -1,7 +1,9 @@
 # Batch 003 Section D: audit and prepared promotion
 
 **Status (2026-12-14):** the promotion worksheet is **locally implemented and locally tested.**
-It is not approved and has not run. Running it is the promotion of `SERVICE_HEALTH_V2` into
+**Status: run once on 2026-12-14 20:48 PST (13/13 PASS) and verified read-only; see `docs/SNOWFLAKE_RECONCILIATION.md` §7. Do not run it again.** The text below is the pre-run audit, kept as written.
+
+It was not approved and had not run when this audit was written. Running it is the promotion of `SERVICE_HEALTH_V2` into
 `REVORA_DB.SEMANTICS`, and it needs your explicit approval.
 
 - Prepared worksheet: [`snowflake/worksheets/mission9_service_health_v2_promotion.sql`](../snowflake/worksheets/mission9_service_health_v2_promotion.sql) (m9-r1)
@@ -88,10 +90,10 @@ detail says what differed. A D00 failure means nothing was imported.
   describe `SERVICE_HEALTH_V2`. The FUTURE grant covers it, or the ALL grant if 010 runs after
   the promotion. The backend never queries semantic-view data; it runs the same V2 expressions
   on `CORE`.
-- **Wording to update after it is verified:** `backend/src/revora_api/services/intelligence.py`
-  describes the metric as "definition mirrored, view not yet promoted". This becomes inaccurate
-  only after a verified promotion, so it is not changed now.
+- **Wording updated after verification:** `backend/src/revora_api/services/intelligence.py`
+  now describes the metric as the promoted view's definition computed on `CORE`.
 - **Local export compare:** the V09 detail is the exported YAML. Save it as
   `snowflake/captures/003/service_health_v2_export.yaml`. `tools/ossie_check.py compare` then
-  checks it against `semantic/service_health_v2.ossie.yaml`.
+  checks it against `semantic/service_health_v2.ossie.yaml`. Done: all 8 metrics `NATIVE_EQUAL`,
+  compare PASS (the export drops the `ANSI_SQL` dialects, a portability loss only).
 - **Rollback:** V2 is additive. Stop using it; dropping it is a separate, approved action.

@@ -152,7 +152,7 @@ def incident_impact(g: EntityGraph, nid: str, max_depth: int) -> dict[str, Any]:
             f"Dependent applications: reverse `dependsOn` edges, breadth-first, at most {max_depth} hops.",
             f"Unresolved: {UNRESOLVED_RULE}.",
         ],
-        "semantic_metric": "SERVICE_HEALTH_V2.unresolved_incidents (definition mirrored, view not yet promoted)",
+        "semantic_metric": "SERVICE_HEALTH_V2.unresolved_incidents (promoted view definition, computed on CORE)",
     }
 
 

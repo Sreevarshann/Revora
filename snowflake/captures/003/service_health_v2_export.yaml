@@ -1,0 +1,135 @@
+version: 0.1.1
+semantic_model:
+  - name: SERVICE_HEALTH_V2
+    description: Governed incident health metrics for Revora IT operations (portable Apache Ossie definition).
+    datasets:
+      - name: INCIDENTS
+        source: REVORA_DB.CORE.INCIDENTS
+        primary_key:
+          - INCIDENT_ID
+        description: Operational incidents affecting business applications.
+        fields:
+          - name: APPLICATION_ID
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: application_id
+            dimension: {}
+            description: Affected application identifier.
+            custom_extensions:
+              - vendor_name: SNOWFLAKE
+                data: "{\"access_modifier\":\"public_access\"}"
+          - name: INCIDENT_ID
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: incident_id
+            dimension: {}
+            description: Incident identifier.
+            custom_extensions:
+              - vendor_name: SNOWFLAKE
+                data: "{\"access_modifier\":\"public_access\"}"
+          - name: SEVERITY
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: severity
+            dimension: {}
+            description: "Business severity (CRITICAL, HIGH, MEDIUM, LOW)."
+            custom_extensions:
+              - vendor_name: SNOWFLAKE
+                data: "{\"access_modifier\":\"public_access\"}"
+          - name: STATUS
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: status
+            dimension: {}
+            description: Incident lifecycle status. RESOLVED and CLOSED count as resolved.
+            custom_extensions:
+              - vendor_name: SNOWFLAKE
+                data: "{\"access_modifier\":\"public_access\"}"
+          - name: OPENED_AT
+            expression:
+              dialects:
+                - dialect: SNOWFLAKE
+                  expression: opened_at
+            dimension:
+              is_time: true
+            description: When the incident was opened.
+            custom_extensions:
+              - vendor_name: SNOWFLAKE
+                data: "{\"access_modifier\":\"public_access\"}"
+    metrics:
+      - name: CRITICAL_INCIDENTS
+        expression:
+          dialects:
+            - dialect: SNOWFLAKE
+              expression: SUM(CASE WHEN UPPER(incidents.severity) = 'CRITICAL' THEN 1 ELSE 0 END)
+        description: Incidents with business severity CRITICAL.
+        custom_extensions:
+          - vendor_name: SNOWFLAKE
+            data: "{\"access_modifier\":\"public_access\"}"
+      - name: HIGH_INCIDENTS
+        expression:
+          dialects:
+            - dialect: SNOWFLAKE
+              expression: SUM(CASE WHEN UPPER(incidents.severity) = 'HIGH' THEN 1 ELSE 0 END)
+        description: Incidents with business severity HIGH.
+        custom_extensions:
+          - vendor_name: SNOWFLAKE
+            data: "{\"access_modifier\":\"public_access\"}"
+      - name: LOW_INCIDENTS
+        expression:
+          dialects:
+            - dialect: SNOWFLAKE
+              expression: SUM(CASE WHEN UPPER(incidents.severity) = 'LOW' THEN 1 ELSE 0 END)
+        description: Incidents with business severity LOW.
+        custom_extensions:
+          - vendor_name: SNOWFLAKE
+            data: "{\"access_modifier\":\"public_access\"}"
+      - name: MEDIUM_INCIDENTS
+        expression:
+          dialects:
+            - dialect: SNOWFLAKE
+              expression: SUM(CASE WHEN UPPER(incidents.severity) = 'MEDIUM' THEN 1 ELSE 0 END)
+        description: Incidents with business severity MEDIUM.
+        custom_extensions:
+          - vendor_name: SNOWFLAKE
+            data: "{\"access_modifier\":\"public_access\"}"
+      - name: RESOLVED_INCIDENTS
+        expression:
+          dialects:
+            - dialect: SNOWFLAKE
+              expression: "SUM(CASE WHEN UPPER(incidents.status) IN ('RESOLVED', 'CLOSED') THEN 1 ELSE 0 END)"
+        description: Incidents whose status is RESOLVED or CLOSED.
+        custom_extensions:
+          - vendor_name: SNOWFLAKE
+            data: "{\"access_modifier\":\"public_access\"}"
+      - name: TOTAL_INCIDENTS
+        expression:
+          dialects:
+            - dialect: SNOWFLAKE
+              expression: COUNT(incidents.incident_id)
+        description: Number of incidents.
+        custom_extensions:
+          - vendor_name: SNOWFLAKE
+            data: "{\"access_modifier\":\"public_access\"}"
+      - name: UNRESOLVED_CRITICAL_INCIDENTS
+        expression:
+          dialects:
+            - dialect: SNOWFLAKE
+              expression: "SUM(CASE WHEN UPPER(incidents.severity) = 'CRITICAL' AND COALESCE(UPPER(incidents.status), '') NOT IN ('RESOLVED', 'CLOSED') THEN 1 ELSE 0 END)"
+        description: CRITICAL incidents that are not yet resolved.
+        custom_extensions:
+          - vendor_name: SNOWFLAKE
+            data: "{\"access_modifier\":\"public_access\"}"
+      - name: UNRESOLVED_INCIDENTS
+        expression:
+          dialects:
+            - dialect: SNOWFLAKE
+              expression: "SUM(CASE WHEN UPPER(incidents.status) IN ('RESOLVED', 'CLOSED') THEN 0 ELSE 1 END)"
+        description: Incidents whose status is not RESOLVED or CLOSED.
+        custom_extensions:
+          - vendor_name: SNOWFLAKE
+            data: "{\"access_modifier\":\"public_access\"}"

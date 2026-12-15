@@ -114,8 +114,8 @@ No approval needed beyond stage 2. Claude will:
 - check the incident summary against the verified vector 5/4/1/2/1/1/1/2;
 - record the evidence in `PROJECT_STATE.md`.
 
-After a verified promotion, the text "view not yet promoted" in
-`backend/src/revora_api/services/intelligence.py` is updated in its own PR.
+The promotion was verified on 2026-12-14 and the "view not yet promoted" text in
+`backend/src/revora_api/services/intelligence.py` was updated in the Mission 9 closeout PR.
 
 ## Stage 4: Supabase authentication
 

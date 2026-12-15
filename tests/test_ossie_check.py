@@ -100,6 +100,23 @@ class TestValidateNegative(Base):
             x["expression"] = "SUM(incidents.missing_col)"
         self.assert_fails(d, "V033")
 
+    def test_unquoted_reference_case_is_not_significant(self):
+        # Snowflake's export writes unquoted references in lowercase; SQL resolves them without
+        # regard to case, so INCIDENTS.INCIDENT_ID and incidents.incident_id are the same column.
+        d = copy.deepcopy(self.model)
+        for x in self.m(d)["metrics"][0]["expression"]["dialects"]:
+            x["expression"] = "COUNT(INCIDENTS.Incident_Id)"
+        code, rep, _ = run("validate", self.write("case.yaml", d))
+        self.assertNotIn("V033", codes(rep), rep)
+        for x in self.m(d)["metrics"][0]["expression"]["dialects"]:
+            x["expression"] = "COUNT(INCIDENTS.no_such_col)"
+        self.assert_fails(d, "V033")
+
+    def test_snowflake_export_of_the_promoted_view_validates(self):
+        export = ROOT / "snowflake" / "captures" / "003" / "service_health_v2_export.yaml"
+        code, rep, _ = run("validate", str(export))
+        self.assertEqual(code, 0, rep)
+
     def test_unaggregated_metric(self):
         d = copy.deepcopy(self.model)
         for x in self.m(d)["metrics"][0]["expression"]["dialects"]:

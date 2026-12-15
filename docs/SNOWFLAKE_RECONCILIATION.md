@@ -119,7 +119,7 @@ unresolved-critical).
 | 1 | `snowflake/admin/005_reconciliation_corrections.sql` | Prepared, statically reviewed. **Superseded:** its monitor section was unnecessary (the monitor already existed, Q31), and the `REVORA_DEV_ROLE` grants and default-warehouse change are deferred as non-prerequisites | Not run. A separate decision if a non-admin migration role is needed later |
 | 2 | `snowflake/worksheets/mission8_controlled_execution.sql` (M01, C01, P00, V00–V05, R01) | **Deployed and verified in Snowflake**, 2026-12-14 20:19, 9/9 PASS (section 6) | Done |
 | 3 | `snowflake/admin/010_revora_api_readonly_service_user.sql` | Locally tested; corrected for the `ENTITY_RELATIONSHIPS` view | Your approval, plus a backend key pair |
-| 4 | Batch 003 Section D | **Not authorised** | A separate decision after reviewing #2's report |
+| 4 | Batch 003 Section D (`m9-r1`) | **Deployed and verified in Snowflake**, 2026-12-14 20:48, 13/13 PASS (section 7) | Done; never rerun |
 | 5 | Cleanup: `REMOVE KEY PAIR REVORA_RECON_KEY`, `DROP ROLE REVORA_RECON_RO` | — | After the reconciliation work ends |
 
 ## 6. Mission 8 controlled execution (run by you, 2026-12-14 20:19 PST)
@@ -187,6 +187,54 @@ The earlier finding "`REVORA_DEV_WH` has no resource monitor" was **wrong**. `SH
 `SHOW RESOURCE MONITORS` hide a monitor from a role with no privilege on it: Q9 and Q25 report
 the text `'null'`, and Q16 and Q26 report 0 rows. `ACCOUNT_USAGE.RESOURCE_MONITORS` (Q31) is the
 reliable source for a read-only role. Your 2026-12-10 report was correct.
+
+## 7. Mission 9 promotion of SERVICE_HEALTH_V2 (run by you, 2026-12-14 20:48 PST)
+
+You ran worksheet `m9-r1` (`snowflake/worksheets/mission9_service_health_v2_promotion.sql`) once
+with Run All as ACCOUNTADMIN; its report showed `PROMOTED` 13/13. Claude read the evidence back
+over the read-only connection (`REVORA_RECON_RO`, 21:01–21:04 PST). The worksheet was not run
+again.
+
+| # | Statement | Query ID | Result |
+|---|---|---|---|
+| Q34 | Session context | `01c9146d-020e-2802-0035-bac30004c062` | Restricted role `REVORA_RECON_RO` |
+| Q35 | Latest log row per check (`003-r1`, `003-r1-pr`) | `01c9146d-020e-1b5e-0035-bac30003d182` | 13 rows, all **PASS**, all `run_by_role = ACCOUNTADMIN`: V00–V05 (Mission 8, 20:19) and D00, V06, V07, V08, V09, V10, D99 (20:48:42–20:48:57) |
+| Q36 | Every log row since 20:30 | `01c9146d-020e-15a5-0035-bac30002b8a6` | Exactly 7 rows (D00, V06–V10, D99): one run, no partial or repeated attempt |
+| Q37 | Registry with recomputed hash | `01c9146e-020e-24ac-0035-bac30004414a` | `OSSIE_RT_FIXTURE`/002-r2 and `SERVICE_HEALTH_V2`/003-r1 = `ac7bfc9f…7b84`, both hashes OK; unchanged |
+| Q38 | `SHOW SEMANTIC VIEWS IN DATABASE REVORA_DB` | `01c9146e-020e-24e0-0035-bac300041156` | The 4 views of 2026-12-10, `created_on`/`updated_on` unchanged. `SEMANTICS.SERVICE_HEALTH_V2` and the rehearsal view are **not visible to this role** (no privilege on views created after the role) |
+| Q39, Q42 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` | `01c9146e-020e-15a5-0035-bac30002b8aa`, `01c91470-020e-2802-0035-bac30004c06a` | 5 views; `SEMANTICS.SERVICE_HEALTH_V2` not yet listed at 21:04 (this view lags up to 2 h). **Recheck pending** |
+| Q40, Q43 | `ACCOUNT_USAGE.SEMANTIC_METRICS` for `SERVICE_HEALTH_V2` | `01c9146e-020e-0b45-0035-bac300033192`, `01c91470-020e-266e-0035-bac300043182` | 0 rows yet (same lag). **Recheck pending** |
+| Q41 | Eight V2 expressions on `CORE.INCIDENTS` | `01c9146e-020e-2802-0035-bac30004c066` | 5/4/1/2/1/1/1/2 |
+| Q44 | `ACCOUNT_USAGE.RESOURCE_MONITORS` | `01c9146e-020e-25d0-0035-bac30004513e` | `REVORA_DEV_MONITOR` unchanged: quota 5, used 0.70, NOTIFY 50 %, SUSPEND_IMMEDIATE 100 %, `REVORA_DEV_WH` |
+| Q45 | V09 log detail (the exported YAML) | `01c91470-020e-2137-0035-bac30003917a` | 5,466 characters, saved unmodified as `snowflake/captures/003/service_health_v2_export.yaml` (SHA-256 `38375e9c…be92`) |
+
+**What the run's own checks established** (log details, Q35):
+
+- D00: role ACCOUNTADMIN; registry hash `ac7bfc9f…7b84`; `SERVICE_HEALTH` DDL hash `220b3111…b0c2`;
+  fingerprint of all 5 pre-existing views (the four of 2026-12-10 and
+  `QUALITY.OSSIE_RT_SERVICE_HEALTH_V2`).
+- V06: imported `SEMANTICS.SERVICE_HEALTH_V2` from the unmodified registry text (hash
+  recomputed, equals Git).
+- V07: all 8 metrics are native `DERIVED_METRIC` objects.
+- V08: V2 values 5/4/1/2/1/1/1/2, equal to the direct `CORE` query.
+- V09: the Snowflake export contains all 8 metric names, with `source: REVORA_DB.CORE.INCIDENTS`.
+- V10: `SERVICE_HEALTH` and `SERVICE_HEALTH_OSSIE_TEST` equal the original 2026-12-10 baseline.
+- D99: fingerprint equal after the run (`fingerprint_equal=yes`), and exactly one
+  `SERVICE_HEALTH_V2` view.
+
+**Local comparison of the export.** `tools/ossie_check.py compare semantic/service_health_v2.ossie.yaml
+snowflake/captures/003/service_health_v2_export.yaml --mode export` reports all 8 metrics
+`NATIVE_EQUAL` and **PASS**. Eight C013 warnings say the export drops the `ANSI_SQL` dialects:
+a portability loss in the round trip, not a change in Snowflake semantics.
+
+**Status:** `SEMANTICS.SERVICE_HEALTH_V2` is **deployed to Snowflake and verified in Snowflake** by
+the worksheet's own checks, which wrote the log rows in Snowflake. Claude independently confirmed
+the single run, the registry, the source vector, the unchanged pre-existing views, the monitor,
+and the exported definition. **Privilege limitation:** the inspection role cannot see or query
+the new view (Q38), so its metric **values** were checked only by V08 as ACCOUNTADMIN. The
+backend service role will receive explicit grants on it (stage 2 of
+`docs/LIVE_DEPLOYMENT_SEQUENCE.md`). From then on the application can query its values
+independently.
 
 ## Findings about the inspection access itself
 

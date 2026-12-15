@@ -362,11 +362,14 @@ def test_public_routes_are_only_liveness_readiness_and_dev_docs(oidc_client: Tes
 MINIMUM_ROLE = {
     ("GET", "/api/v1/system/metrics"): Role.ADMIN,
     ("GET", "/api/v1/system/whoami"): None,  # any authenticated caller, even with no Revora role
+    ("GET", "/api/v1/me/preferences"): None,  # signed-in callers only (anonymous is refused)
+    ("POST", "/api/v1/me/preferences"): None,
     ("POST", "/api/v1/ai/tools/{name}"): Role.ANALYST,
     ("POST", "/api/v1/data/dry-run"): Role.ANALYST,
     ("POST", "/api/v1/semantic/compare"): Role.ANALYST,
     ("POST", "/api/v1/semantic/validate"): Role.ANALYST,
     ("POST", "/api/v1/semantic/proposals"): Role.EDITOR,
+    ("POST", "/api/v1/semantic/proposals/{proposal_id}/reviews"): Role.ADMIN,
 }
 
 

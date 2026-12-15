@@ -58,8 +58,22 @@ class Settings(BaseSettings):
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
     oidc_algorithms: list[str] = Field(default_factory=lambda: ["RS256", "ES256"])
-    oidc_roles_claim: str = "revora_roles"
+    # A top-level claim, or a dotted path into a server-controlled object (for example
+    # "app_metadata.revora_roles"). Paths into user-editable metadata are refused.
+    oidc_roles_claim: str = Field(
+        default="revora_roles", pattern=r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*){0,3}$"
+    )
     oidc_leeway_seconds: int = Field(default=30, ge=0, le=300)
+    # Signing keys are cached for at most 10 minutes, so a rotated or revoked key stops being
+    # trusted quickly (Supabase recommends caching its JWKS for no longer than 10 minutes).
+    oidc_jwks_cache_seconds: int = Field(default=300, ge=30, le=600)
+    # Requests without a token: "none" refuses them; "viewer" serves the public read-only demo as
+    # an anonymous viewer (never above viewer, so no validation, proposals or admin routes).
+    anonymous_access: Literal["none", "viewer"] = "none"
+    # Durable proposal storage in Supabase (PostgREST with the caller's own token and row-level
+    # security). Unset keeps the in-memory store (development and test).
+    supabase_url: str | None = None
+    supabase_publishable_key: str | None = None
 
     # Limits
     query_timeout_seconds: int = Field(default=30, ge=1, le=300)
@@ -129,6 +143,13 @@ class Settings(BaseSettings):
             raise ValueError("mcp_role may not be above analyst; the MCP server is read-only")
         return v
 
+    @field_validator("oidc_roles_claim")
+    @classmethod
+    def _server_controlled_roles(cls, v: str) -> str:
+        if v.split(".", 1)[0].lower() in {"user_metadata", "raw_user_meta_data", "user_meta_data"}:
+            raise ValueError("roles must come from a server-controlled claim, never from user-editable metadata")
+        return v
+
     @model_validator(mode="after")
     def _coherent(self) -> Settings:
         if self.data_source is DataSource.FIXTURE and self.env is Environment.PRODUCTION:
@@ -151,6 +172,14 @@ class Settings(BaseSettings):
                 raise ValueError("production CORS origins must be https://")
             if not self.rate_limit_enabled:
                 raise ValueError("rate limiting cannot be disabled in production")
+            if self.supabase_url is not None and not self.supabase_url.startswith("https://"):
+                raise ValueError("REVORA_SUPABASE_URL must be an https:// URL in production")
+        if (self.supabase_url is None) != (self.supabase_publishable_key is None):
+            raise ValueError("REVORA_SUPABASE_URL and REVORA_SUPABASE_PUBLISHABLE_KEY are set together")
+        if self.supabase_url is not None and self.auth_mode != "oidc":
+            raise ValueError(
+                "Supabase proposal storage needs REVORA_AUTH_MODE=oidc (row-level security uses the caller's token)"
+            )
         return self
 
     def snowflake_missing(self) -> list[str]:

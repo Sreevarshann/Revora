@@ -2780,6 +2780,32 @@
     "title": "PathStep",
     "type": "object"
    },
+   "PreferencesBody": {
+    "properties": {
+     "explorer_mode": {
+      "default": "simple",
+      "enum": [
+       "simple",
+       "explore",
+       "expert"
+      ],
+      "title": "Explorer Mode",
+      "type": "string"
+     },
+     "theme": {
+      "default": "system",
+      "enum": [
+       "light",
+       "dark",
+       "system"
+      ],
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "title": "PreferencesBody",
+    "type": "object"
+   },
    "ProposalDetailOut": {
     "properties": {
      "author": {
@@ -3353,6 +3379,91 @@
      "provenance"
     ],
     "title": "RelationshipTypesOut",
+    "type": "object"
+   },
+   "ReviewHistoryOut": {
+    "properties": {
+     "proposal_id": {
+      "title": "Proposal Id",
+      "type": "string"
+     },
+     "reviews": {
+      "items": {
+       "$ref": "#/components/schemas/ReviewOut"
+      },
+      "title": "Reviews",
+      "type": "array"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "proposal_id",
+     "reviews",
+     "state"
+    ],
+    "title": "ReviewHistoryOut",
+    "type": "object"
+   },
+   "ReviewOut": {
+    "properties": {
+     "comment": {
+      "title": "Comment",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "decision": {
+      "title": "Decision",
+      "type": "string"
+     },
+     "proposal_id": {
+      "title": "Proposal Id",
+      "type": "string"
+     },
+     "reviewer": {
+      "title": "Reviewer",
+      "type": "string"
+     }
+    },
+    "required": [
+     "proposal_id",
+     "decision",
+     "comment",
+     "reviewer",
+     "created_at"
+    ],
+    "title": "ReviewOut",
+    "type": "object"
+   },
+   "ReviewRequest": {
+    "properties": {
+     "comment": {
+      "default": "",
+      "maxLength": 1000,
+      "pattern": "^[^\\x00-\\x08\\x0b-\\x1f\\x7f]*$",
+      "title": "Comment",
+      "type": "string"
+     },
+     "decision": {
+      "enum": [
+       "approved",
+       "changes_requested",
+       "rejected"
+      ],
+      "title": "Decision",
+      "type": "string"
+     }
+    },
+    "required": [
+     "decision"
+    ],
+    "title": "ReviewRequest",
     "type": "object"
    },
    "RoundTripOut": {
@@ -3991,7 +4102,8 @@
      "method": {
       "enum": [
        "oidc",
-       "development"
+       "development",
+       "anonymous"
       ],
       "title": "Method",
       "type": "string"
@@ -4862,6 +4974,66 @@
     ]
    }
   },
+  "/api/v1/me/preferences": {
+   "get": {
+    "operationId": "get_preferences_api_v1_me_preferences_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreferencesBody"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Your display preferences",
+    "tags": [
+     "me"
+    ]
+   },
+   "post": {
+    "operationId": "save_preferences_api_v1_me_preferences_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreferencesBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreferencesBody"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save your display preferences",
+    "tags": [
+     "me"
+    ]
+   }
+  },
   "/api/v1/ontology": {
    "get": {
     "operationId": "ontology_api_v1_ontology_get",
@@ -5507,6 +5679,98 @@
      }
     },
     "summary": "Download the proposal's exact YAML",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/v1/semantic/proposals/{proposal_id}/reviews": {
+   "get": {
+    "operationId": "proposal_reviews_api_v1_semantic_proposals__proposal_id__reviews_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "proposal_id",
+      "required": true,
+      "schema": {
+       "title": "Proposal Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewHistoryOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Review history, oldest first",
+    "tags": [
+     "semantic"
+    ]
+   },
+   "post": {
+    "operationId": "review_proposal_api_v1_semantic_proposals__proposal_id__reviews_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "proposal_id",
+      "required": true,
+      "schema": {
+       "title": "Proposal Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Record a review decision (administrators; never on your own proposal; nothing is applied)",
     "tags": [
      "semantic"
     ]

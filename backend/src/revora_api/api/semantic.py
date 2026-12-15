@@ -5,10 +5,10 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from ..auth.model import Principal, Role
-from ..auth.policy import require
+from ..auth.policy import bearer_token, require
 from ..deps import AppContext, ctx
 from ..errors import ApiError, BadRequest, DataSourceNotConfigured, NotFound
 from ..logging_setup import log
@@ -17,7 +17,7 @@ from ..ossie.checker import compare_texts, validate_text
 from ..ossie.diff import diff_models, pair_models, summarize_changes, summarize_compatibility
 from ..ossie.guards import dicts
 from ..ossie.library import parse
-from ..ossie.proposals import PROPOSAL_ID, Proposal, sha256
+from ..ossie.proposals import PROPOSAL_ID, Proposal, Review, sha256
 from ..ossie.untrusted import check_untrusted_yaml
 from ..ratelimit import expensive
 from ..schemas import (
@@ -33,6 +33,9 @@ from ..schemas import (
     ProposalOut,
     ProposalRequest,
     Provenance,
+    ReviewHistoryOut,
+    ReviewOut,
+    ReviewRequest,
     RoundTripOut,
     SemanticViewDetailOut,
     SemanticViewOut,
@@ -159,6 +162,10 @@ def compare(body: CompareRequest, c: AppContext = Depends(ctx)) -> CompareOut:
 # ------------------------------------------------------------------ proposals (M6)
 AUDIT = logging.getLogger("revora.audit")
 REQUIRE_EDITOR = require(Role.EDITOR)
+REQUIRE_ADMIN = require(Role.ADMIN)
+STORAGE_SUPABASE = (
+    "Supabase Postgres (durable; immutable rows enforced by row-level security; never written to Snowflake or Git)"
+)
 STORAGE_MEMORY = "process memory (bounded; lost on restart; never written to Snowflake or Git)"
 STORAGE_LOG = (
     "local append-only log (development only; checksummed and verified on start; never written to Snowflake or Git)"
@@ -167,6 +174,8 @@ STORAGE_LOG = (
 
 def _storage(c: AppContext) -> str:
     # The file path is a server detail and is never returned.
+    if c.settings.supabase_url is not None:
+        return STORAGE_SUPABASE
     return STORAGE_LOG if c.proposals.persistent else STORAGE_MEMORY
 
 
@@ -225,6 +234,7 @@ def _parent_text(c: AppContext, p: Proposal) -> str:
 )
 def create_proposal(
     body: ProposalRequest,
+    request: Request,
     response: Response,
     c: AppContext = Depends(ctx),
     principal: Principal = Depends(REQUIRE_EDITOR),
@@ -263,6 +273,7 @@ def create_proposal(
         message=body.message,
         validation=v,
         generation=generation,
+        auth_token=bearer_token(request),
     )
     if created:
         log(AUDIT, logging.INFO, "proposal_created", proposal=p.id, parent=p.parent_id, subject=principal.subject)
@@ -281,6 +292,55 @@ def proposal_history(
         capacity=c.proposals.max_items,
         used=len(c.proposals),
         storage=_storage(c),
+    )
+
+
+class SelfReview(ApiError):
+    status_code = 403
+    code = "SELF_REVIEW"
+
+
+def _review_out(r: Review) -> ReviewOut:
+    return ReviewOut(
+        proposal_id=r.proposal_id, decision=r.decision, comment=r.comment, reviewer=r.reviewer, created_at=r.created_at
+    )
+
+
+@router.post(
+    "/proposals/{proposal_id}/reviews",
+    dependencies=[Depends(expensive)],
+    response_model=ReviewOut,
+    status_code=201,
+    summary="Record a review decision (administrators; never on your own proposal; nothing is applied)",
+)
+def review_proposal(
+    proposal_id: str,
+    body: ReviewRequest,
+    request: Request,
+    c: AppContext = Depends(ctx),
+    principal: Principal = Depends(REQUIRE_ADMIN),
+) -> ReviewOut:
+    p = c.proposals.get(proposal_id)
+    if p.author == principal.subject:
+        raise SelfReview("A proposal cannot be reviewed by its author.", details={"proposal_id": proposal_id})
+    r = c.proposals.add_review(
+        proposal_id=proposal_id,
+        decision=body.decision,
+        comment=body.comment,
+        reviewer=principal.subject,
+        auth_token=bearer_token(request),
+    )
+    log(AUDIT, logging.INFO, "proposal_reviewed", proposal=proposal_id, decision=r.decision, subject=principal.subject)
+    return _review_out(r)
+
+
+@router.get("/proposals/{proposal_id}/reviews", response_model=ReviewHistoryOut, summary="Review history, oldest first")
+def proposal_reviews(proposal_id: str, c: AppContext = Depends(ctx)) -> ReviewHistoryOut:
+    items = c.proposals.reviews(proposal_id)
+    return ReviewHistoryOut(
+        proposal_id=proposal_id,
+        reviews=[_review_out(r) for r in items],
+        state=items[-1].decision if items else "pending",
     )
 
 

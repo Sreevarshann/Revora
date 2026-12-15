@@ -1,0 +1,65 @@
+# Supabase authentication and persistence
+
+Status: **implemented and tested locally against test doubles only.** No Supabase project is
+connected yet, and no Revora table exists in Supabase. The steps to connect one are in
+`docs/USER_ACTIONS.md`.
+
+## Design
+
+| Concern | How Revora handles it |
+|---|---|
+| Sign-in | Email one-time link (magic link, PKCE). The form posts to `/auth/signin` on the Next.js server; the browser never calls Supabase. CSP stays `connect-src 'self'` |
+| Session | httpOnly cookies set by `@supabase/ssr` on the server. `src/proxy.ts` refreshes them on navigation; the API proxy refreshes them before forwarding |
+| Sign-out | `POST /auth/signout` (origin-checked), local scope |
+| Protected routes | `/account` redirects signed-out visitors to `/signin?next=/account`. `next` accepts same-site relative paths only |
+| Backend verification | `OidcAuthenticator`: signature against the project JWKS, algorithm allow-list (ES256 / RS256, never HMAC or `none`), `iss`, `aud=authenticated`, `exp`, `iat`, `sub` |
+| JWKS caching | The JWK set is cached for `REVORA_OIDC_JWKS_CACHE_SECONDS` (default 300, maximum 600). Individual keys are **not** memoised: PyJWT's `cache_keys=True` keeps keys by `kid` with no expiry, so a revoked key would be trusted until restart |
+| Roles | `revora_roles`, a top-level claim added by the Custom Access Token Hook from `public.user_roles`. No client role can read or write that table. `user_metadata` is never a role source: the setting refuses such a claim path |
+| No role row | The hook issues `["viewer"]` |
+| Public demo | `REVORA_ANONYMOUS_ACCESS=viewer`: a request **without** a token is an anonymous viewer. A request with an invalid token is still refused (401), never downgraded to anonymous. Anonymous visitors cannot validate, compare, propose, review, dry-run, read metrics or store preferences |
+| Persistence | `public.proposals` (immutable), `public.proposal_reviews` (append-only), `public.user_preferences` (own row only). Row-level security on every table; no UPDATE/DELETE policies on proposals or reviews |
+| Writes | The backend forwards the caller's own access token to PostgREST, so RLS sees the real user. `author_id` / `reviewer_id` must equal `auth.uid()`; an administrator cannot review their own proposal |
+| Keys | Only the publishable key is used, by the backend and the web server. **No secret or service-role key exists in Revora.** The web server refuses a key that starts with `sb_secret_` |
+
+## Workflow: Draft → Validate → Compare → Propose → Review
+
+1. **Draft** in Ossie Studio (any visitor; nothing is stored).
+2. **Validate** and **Compare** (analyst and above): `POST /api/v1/semantic/validate`, `/compare`.
+3. **Propose** (semantic_model_editor and above): `POST /api/v1/semantic/proposals` stores an
+   immutable version with its parent, hashes and validation report.
+4. **Review** (administrator, not the author): `POST /api/v1/semantic/proposals/{id}/reviews`
+   with `approved`, `changes_requested` or `rejected`. The latest review is the state.
+   `GET …/reviews` returns the history.
+
+Nothing in this workflow changes Snowflake. Promotion into Snowflake stays a separate, reviewed
+worksheet run by a human (as Mission 9 was).
+
+## Files
+
+- `supabase/migrations/0001_revora_core.sql`: tables, RLS policies, the access-token hook.
+  Static checks: `backend/tests/test_supabase_migration.py`.
+- `backend/src/revora_api/ossie/proposals_supabase.py`: PostgREST client. It passes the same
+  repository contract as the memory and local-log stores
+  (`backend/tests/test_proposal_repository_contract.py`, with `backend/tests/fake_postgrest.py`).
+- `backend/src/revora_api/services/preferences.py`, `api/me.py`: preferences.
+- `web/src/lib/auth/*`, `web/src/app/auth/*`, `web/src/app/signin`, `web/src/app/account`,
+  `web/src/proxy.ts`: sign-in flow.
+
+## Environment
+
+Backend (Render): `REVORA_AUTH_MODE=oidc`, `REVORA_OIDC_ISSUER=https://<ref>.supabase.co/auth/v1`,
+`REVORA_OIDC_AUDIENCE=authenticated`, `REVORA_OIDC_JWKS_URL=https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`,
+`REVORA_OIDC_ALGORITHMS=["ES256","RS256"]`, `REVORA_ANONYMOUS_ACCESS=viewer`,
+`REVORA_SUPABASE_URL`, `REVORA_SUPABASE_PUBLISHABLE_KEY`.
+
+Web (Vercel, server-only, no `NEXT_PUBLIC_` prefix): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
+`REVORA_SITE_URL`, `REVORA_API_URL`.
+
+## What is not verified
+
+- No real Supabase project has issued a token to this code. The JWKS shape, the hook's claim
+  and RLS behaviour are tested against local doubles and static SQL checks only.
+- Whether a new project signs with an asymmetric key by default is stated inconsistently in
+  Supabase's docs. The JWKS URL must return at least one key before the backend can verify
+  tokens; `docs/USER_ACTIONS.md` includes that check.
+- Supabase's built-in email sender has low hourly limits; it is suitable for a demo only.

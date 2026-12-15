@@ -42,3 +42,4 @@ export type Proposal = S["ProposalOut"];
 export type ProposalHistory = S["ProposalHistoryOut"];
 export type ProposalDiff = S["ProposalDiffOut"];
 export type ProposalRequest = S["ProposalRequest"];
+export type WhoAmI = S["WhoAmI"];

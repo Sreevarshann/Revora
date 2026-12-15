@@ -86,6 +86,21 @@ class Proposal:
     validation: dict[str, Any] = field(compare=False, hash=False)
 
 
+REVIEW_DECISIONS = ("approved", "changes_requested", "rejected")
+
+
+@dataclass(frozen=True)
+class Review:
+    """An append-only review decision on a proposal. Reviews never change a proposal; the
+    latest review is its current review state."""
+
+    proposal_id: str
+    decision: str
+    comment: str
+    reviewer: str
+    created_at: datetime
+
+
 def sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -145,11 +160,18 @@ class ProposalRepository(Protocol):
         message: str,
         validation: dict[str, Any],
         generation: int,
+        auth_token: str | None = None,
     ) -> tuple[Proposal, bool]: ...
 
     def get(self, proposal_id: str) -> Proposal: ...
 
     def history(self, root_model_id: str | None = None) -> list[Proposal]: ...
+
+    def add_review(
+        self, *, proposal_id: str, decision: str, comment: str, reviewer: str, auth_token: str | None = None
+    ) -> Review: ...
+
+    def reviews(self, proposal_id: str) -> list[Review]: ...
 
     def __len__(self) -> int: ...
 
@@ -167,6 +189,7 @@ class ProposalStore:
         self.max_items = max_items
         self.log_path = log_path
         self._items: dict[str, Proposal] = {}
+        self._reviews: dict[str, list[Review]] = {}
         self._lock = threading.Lock()
         self._head = GENESIS
         self._log_size: int | None = None  # bytes of verified log this process expects on disk
@@ -320,6 +343,7 @@ class ProposalStore:
         message: str,
         validation: dict[str, Any],
         generation: int,
+        auth_token: str | None = None,  # unused: this store has no row-level security
     ) -> tuple[Proposal, bool]:
         """Store a proposal. Returns (proposal, created). An identical submission (same parent,
         same text) returns the existing proposal instead of a duplicate."""
@@ -364,6 +388,22 @@ class ProposalStore:
         if root_model_id is not None:
             items = [p for p in items if p.root_model_id == root_model_id]
         return sorted(items, key=lambda p: (p.created_at, p.id))
+
+    def add_review(
+        self, *, proposal_id: str, decision: str, comment: str, reviewer: str, auth_token: str | None = None
+    ) -> Review:
+        """Reviews live in process memory only (also with a local log): the log is a development
+        aid. Durable review history is the Supabase store's job."""
+        self.get(proposal_id)
+        r = Review(proposal_id, decision, comment, reviewer, datetime.now(UTC))
+        with self._lock:
+            self._reviews.setdefault(proposal_id, []).append(r)
+        return r
+
+    def reviews(self, proposal_id: str) -> list[Review]:
+        self.get(proposal_id)
+        with self._lock:
+            return list(self._reviews.get(proposal_id, []))
 
     def __len__(self) -> int:
         return len(self._items)

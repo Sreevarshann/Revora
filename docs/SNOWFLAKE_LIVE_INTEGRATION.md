@@ -138,6 +138,11 @@ that you never have to debug an individual statement:
 
 ## Step 2: Generate the service key pair (your terminal)
 
+**One-command alternative (recommended):** `tools/snowflake_service_user_setup.sh <account-identifier>`
+performs steps 2 and 4's `.env` and fills step 3's placeholder (copied to your clipboard). It
+refuses to overwrite an existing key. See `docs/LIVE_DEPLOYMENT_SEQUENCE.md` stage 2. The manual
+commands below remain valid.
+
 These commands follow Snowflake's key-pair guide
 ([docs](https://docs.snowflake.com/en/user-guide/key-pair-auth)). The private key stays on your
 machine, outside the repository, encrypted with a passphrase you choose.

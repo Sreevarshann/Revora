@@ -1,6 +1,6 @@
 # Migration strategy: `SEMANTICS.SERVICE_HEALTH` → `SEMANTICS.SERVICE_HEALTH_V2`
 
-Status: **strategy only.** V2 is not created yet. This work starts only after batch 002 passes every test (T01–T11) in Snowflake.
+Status (2026-12-14): batch 002 is verified (11/11). Step 4, the rehearsal in `QUALITY.OSSIE_RT_SERVICE_HEALTH_V2`, is **verified in Snowflake** (9/9, Mission 8; `docs/SNOWFLAKE_RECONCILIATION.md` §6). Step 5, the promotion into `SEMANTICS`, is prepared as worksheet m9-r1 and awaits your approval (`docs/SECTION_D_PROMOTION_AUDIT.md`). `SEMANTICS.SERVICE_HEALTH_V2` does not exist yet.
 
 ## Goal
 A production semantic view whose metrics are defined in a version-controlled Apache Ossie 0.1.1 file and **survive export → import as native, queryable metrics**. The original `SERVICE_HEALTH` remains the untouched reference.

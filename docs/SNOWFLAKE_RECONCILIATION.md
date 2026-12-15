@@ -139,6 +139,8 @@ then read the evidence back over the read-only connection (`REVORA_RECON_RO`, 20
 | Q27 | Eight V2 expressions on `CORE.INCIDENTS` | `01c91445-020e-0b45-0035-bac30003317a` | 5/4/1/2/1/1/1/2 |
 | Q28, Q29 | `DESCRIBE` / `SEMANTIC_VIEW()` on the rehearsal view | `01c91445-020e-24e0-0035-bac300041146`, `01c91445-020e-2802-0035-bac30004c032` | Not authorised: the role's `REFERENCES ON ALL SEMANTIC VIEWS` grant predates the view |
 | Q30 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` | `01c91445-020e-24ac-0035-bac30004410e` | 4 views; the new view not yet listed (this view lags up to 2 h) |
+| Q32 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` (rechecked 2026-12-14 20:34 PST, after the lag) | `01c91451-020e-15a5-0035-bac30002b866` | 5 views: the 4 pre-existing ones unchanged, plus `QUALITY.OSSIE_RT_SERVICE_HEALTH_V2` created 20:19:28.390, not deleted. Its `OWNER` column reads null in this view (as observed; P00 and SHOW report ACCOUNTADMIN ownership for Revora's views) |
+| Q33 | `ACCOUNT_USAGE.SEMANTIC_METRICS` for the rehearsal view | `01c91451-020e-2137-0035-bac300039132` | Exactly the 8 V2 metrics, created 20:19:28.543 |
 | Q31 | `ACCOUNT_USAGE.RESOURCE_MONITORS` | `01c91446-020e-15a5-0035-bac30002b85a` | `REVORA_DEV_MONITOR`: created 2026-12-10 13:18, quota 5, used 0.70, remaining 4.30, NOTIFY 50 %, SUSPEND_IMMEDIATE 100 %, warehouses `REVORA_DEV_WH` |
 
 **What the run's own checks established** (log details, Q21):
@@ -158,8 +160,9 @@ then read the evidence back over the read-only connection (`REVORA_RECON_RO`, 20
 **Status:** the batch 003 rehearsal is **verified in Snowflake**. The log rows were written in
 Snowflake by the checks themselves and read back independently (Q21, Q22). Claude independently
 confirmed the registry, the source vector, the unchanged pre-existing views and the monitor
-(Q23, Q24, Q27, Q31). The rehearsal view itself has not been inspected directly by a second role
-(Q28–Q30). Its existence and values rest on V02–V05, which queried it as ACCOUNTADMIN. Query IDs
+(Q23, Q24, Q27, Q31). The rehearsal view's existence and its 8 metrics were also confirmed
+independently, from account metadata (Q32, Q33). Its metric **values** were checked only by
+V04 and V05 as ACCOUNTADMIN: the inspection role cannot query it (Q28, Q29). Query IDs
 of the ACCOUNTADMIN statements are visible in your Snowsight query history; the inspection role
 cannot read `QUERY_HISTORY` (Q15).
 

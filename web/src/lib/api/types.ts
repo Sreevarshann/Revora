@@ -43,3 +43,6 @@ export type ProposalHistory = S["ProposalHistoryOut"];
 export type ProposalDiff = S["ProposalDiffOut"];
 export type ProposalRequest = S["ProposalRequest"];
 export type WhoAmI = S["WhoAmI"];
+export type Review = S["ReviewOut"];
+export type ReviewHistory = S["ReviewHistoryOut"];
+export type ReviewRequest = S["ReviewRequest"];

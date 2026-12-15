@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { buildUrl } from "@/lib/api/client";
-import { useCreateProposal, useModel, useModelLibrary, useProposalDiff, useProposals, useValidate } from "@/lib/api/hooks";
-import type { Proposal } from "@/lib/api/types";
+import { useCreateProposal, useModel, useModelLibrary, useProposalDiff, useProposals, useReviewProposal, useReviews, useValidate, useWhoAmI } from "@/lib/api/hooks";
+import type { Proposal, ReviewRequest } from "@/lib/api/types";
 import { inventory, modelSentence } from "@/lib/ossie/summary";
 import { rovingKeyDown } from "@/lib/ui/roving";
 
@@ -141,6 +141,64 @@ function Scratchpad({ initial, baseId, baseSha256, onProposed }: { initial: stri
   );
 }
 
+const DECISION_LABEL: Record<string, string> = { approved: "Approved", changes_requested: "Changes requested", rejected: "Rejected", pending: "Awaiting review" };
+const DECISION_TONE: Record<string, "verified" | "warning" | "danger" | undefined> = { approved: "verified", changes_requested: "warning", rejected: "danger" };
+
+/** Review history for one proposal, plus the decision form for administrators who did not author it.
+ *  The backend enforces the same rules (ADMIN role, SELF_REVIEW); the UI only avoids offering what would be refused. */
+export function Reviews({ p }: { p: Proposal }) {
+  const q = useReviews(p.id);
+  const who = useWhoAmI();
+  const review = useReviewProposal(p.id);
+  const [decision, setDecision] = useState<ReviewRequest["decision"]>("approved");
+  const [comment, setComment] = useState("");
+  const isAdmin = who.data?.roles.includes("administrator") ?? false;
+  const isAuthor = who.data?.subject === p.author;
+  const state = q.data?.state ?? "pending";
+  return (
+    <section aria-label="Review" className="space-y-2 rounded-[8px] bg-recessed p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[12.5px] font-medium text-ink">Review</p>
+        {q.data && <Chip tone={DECISION_TONE[state]}>{DECISION_LABEL[state] ?? state}</Chip>}
+        <span className="text-[11.5px] text-muted">A decision is recorded only; nothing is applied to Snowflake.</span>
+      </div>
+      {q.isLoading && <LoadingBlock rows={1} label="Loading reviews" />}
+      {q.error && <ErrorState error={q.error} compact />}
+      {q.data && q.data.reviews.length > 0 && (
+        <ul className="space-y-1 text-[12.5px]">
+          {q.data.reviews.map((r, i) => (
+            <li key={i}>
+              <span className="font-medium text-ink">{DECISION_LABEL[r.decision] ?? r.decision}</span>
+              <span className="text-muted"> · {r.reviewer} · {new Date(r.created_at).toLocaleString()}</span>
+              {r.comment && <p className="text-body">{r.comment}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {isAdmin && !isAuthor ? (
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); review.mutate({ decision, comment: comment.trim() }, { onSuccess: () => setComment("") }); }}>
+          <label className="text-[12px] text-muted">Decision
+            <select aria-label="Decision" value={decision} onChange={(e) => setDecision(e.target.value as ReviewRequest["decision"])}
+              className="ml-2 rounded-[6px] border border-hairline bg-panel px-2 py-1 text-[12.5px] text-ink">
+              <option value="approved">Approve</option>
+              <option value="changes_requested">Request changes</option>
+              <option value="rejected">Reject</option>
+            </select>
+          </label>
+          <input aria-label="Review comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} placeholder="Comment (optional)"
+            className="min-w-[200px] flex-1 rounded-[6px] border border-hairline bg-panel px-2 py-1 text-[12.5px]" />
+          <Button type="submit" disabled={review.isPending}>{review.isPending ? "Recording…" : "Record decision"}</Button>
+          {review.error && <div className="basis-full"><ErrorState error={review.error} compact /></div>}
+        </form>
+      ) : (
+        <p className="text-[12px] text-muted">
+          {isAuthor ? "You proposed this version, so someone else must review it." : "Administrators record review decisions. Sign in with an administrator account to review."}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function ProposalRow({ p }: { p: Proposal }) {
   const [open, setOpen] = useState(false);
   const diff = useProposalDiff(open ? p.id : null);
@@ -171,6 +229,7 @@ function ProposalRow({ p }: { p: Proposal }) {
               <a href={buildUrl(`api/v1/semantic/proposals/${p.id}/export`)} download className="inline-block text-[12px] font-medium text-accent hover:underline">
                 Download this version (YAML)
               </a>
+              <Reviews p={p} />
             </>
           )}
         </div>

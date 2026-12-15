@@ -38,7 +38,7 @@ login name are deliberately left out of this file.
 | Q13 | `ACCOUNT_USAGE.GRANTS_TO_ROLES` (all `REVORA_DB` grants) | `01c91217-020e-2803-0035-bac30004b042` |
 | Q14 | `ACCOUNT_USAGE.USERS` | `01c91218-020e-2803-0035-bac30004b046` |
 | Q15 | `ACCOUNT_USAGE.QUERY_HISTORY` | `01c91218-020e-26fe-0035-bac30004a042`: **not authorised** for the inspection role |
-| Q16 | `SHOW RESOURCE MONITORS` | `01c91218-020e-266e-0035-bac3000430d2`: 0 visible to this role |
+| Q16 | `SHOW RESOURCE MONITORS` | `01c91218-020e-266e-0035-bac3000430d2`: 0 visible to this role (a visibility limit, not absence; see Q31) |
 | Q17 | `DESCRIBE SEMANTIC VIEW SEMANTICS.SERVICE_HEALTH` | `01c91218-020e-2543-0035-bac300046072` |
 | Q18 | `INFORMATION_SCHEMA.OBJECT_PRIVILEGES` (schemas) | `01c91219-020e-15a5-0035-bac30002b82a` |
 | Q19 | `INFORMATION_SCHEMA.APPLICABLE_ROLES` (real time) | `01c91219-020e-25d0-0035-bac30004509e` |
@@ -61,7 +61,7 @@ Everything below is **deployed and verified in Snowflake**. All objects are owne
 | `QUALITY.OSSIE_RT_APPLICATIONS` (3), `QUALITY.OSSIE_RT_INCIDENTS` (5) (Q3) | Batch 002 fixtures | Batch 002 |
 | Semantic views (Q4) | `SEMANTICS.SERVICE_HEALTH` (created 13:24:32), `SEMANTICS.SERVICE_HEALTH_OSSIE_TEST` (13:33:50), `QUALITY.OSSIE_RT_FIXTURE` (14:28:10), `QUALITY.OSSIE_RT_FIXTURE_GEN2` (14:29:00), all 2026-12-10. The protected views' timestamps equal the V00 baseline | `SERVICE_HEALTH` was created by hand; the fixtures by batch 002 |
 | `SERVICE_HEALTH` definition (Q17) | Table `CORE.INCIDENTS`. Metrics `TOTAL_INCIDENTS = COUNT(*)` and `OPEN_INCIDENTS = COUNT_IF(STATUS <> 'RESOLVED')`, both table-scoped | Not in the repo |
-| Warehouse `REVORA_DEV_WH` (Q9) | X-Small, auto-suspend 60 s, **resource monitor: null** | `PROJECT_STATE` says `REVORA_DEV_MONITOR` is attached (your report) |
+| Warehouse `REVORA_DEV_WH` (Q9) | X-Small, auto-suspend 60 s. `SHOW WAREHOUSES` showed `resource_monitor = 'null'` to this role. **Corrected after Mission 8:** that was a visibility limit. `REVORA_DEV_MONITOR` has been attached since 2026-12-10 (Q31) | `PROJECT_STATE` said it was attached (your report), which was right |
 | Role `REVORA_DEV_ROLE` (Q12) | Exists. Holds USAGE on the warehouse, database and schemas; CREATE TABLE/VIEW/SEMANTIC VIEW on `CORE`; CREATE TABLE/VIEW on `ONTOLOGY`; CREATE SEMANTIC VIEW on `SEMANTICS`. **Granted to no user or role** | No DDL in the repo |
 | Your user (Q14, Q19) | Roles: ACCOUNTADMIN, ORGADMIN, PUBLIC, plus today's `REVORA_RECON_RO`. Default role ACCOUNTADMIN, **default warehouse `COMPUTE_WH` (does not exist)**, default secondary roles ALL. No password; key pair present | — |
 | Temporary `REVORA_RECON_RO` and `REVORA_RECON_KEY` | Created by you today for this inspection | To be removed after use |
@@ -76,10 +76,10 @@ unresolved-critical).
 
 | Object | Created by | Status |
 |---|---|---|
-| `QUALITY.OSSIE_RT_SERVICE_HEALTH_V2` (rehearsal view) | Batch 003 V02, or the rehearsal worksheet | **Absent** (Q4). V02 never succeeded |
+| `QUALITY.OSSIE_RT_SERVICE_HEALTH_V2` (rehearsal view) | Batch 003 V02, or the rehearsal worksheet | Absent on the morning of 2026-12-14 (Q4). **Created by the Mission 8 run at 20:19** (section 6) |
 | `SEMANTICS.SERVICE_HEALTH_V2` | Batch 003 Section D | Absent. Not authorised |
 | Role `REVORA_API_READER`, user `REVORA_API_SVC` | `snowflake/admin/010_revora_api_readonly_service_user.sql` | Absent (Q10, Q14) |
-| `REVORA_DEV_MONITOR` attached to `REVORA_DEV_WH` | Reported by you on 2026-12-10 | **Not attached** (Q9). Whether the monitor exists could not be seen by this role (Q16) |
+| `REVORA_DEV_MONITOR` attached to `REVORA_DEV_WH` | Reported by you on 2026-12-10 | **Corrected:** deployed and attached since 2026-12-10 (Q31). The earlier "not attached" reading came from Q9 and Q16, which hide monitors from this role |
 | Live backend connection (`backend/.env`) | Step 4 of `docs/SNOWFLAKE_LIVE_INTEGRATION.md` | Not configured. The backend has **never** served live data |
 
 ## 3. Missing permissions and role assignments
@@ -116,11 +116,74 @@ unresolved-critical).
 
 | # | File | Status | Needs |
 |---|---|---|---|
-| 1 | `snowflake/admin/005_reconciliation_corrections.sql` | Prepared, statically reviewed. **Superseded for this mission:** only its resource monitor is used, inside #2 (5 credits, NOTIFY 75 %, SUSPEND 100 %, approved 2026-12-14). The `REVORA_DEV_ROLE` grants and the default-warehouse change are deferred; they are not prerequisites | Not run. A separate decision if the non-admin role is needed later |
-| 2 | `snowflake/worksheets/mission8_controlled_execution.sql` (M01, C01, P00, V00–V05, R01) | Locally tested (static tests incl. Ossie `sql-safety` on the rehearsal part). Approved 2026-12-14; run by you as ACCOUNTADMIN | Your Run All, then read-only verification |
+| 1 | `snowflake/admin/005_reconciliation_corrections.sql` | Prepared, statically reviewed. **Superseded:** its monitor section was unnecessary (the monitor already existed, Q31), and the `REVORA_DEV_ROLE` grants and default-warehouse change are deferred as non-prerequisites | Not run. A separate decision if a non-admin migration role is needed later |
+| 2 | `snowflake/worksheets/mission8_controlled_execution.sql` (M01, C01, P00, V00–V05, R01) | **Deployed and verified in Snowflake**, 2026-12-14 20:19, 9/9 PASS (section 6) | Done |
 | 3 | `snowflake/admin/010_revora_api_readonly_service_user.sql` | Locally tested; corrected for the `ENTITY_RELATIONSHIPS` view | Your approval, plus a backend key pair |
 | 4 | Batch 003 Section D | **Not authorised** | A separate decision after reviewing #2's report |
 | 5 | Cleanup: `REMOVE KEY PAIR REVORA_RECON_KEY`, `DROP ROLE REVORA_RECON_RO` | — | After the reconciliation work ends |
+
+## 6. Mission 8 controlled execution (run by you, 2026-12-14 20:19 PST)
+
+You ran worksheet `m8-r1` with Run All as ACCOUNTADMIN; its report showed `VERIFIED` 9/9. Claude
+then read the evidence back over the read-only connection (`REVORA_RECON_RO`, 20:21 PST):
+
+| # | Statement | Query ID | Result |
+|---|---|---|---|
+| Q20 | Session context | `01c91445-020e-2137-0035-bac30003910a` | Restricted role `REVORA_RECON_RO` |
+| Q21 | Latest log row per check (`m8-ws`, `003-r1`, `003-r1-ws`) | `01c91445-020e-266e-0035-bac300043146` | C01, P00, V00, V01, V02, V03, V04, V05, R01: all **PASS**, all `run_by_role = ACCOUNTADMIN`, 20:19:19–20:19:40 |
+| Q22 | Every log row of the last 24 h | `01c91445-020e-15a5-0035-bac30002b856` | Exactly those 9 rows: one run, no partial or repeated attempts |
+| Q23 | Registry with recomputed hash | `01c91445-020e-2137-0035-bac30003910e` | `SERVICE_HEALTH_V2`/003-r1 = `ac7bfc9f…7b84`, hash OK; unchanged |
+| Q24 | `SHOW SEMANTIC VIEWS` | `01c91445-020e-2137-0035-bac300039112` | The 4 pre-existing views, `created_on` and `updated_on` unchanged since 2026-12-10. The new view is not visible to this role (no privilege on it) |
+| Q25 | `SHOW WAREHOUSES LIKE 'REVORA_DEV_WH'` | `01c91445-020e-0b45-0035-bac300033172` | `resource_monitor = 'null'` to this role, although attached (Q31) |
+| Q26 | `SHOW RESOURCE MONITORS` | `01c91445-020e-0b45-0035-bac300033176` | 0 rows to this role |
+| Q27 | Eight V2 expressions on `CORE.INCIDENTS` | `01c91445-020e-0b45-0035-bac30003317a` | 5/4/1/2/1/1/1/2 |
+| Q28, Q29 | `DESCRIBE` / `SEMANTIC_VIEW()` on the rehearsal view | `01c91445-020e-24e0-0035-bac300041146`, `01c91445-020e-2802-0035-bac30004c032` | Not authorised: the role's `REFERENCES ON ALL SEMANTIC VIEWS` grant predates the view |
+| Q30 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` | `01c91445-020e-24ac-0035-bac30004410e` | 4 views; the new view not yet listed (this view lags up to 2 h) |
+| Q31 | `ACCOUNT_USAGE.RESOURCE_MONITORS` | `01c91446-020e-15a5-0035-bac30002b85a` | `REVORA_DEV_MONITOR`: created 2026-12-10 13:18, quota 5, used 0.70, remaining 4.30, NOTIFY 50 %, SUSPEND_IMMEDIATE 100 %, warehouses `REVORA_DEV_WH` |
+
+**What the run's own checks established** (log details, Q21):
+
+- C01: the monitor was already attached (`action=already attached`); nothing was attached or created.
+- P00: role ACCOUNTADMIN, one registry row whose stored hash equals Git and the recomputed hash.
+  `SERVICE_HEALTH` DDL hash `220b3111…b0c2`.
+- V01: source contract holds (5 rows, 5 distinct ids, 4 unresolved, statuses OPEN/RESOLVED/INVESTIGATING).
+- V02: imported `QUALITY.OSSIE_RT_SERVICE_HEALTH_V2` from the registry text (hash recomputed, equals Git).
+- V03: all 8 metrics are native `DERIVED_METRIC` objects.
+- V04: V2 values 5/4/1/2/1/1/1/2, equal to the direct `CORE` query and to the documented vector.
+- V05: `SERVICE_HEALTH` returns `TOTAL_INCIDENTS=5` and `OPEN_INCIDENTS=4`, matching V2 total and
+  unresolved. The metric names correspond, which closes the human step of recommendation 3.
+- R01: the fingerprint is unchanged (registry hash, `SERVICE_HEALTH` DDL hash, `created_on` of all
+  four pre-existing views), and the protected views match the original 2026-12-10 V00 baseline.
+
+**Status:** the batch 003 rehearsal is **verified in Snowflake**. The log rows were written in
+Snowflake by the checks themselves and read back independently (Q21, Q22). Claude independently
+confirmed the registry, the source vector, the unchanged pre-existing views and the monitor
+(Q23, Q24, Q27, Q31). The rehearsal view itself has not been inspected directly by a second role
+(Q28–Q30). Its existence and values rest on V02–V05, which queried it as ACCOUNTADMIN. Query IDs
+of the ACCOUNTADMIN statements are visible in your Snowsight query history; the inspection role
+cannot read `QUERY_HISTORY` (Q15).
+
+### Resource monitor: actual configuration differs from the approved proposal
+
+| Setting | Approved proposal (2026-12-14) | Actual, deployed 2026-12-10 (Q31) |
+|---|---|---|
+| Quota | 5 credits, monthly | 5 credits, monthly |
+| Notification | NOTIFY at 75 % | **NOTIFY at 50 %** |
+| Suspension | SUSPEND at 100 % (running queries finish) | **SUSPEND_IMMEDIATE at 100 %** (running queries are cancelled) |
+| Warehouse | `REVORA_DEV_WH` | `REVORA_DEV_WH` |
+
+The worksheet's `CREATE … IF NOT EXISTS` was a no-op because the monitor already existed. C01
+checked quota and frequency, not triggers, so it passed and recorded the actual triggers in its
+detail. **The monitor was not modified, by your instruction.** The actual configuration is the
+stricter of the two: an earlier warning, and a hard stop that cannot overshoot the quota through
+running queries. Changing it is your decision; no correction is prepared.
+
+### Correction to the 2026-12-14 morning inspection
+
+The earlier finding "`REVORA_DEV_WH` has no resource monitor" was **wrong**. `SHOW WAREHOUSES` and
+`SHOW RESOURCE MONITORS` hide a monitor from a role with no privilege on it: Q9 and Q25 report
+the text `'null'`, and Q16 and Q26 report 0 rows. `ACCOUNT_USAGE.RESOURCE_MONITORS` (Q31) is the
+reliable source for a read-only role. Your 2026-12-10 report was correct.
 
 ## Findings about the inspection access itself
 

@@ -1,10 +1,14 @@
 # Mission 8: live Snowflake integration runbook
 
-**Status (2026-12-14):** both scripts are prepared and statically tested; neither has run in
-Snowflake. Step 1 is approved (worksheet `m8-r1`, including the 5-credit resource monitor) and is
-run by you in Snowsight. Claude verifies the result afterwards over a temporary, role-restricted,
-read-only connection (`docs/SNOWFLAKE_RECONCILIATION.md`). Steps 2–4 (the backend service user)
-are separate and need their own approval. No backend credentials exist yet.
+**Status (2026-12-14):** step 1 is **done and verified in Snowflake**: worksheet `m8-r1` ran
+at 20:19 PST with 9/9 PASS, read back over a role-restricted read-only connection
+(`docs/SNOWFLAKE_RECONCILIATION.md` §6). Steps 2–4 (the backend service user) are separate and
+need their own approval. No backend credentials exist yet.
+
+**Resource monitor outcome:** `REVORA_DEV_MONITOR` already existed (since 2026-12-10) and was
+already attached, so M01 and C01 changed nothing. Its triggers are NOTIFY 50 % and
+SUSPEND_IMMEDIATE 100 %, not the proposed NOTIFY 75 % and SUSPEND 100 %. Left unmodified by your
+instruction; details in the reconciliation §6.
 
 There are four manual operations in total:
 
@@ -246,8 +250,8 @@ app from Snowflake.
 - **No network policy yet.** The optional user-level policy at the end of script 010 restricts
   only `REVORA_API_SVC`, so it cannot lock you out. It needs a fixed egress IP, which a laptop
   usually lacks, so it is left commented out. Recommended once the backend runs from a fixed host.
-- **Warehouse sharing.** The backend uses `REVORA_DEV_WH`. Live inspection on 2026-12-14 showed
-  no resource monitor on it; step 1 attaches the approved 5-credit `REVORA_DEV_MONITOR`. A dedicated warehouse would isolate cost but adds a billable object, so it
+- **Warehouse sharing.** The backend uses `REVORA_DEV_WH`, covered by `REVORA_DEV_MONITOR`
+  (5 credits monthly, NOTIFY 50 %, SUSPEND_IMMEDIATE 100 %; verified 2026-12-14). A dedicated warehouse would isolate cost but adds a billable object, so it
   was not created.
 - **Rotation.** Set `RSA_PUBLIC_KEY_2`, switch the backend to the new key, then
   `UNSET RSA_PUBLIC_KEY`.

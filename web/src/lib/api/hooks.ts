@@ -179,3 +179,20 @@ export const useReviewProposal = (proposalId: string) => {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["semantic", "proposals", proposalId, "reviews"] }),
   });
 };
+
+/** The signed-in user's display preferences (stored per user under row-level security). */
+export const usePreferences = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["me", "preferences"],
+    queryFn: ({ signal }) => apiGet<T.Preferences>("api/v1/me/preferences", { signal }),
+    enabled,
+    retry: false,
+  });
+
+export const useSavePreferences = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: T.Preferences) => apiPost<T.Preferences>("api/v1/me/preferences", body),
+    onSuccess: (saved) => qc.setQueryData(["me", "preferences"], saved),
+  });
+};

@@ -167,6 +167,8 @@ A magic-link sign-in returns to `/account`.
 
 ## E. Snowflake: remove the temporary inspection key (A is verified, so this can run now)
 
+**No longer needed (checked 2026-12-15).** Its last duties are done: the `ACCOUNT_USAGE` recheck (Q47, Q48), the PUBLIC impact analysis (§9) and the monitor reading (0.97 of 5 credits). Everything the app needs runs as `REVORA_API_DEV_SVC`. Later `ACCOUNT_USAGE` readings, such as credits for the final report, will be a Snowsight query that you run. The role would expire on 2026-12-21 anyway.
+
 Once Claude confirms the service identities work, run the removal SQL from
 `docs/LIVE_DEPLOYMENT_SEQUENCE.md` (end of stage 2). It removes only `REVORA_RECON_KEY` and drops
 `REVORA_RECON_RO`. Claude then deletes the local inspection key files and their Keychain entry.
@@ -178,12 +180,23 @@ Once Claude confirms the service identities work, run the removal SQL from
 ## F. Optional: harden the PUBLIC role (recommended)
 
 Every Snowflake role inherits `PUBLIC`. On this trial account `PUBLIC` holds Cortex access and
-the learning role, so the service role inherits them (§8 S9). To remove them account-wide, run:
+the learning role, so the service role inherits them (§8 S9). The measured impact is in
+`docs/SNOWFLAKE_RECONCILIATION.md` §9:
+
+- Only your user and the two Revora service users exist.
+- ACCOUNTADMIN keeps its Cortex access; the script makes sure of `CORTEX_USER`.
+- The learning database is empty.
 
 ```bash
 pbcopy < ~/Revora/snowflake/admin/011_public_role_hardening.sql
 ```
 
-Paste it into Snowsight and choose **Run All** (it uses ACCOUNTADMIN). **Success:** the final
-`SHOW GRANTS TO ROLE PUBLIC` no longer lists `USE AI FUNCTIONS`, `CORTEX_USER` or
-`SNOWFLAKE_LEARNING_ROLE`. To undo, run the same statements as `GRANT … TO ROLE PUBLIC`.
+Paste it into Snowsight and choose **Run All**. **Success:** the second `SHOW GRANTS TO ROLE
+PUBLIC` no longer lists `USE AI FUNCTIONS`, `CORTEX_USER` or `SNOWFLAKE_LEARNING_ROLE`, and the
+final grid lists `CORTEX_USER` for ACCOUNTADMIN. **Rollback** (all three, as ACCOUNTADMIN):
+
+```sql
+GRANT USE AI FUNCTIONS ON ACCOUNT TO ROLE PUBLIC;
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE PUBLIC;
+GRANT ROLE SNOWFLAKE_LEARNING_ROLE TO ROLE PUBLIC;
+```

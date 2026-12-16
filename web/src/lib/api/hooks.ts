@@ -1,11 +1,56 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery as useTanstackQuery,
+  useQueryClient,
+  type DefaultError,
+  type QueryKey,
+  type UseQueryOptions,
+  type UseQueryResult,
+} from "@tanstack/react-query";
+
+import { useHydrated } from "@/lib/ui/useHydrated";
 
 import { apiGet, apiPost } from "./client";
 import type * as T from "./types";
 
 /* Every query passes React Query's AbortSignal, so stale requests are cancelled. */
+
+/**
+ * useQuery that renders the server's view first. The server never has query data, so it renders
+ * every query as loading. The client's cache is shared across the page, and parts of the page
+ * hydrate at different times: the shell hydrates first, while a Suspense-streamed page body
+ * hydrates later. By then a query the shell started (who am I, readiness) can already hold data,
+ * and rendering it during hydration mismatches the server HTML. So while a component hydrates it
+ * sees the loading state, and it renders the cached data straight afterwards. Client-side
+ * navigation is not hydration and shows cached data at once.
+ */
+function useQuery<TQueryFnData = unknown, TError = DefaultError, TData = TQueryFnData, TQueryKey extends QueryKey = QueryKey>(
+  options: UseQueryOptions<TQueryFnData, TError, TData, TQueryKey>,
+): UseQueryResult<TData, TError> {
+  const result = useTanstackQuery(options);
+  const hydrated = useHydrated();
+  if (hydrated || result.status === "pending") return result;
+  // Exactly what the server rendered: an enabled query is loading, a disabled one is idle.
+  const fetching = options.enabled !== false;
+  return {
+    ...result,
+    data: undefined,
+    error: null,
+    status: "pending",
+    isPending: true,
+    isLoading: fetching,
+    isFetching: fetching,
+    fetchStatus: fetching ? "fetching" : "idle",
+    isSuccess: false,
+    isError: false,
+    isLoadingError: false,
+    isRefetchError: false,
+    isPlaceholderData: false,
+  } as UseQueryResult<TData, TError>;
+}
 
 export const useSystemInfo = () =>
   useQuery({ queryKey: ["system", "info"], queryFn: ({ signal }) => apiGet<T.SystemInfo>("api/v1/system/info", { signal }) });

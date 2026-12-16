@@ -8,6 +8,7 @@ import http from "node:http";
 const port = Number(process.argv[2] ?? 8199);
 const revoked = new Set();
 let logouts = 0;
+const USER_DELAY_MS = 300;
 
 function bearer(req) {
   const h = req.headers.authorization ?? "";
@@ -34,7 +35,10 @@ http
       const token = bearer(req);
       const claims = token && !revoked.has(token) ? payload(token) : null;
       if (!claims) return json(401, { code: 401, error_code: "bad_jwt", msg: "invalid token" });
-      return json(200, { id: claims.sub, aud: "authenticated", role: "authenticated", email: claims.email, app_metadata: {}, user_metadata: {} });
+      // Like a real network hop: the server-rendered page body streams in after the shell has
+      // hydrated and its own queries have answered, which is the hydration race tested here.
+      setTimeout(() => json(200, { id: claims.sub, aud: "authenticated", role: "authenticated", email: claims.email, app_metadata: {}, user_metadata: {} }), USER_DELAY_MS);
+      return;
     }
     if (url.pathname === "/auth/v1/logout" && req.method === "POST") {
       const token = bearer(req);

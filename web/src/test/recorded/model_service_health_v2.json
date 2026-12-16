@@ -1,0 +1,305 @@
+{
+ "document": {
+  "semantic_model": [
+   {
+    "datasets": [
+     {
+      "description": "Operational incidents affecting business applications.",
+      "fields": [
+       {
+        "description": "Incident identifier.",
+        "dimension": {
+         "is_time": false
+        },
+        "expression": {
+         "dialects": [
+          {
+           "dialect": "SNOWFLAKE",
+           "expression": "incident_id"
+          },
+          {
+           "dialect": "ANSI_SQL",
+           "expression": "incident_id"
+          }
+         ]
+        },
+        "name": "incident_id"
+       },
+       {
+        "description": "Affected application identifier.",
+        "dimension": {
+         "is_time": false
+        },
+        "expression": {
+         "dialects": [
+          {
+           "dialect": "SNOWFLAKE",
+           "expression": "application_id"
+          },
+          {
+           "dialect": "ANSI_SQL",
+           "expression": "application_id"
+          }
+         ]
+        },
+        "name": "application_id"
+       },
+       {
+        "description": "Business severity (CRITICAL, HIGH, MEDIUM, LOW).",
+        "dimension": {
+         "is_time": false
+        },
+        "expression": {
+         "dialects": [
+          {
+           "dialect": "SNOWFLAKE",
+           "expression": "severity"
+          },
+          {
+           "dialect": "ANSI_SQL",
+           "expression": "severity"
+          }
+         ]
+        },
+        "name": "severity"
+       },
+       {
+        "description": "Incident lifecycle status. RESOLVED and CLOSED count as resolved.",
+        "dimension": {
+         "is_time": false
+        },
+        "expression": {
+         "dialects": [
+          {
+           "dialect": "SNOWFLAKE",
+           "expression": "status"
+          },
+          {
+           "dialect": "ANSI_SQL",
+           "expression": "status"
+          }
+         ]
+        },
+        "name": "status"
+       },
+       {
+        "description": "When the incident was opened.",
+        "dimension": {
+         "is_time": true
+        },
+        "expression": {
+         "dialects": [
+          {
+           "dialect": "SNOWFLAKE",
+           "expression": "opened_at"
+          },
+          {
+           "dialect": "ANSI_SQL",
+           "expression": "opened_at"
+          }
+         ]
+        },
+        "name": "opened_at"
+       }
+      ],
+      "name": "incidents",
+      "primary_key": [
+       "incident_id"
+      ],
+      "source": "REVORA_DB.CORE.INCIDENTS"
+     }
+    ],
+    "description": "Governed incident health metrics for Revora IT operations (portable Apache Ossie definition).",
+    "metrics": [
+     {
+      "description": "Number of incidents.",
+      "expression": {
+       "dialects": [
+        {
+         "dialect": "SNOWFLAKE",
+         "expression": "COUNT(incidents.incident_id)"
+        },
+        {
+         "dialect": "ANSI_SQL",
+         "expression": "COUNT(incidents.incident_id)"
+        }
+       ]
+      },
+      "name": "total_incidents"
+     },
+     {
+      "description": "Incidents whose status is not RESOLVED or CLOSED.",
+      "expression": {
+       "dialects": [
+        {
+         "dialect": "SNOWFLAKE",
+         "expression": "SUM(CASE WHEN UPPER(incidents.status) IN ('RESOLVED', 'CLOSED') THEN 0 ELSE 1 END)"
+        },
+        {
+         "dialect": "ANSI_SQL",
+         "expression": "SUM(CASE WHEN UPPER(incidents.status) IN ('RESOLVED', 'CLOSED') THEN 0 ELSE 1 END)"
+        }
+       ]
+      },
+      "name": "unresolved_incidents"
+     },
+     {
+      "description": "Incidents whose status is RESOLVED or CLOSED.",
+      "expression": {
+       "dialects": [
+        {
+         "dialect": "SNOWFLAKE",
+         "expression": "SUM(CASE WHEN UPPER(incidents.status) IN ('RESOLVED', 'CLOSED') THEN 1 ELSE 0 END)"
+        },
+        {
+         "dialect": "ANSI_SQL",
+         "expression": "SUM(CASE WHEN UPPER(incidents.status) IN ('RESOLVED', 'CLOSED') THEN 1 ELSE 0 END)"
+        }
+       ]
+      },
+      "name": "resolved_incidents"
+     },
+     {
+      "description": "Incidents with business severity CRITICAL.",
+      "expression": {
+       "dialects": [
+        {
+         "dialect": "SNOWFLAKE",
+         "expression": "SUM(CASE WHEN UPPER(incidents.severity) = 'CRITICAL' THEN 1 ELSE 0 END)"
+        },
+        {
+         "dialect": "ANSI_SQL",
+         "expression": "SUM(CASE WHEN UPPER(incidents.severity) = 'CRITICAL' THEN 1 ELSE 0 END)"
+        }
+       ]
+      },
+      "name": "critical_incidents"
+     },
+     {
+      "description": "Incidents with business severity HIGH.",
+      "expression": {
+       "dialects": [
+        {
+         "dialect": "SNOWFLAKE",
+         "expression": "SUM(CASE WHEN UPPER(incidents.severity) = 'HIGH' THEN 1 ELSE 0 END)"
+        },
+        {
+         "dialect": "ANSI_SQL",
+         "expression": "SUM(CASE WHEN UPPER(incidents.severity) = 'HIGH' THEN 1 ELSE 0 END)"
+        }
+       ]
+      },
+      "name": "high_incidents"
+     },
+     {
+      "description": "Incidents with business severity MEDIUM.",
+      "expression": {
+       "dialects": [
+        {
+         "dialect": "SNOWFLAKE",
+         "expression": "SUM(CASE WHEN UPPER(incidents.severity) = 'MEDIUM' THEN 1 ELSE 0 END)"
+        },
+        {
+         "dialect": "ANSI_SQL",
+         "expression": "SUM(CASE WHEN UPPER(incidents.severity) = 'MEDIUM' THEN 1 ELSE 0 END)"
+        }
+       ]
+      },
+      "name": "medium_incidents"
+     },
+     {
+      "description": "Incidents with business severity LOW.",
+      "expression": {
+       "dialects": [
+        {
+         "dialect": "SNOWFLAKE",
+         "expression": "SUM(CASE WHEN UPPER(incidents.severity) = 'LOW' THEN 1 ELSE 0 END)"
+        },
+        {
+         "dialect": "ANSI_SQL",
+         "expression": "SUM(CASE WHEN UPPER(incidents.severity) = 'LOW' THEN 1 ELSE 0 END)"
+        }
+       ]
+      },
+      "name": "low_incidents"
+     },
+     {
+      "description": "CRITICAL incidents that are not yet resolved.",
+      "expression": {
+       "dialects": [
+        {
+         "dialect": "SNOWFLAKE",
+         "expression": "SUM(CASE WHEN UPPER(incidents.severity) = 'CRITICAL' AND COALESCE(UPPER(incidents.status), '') NOT IN ('RESOLVED', 'CLOSED') THEN 1 ELSE 0 END)"
+        },
+        {
+         "dialect": "ANSI_SQL",
+         "expression": "SUM(CASE WHEN UPPER(incidents.severity) = 'CRITICAL' AND COALESCE(UPPER(incidents.status), '') NOT IN ('RESOLVED', 'CLOSED') THEN 1 ELSE 0 END)"
+        }
+       ]
+      },
+      "name": "unresolved_critical_incidents"
+     }
+    ],
+    "name": "SERVICE_HEALTH_V2"
+   }
+  ],
+  "version": "0.1.1"
+ },
+ "id": "git:semantic/service_health_v2.ossie.yaml",
+ "location": "semantic/service_health_v2.ossie.yaml",
+ "models": [
+  {
+   "datasets": 1,
+   "description": "Governed incident health metrics for Revora IT operations (portable Apache Ossie definition).",
+   "dialects": [
+    "ANSI_SQL",
+    "SNOWFLAKE"
+   ],
+   "fields": 5,
+   "has_custom_extensions": false,
+   "metrics": 8,
+   "name": "SERVICE_HEALTH_V2",
+   "relationships": 0
+  }
+ ],
+ "origin": "git",
+ "ossie_version": "0.1.1",
+ "revision": null,
+ "sha256": "67c7d963ae41624063dd24d70567fb2eadd0e715072262bce1a054f812cf1f01",
+ "validation": {
+  "error_count": 0,
+  "status": "pass",
+  "warning_count": 0
+ },
+ "validation_report": {
+  "details": {
+   "models": [
+    {
+     "datasets": 1,
+     "fields": 5,
+     "metrics": [
+      "total_incidents",
+      "unresolved_incidents",
+      "resolved_incidents",
+      "critical_incidents",
+      "high_incidents",
+      "medium_incidents",
+      "low_incidents",
+      "unresolved_critical_incidents"
+     ],
+     "model": "SERVICE_HEALTH_V2",
+     "relationships": 0
+    }
+   ],
+   "schema": "vendor/ossie-0.1.1/osi-schema.json",
+   "schema_sha256": "c1e9adec39562786aa78809665fba568797b15f4c53a0847d9cbcf2dead1bc94"
+  },
+  "error_count": 0,
+  "findings": [],
+  "ossie_version": "0.1.1",
+  "status": "pass",
+  "tool_version": "0.3.0",
+  "warning_count": 0
+ },
+ "yaml": "# Revora \u00b7 SERVICE_HEALTH_V2 \u00b7 Apache Ossie 0.1.1\n# Target: REVORA_DB.SEMANTICS.SERVICE_HEALTH_V2 (new view; SERVICE_HEALTH and\n# SERVICE_HEALTH_OSSIE_TEST are never replaced).\n# Source columns: only the verified CORE.INCIDENTS columns\n#   INCIDENT_ID, APPLICATION_ID, SEVERITY, STATUS, OPENED_AT\n# Business rules (asserted in batch 003, V01):\n#   severity vocabulary  = CRITICAL, HIGH, MEDIUM, LOW\n#   resolved statuses    = RESOLVED, CLOSED   (everything else is unresolved)\n# Expected on current data: total 5, unresolved 4.\n# Invariants: critical+high+medium+low = total; resolved+unresolved = total.\nversion: \"0.1.1\"\nsemantic_model:\n  - name: SERVICE_HEALTH_V2\n    description: Governed incident health metrics for Revora IT operations (portable Apache Ossie definition).\n    datasets:\n      - name: incidents\n        source: REVORA_DB.CORE.INCIDENTS\n        primary_key: [incident_id]\n        description: Operational incidents affecting business applications.\n        fields:\n          - name: incident_id\n            description: Incident identifier.\n            expression:\n              dialects:\n                - {dialect: SNOWFLAKE, expression: incident_id}\n                - {dialect: ANSI_SQL, expression: incident_id}\n            dimension: {is_time: false}\n          - name: application_id\n            description: Affected application identifier.\n            expression:\n              dialects:\n                - {dialect: SNOWFLAKE, expression: application_id}\n                - {dialect: ANSI_SQL, expression: application_id}\n            dimension: {is_time: false}\n          - name: severity\n            description: Business severity (CRITICAL, HIGH, MEDIUM, LOW).\n            expression:\n              dialects:\n                - {dialect: SNOWFLAKE, expression: severity}\n                - {dialect: ANSI_SQL, expression: severity}\n            dimension: {is_time: false}\n          - name: status\n            description: Incident lifecycle status. RESOLVED and CLOSED count as resolved.\n            expression:\n              dialects:\n                - {dialect: SNOWFLAKE, expression: status}\n                - {dialect: ANSI_SQL, expression: status}\n            dimension: {is_time: false}\n          - name: opened_at\n            description: When the incident was opened.\n            expression:\n              dialects:\n                - {dialect: SNOWFLAKE, expression: opened_at}\n                - {dialect: ANSI_SQL, expression: opened_at}\n            dimension: {is_time: true}\n    metrics:\n      - name: total_incidents\n        description: Number of incidents.\n        expression:\n          dialects:\n            - {dialect: SNOWFLAKE, expression: \"COUNT(incidents.incident_id)\"}\n            - {dialect: ANSI_SQL, expression: \"COUNT(incidents.incident_id)\"}\n      - name: unresolved_incidents\n        description: Incidents whose status is not RESOLVED or CLOSED.\n        expression:\n          dialects:\n            - {dialect: SNOWFLAKE, expression: \"SUM(CASE WHEN UPPER(incidents.status) IN ('RESOLVED', 'CLOSED') THEN 0 ELSE 1 END)\"}\n            - {dialect: ANSI_SQL, expression: \"SUM(CASE WHEN UPPER(incidents.status) IN ('RESOLVED', 'CLOSED') THEN 0 ELSE 1 END)\"}\n      - name: resolved_incidents\n        description: Incidents whose status is RESOLVED or CLOSED.\n        expression:\n          dialects:\n            - {dialect: SNOWFLAKE, expression: \"SUM(CASE WHEN UPPER(incidents.status) IN ('RESOLVED', 'CLOSED') THEN 1 ELSE 0 END)\"}\n            - {dialect: ANSI_SQL, expression: \"SUM(CASE WHEN UPPER(incidents.status) IN ('RESOLVED', 'CLOSED') THEN 1 ELSE 0 END)\"}\n      - name: critical_incidents\n        description: Incidents with business severity CRITICAL.\n        expression:\n          dialects:\n            - {dialect: SNOWFLAKE, expression: \"SUM(CASE WHEN UPPER(incidents.severity) = 'CRITICAL' THEN 1 ELSE 0 END)\"}\n            - {dialect: ANSI_SQL, expression: \"SUM(CASE WHEN UPPER(incidents.severity) = 'CRITICAL' THEN 1 ELSE 0 END)\"}\n      - name: high_incidents\n        description: Incidents with business severity HIGH.\n        expression:\n          dialects:\n            - {dialect: SNOWFLAKE, expression: \"SUM(CASE WHEN UPPER(incidents.severity) = 'HIGH' THEN 1 ELSE 0 END)\"}\n            - {dialect: ANSI_SQL, expression: \"SUM(CASE WHEN UPPER(incidents.severity) = 'HIGH' THEN 1 ELSE 0 END)\"}\n      - name: medium_incidents\n        description: Incidents with business severity MEDIUM.\n        expression:\n          dialects:\n            - {dialect: SNOWFLAKE, expression: \"SUM(CASE WHEN UPPER(incidents.severity) = 'MEDIUM' THEN 1 ELSE 0 END)\"}\n            - {dialect: ANSI_SQL, expression: \"SUM(CASE WHEN UPPER(incidents.severity) = 'MEDIUM' THEN 1 ELSE 0 END)\"}\n      - name: low_incidents\n        description: Incidents with business severity LOW.\n        expression:\n          dialects:\n            - {dialect: SNOWFLAKE, expression: \"SUM(CASE WHEN UPPER(incidents.severity) = 'LOW' THEN 1 ELSE 0 END)\"}\n            - {dialect: ANSI_SQL, expression: \"SUM(CASE WHEN UPPER(incidents.severity) = 'LOW' THEN 1 ELSE 0 END)\"}\n      - name: unresolved_critical_incidents\n        description: CRITICAL incidents that are not yet resolved.\n        expression:\n          dialects:\n            - {dialect: SNOWFLAKE, expression: \"SUM(CASE WHEN UPPER(incidents.severity) = 'CRITICAL' AND COALESCE(UPPER(incidents.status), '') NOT IN ('RESOLVED', 'CLOSED') THEN 1 ELSE 0 END)\"}\n            - {dialect: ANSI_SQL, expression: \"SUM(CASE WHEN UPPER(incidents.severity) = 'CRITICAL' AND COALESCE(UPPER(incidents.status), '') NOT IN ('RESOLVED', 'CLOSED') THEN 1 ELSE 0 END)\"}\n"
+}

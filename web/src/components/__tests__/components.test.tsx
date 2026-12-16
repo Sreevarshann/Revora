@@ -94,7 +94,7 @@ describe("overview", () => {
   it("tells the live story on fixture data, labels it, and has no axe violations", async () => {
     mockFetch({ ...base, "incidents/summary": summary, "incidents/summary/native": notConfigured });
     const { container } = renderWithQuery(<Overview />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("See how your IT estate fits together");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Enterprise semantic intelligence, demonstrated");
     expect(await screen.findByText((_, el) => el?.tagName === "P" && /^4 incidents are open, 2 critical\. 2 resolved of 6 recorded\.$/.test(el.textContent ?? ""))).toBeInTheDocument();
     expect(screen.getAllByText(/Fixture data · not Snowflake/).length).toBeGreaterThan(0);
     const rightNow = screen.getByRole("region", { name: "Right now" });
@@ -105,7 +105,10 @@ describe("overview", () => {
     expect(screen.queryByText(/metrics agree/)).not.toBeInTheDocument();
     expect(await screen.findByText("ROUND-TRIP VERIFIED")).toBeInTheDocument();
     expect(screen.getByText("Classes")).toBeInTheDocument();
-    for (const q of ["Which applications have problems?", "What does an incident affect?", "Has a metric definition changed?"]) {
+    // the three technologies lead the page, each linking to its area
+    const pillars = screen.getByRole("region", { name: "Three technologies, one shared meaning" });
+    expect(within(pillars).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/ontology", "/studio", "/snowflake"]);
+    for (const q of ["How is everything connected?", "What does an incident affect?", "Has a metric definition changed?"]) {
       expect(screen.getByRole("link", { name: new RegExp(q.replace("?", "\\?")) })).toBeInTheDocument();
     }
     const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });

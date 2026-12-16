@@ -1,9 +1,9 @@
 /**
- * The product's information architecture: five areas, organised around what a visitor wants
- * to do, following the journey Discover → Explore → Investigate → Understand → Verify.
+ * The product's information architecture: four areas, one per technology it demonstrates,
+ * following the journey Discover → Model (ontology) → Define (Apache Ossie) → Govern (Snowflake).
  * Breadcrumbs, the top bar, the area tabs, page headers and the command palette all read this.
  */
-export type AreaId = "overview" | "explore" | "investigate" | "studio" | "governance";
+export type AreaId = "overview" | "ontology" | "studio" | "snowflake";
 
 export interface PageDef {
   href: string;
@@ -33,23 +33,32 @@ export const AREAS: AreaDef[] = [
     id: "overview",
     label: "Overview",
     stage: "Discover",
-    question: "What is happening?",
+    question: "What does Revora demonstrate?",
     pages: [
       {
         href: "/",
         label: "Overview",
-        title: "Operational health, at a glance",
-        description: "Live incidents, the services they touch and whether the numbers can be trusted.",
-        why: "One screen tells you what needs attention before you dig in.",
+        title: "Enterprise semantic intelligence, demonstrated",
+        expertTitle: "Overview",
+        description: "How an enterprise ontology, Apache Ossie semantic models and Snowflake Semantic Views work together, shown live on a synthetic IT-operations dataset.",
+        why: "One shared meaning for business data is what lets every system, report and AI agent give the same answer.",
       },
     ],
   },
   {
-    id: "explore",
-    label: "Explore",
-    stage: "Explore",
-    question: "How is everything connected?",
+    id: "ontology",
+    label: "Ontology",
+    stage: "Model",
+    question: "How is the business modelled?",
     pages: [
+      {
+        href: "/ontology",
+        label: "Ontology Lab",
+        title: "Ontology Lab: learn the model by using it",
+        expertTitle: "Ontology Lab",
+        description: "Classes, inheritance, properties, RDF triples, OWL reasoning, SHACL constraints and traversal, each demonstrated on live Snowflake records.",
+        why: "An ontology is what lets data from different systems mean the same thing; here you can see every part of one working.",
+      },
       {
         href: "/explorer",
         label: "Relationship map",
@@ -59,24 +68,8 @@ export const AREAS: AreaDef[] = [
         why: "When something breaks, you need to know who owns it and what depends on it.",
       },
       {
-        href: "/bridge",
-        label: "Data bridge",
-        title: "From business terms to data",
-        expertTitle: "Model bridge",
-        description: "How each kind of entity maps to Snowflake tables and columns, and which governed metrics use it.",
-        why: "Every node on the map is traceable to the exact column it came from.",
-      },
-    ],
-  },
-  {
-    id: "investigate",
-    label: "Investigate",
-    stage: "Investigate",
-    question: "What is affected?",
-    pages: [
-      {
         href: "/intelligence",
-        label: "Investigate",
+        label: "Impact",
         title: "Trace an incident's impact",
         expertTitle: "Intelligence",
         description: "Pick an incident, application or department and follow its consequences across the business, with the evidence for each step.",
@@ -86,25 +79,17 @@ export const AREAS: AreaDef[] = [
   },
   {
     id: "studio",
-    label: "Semantic Studio",
-    stage: "Understand",
-    question: "What does the data mean?",
+    label: "Ossie Studio",
+    stage: "Define",
+    question: "How are metrics defined and exchanged?",
     pages: [
       {
         href: "/studio",
         label: "Models",
         title: "Shared business definitions",
-        expertTitle: "Apache Ossie studio",
+        expertTitle: "Apache Ossie Studio",
         description: "The semantic models that define every metric once, validated against the Apache Ossie standard.",
         why: "One definition per metric means every system gives the same answer.",
-      },
-      {
-        href: "/semantic-views",
-        label: "Semantic views",
-        title: "Definitions inside Snowflake",
-        expertTitle: "Semantic views",
-        description: "The governed semantic views registered in Snowflake, with their tables, dimensions and metrics.",
-        why: "Snowflake answers metric questions from the same governed definition.",
       },
       {
         href: "/studio/compare",
@@ -122,14 +107,46 @@ export const AREAS: AreaDef[] = [
         description: "The Git model, Snowflake's semantic view and Snowflake's export of it, compared side by side.",
         why: "Proves a definition is not lost or altered when it moves between systems.",
       },
+      {
+        href: "/studio/interop",
+        label: "Interoperability",
+        title: "Why metrics survive the trip into Snowflake",
+        expertTitle: "Metric interoperability",
+        description: "The Ossie 0.1.1 metric limitation found in testing, the model-level fix, and the Snowflake execution evidence for the models tested.",
+        why: "A definition is only shared if it means the same thing after it moves; this shows where that holds and where it does not.",
+      },
     ],
   },
   {
-    id: "governance",
-    label: "Governance",
-    stage: "Verify",
-    question: "Can I trust the information?",
+    id: "snowflake",
+    label: "Snowflake",
+    stage: "Govern",
+    question: "Are the numbers governed and correct?",
     pages: [
+      {
+        href: "/snowflake",
+        label: "Journey",
+        title: "From source tables to a governed metric",
+        expertTitle: "Snowflake semantic journey",
+        description: "Follow one governed metric through the source tables, the data contract, the ontology mapping, the Ossie definition, the native Semantic View, reconciliation and query evidence.",
+        why: "Each step is a place a number could go wrong; seeing all of them is how you know it did not.",
+      },
+      {
+        href: "/semantic-views",
+        label: "Semantic views",
+        title: "Definitions inside Snowflake",
+        expertTitle: "Semantic views",
+        description: "The governed semantic views registered in Snowflake, with their tables, dimensions and metrics.",
+        why: "Snowflake answers metric questions from the same governed definition.",
+      },
+      {
+        href: "/bridge",
+        label: "Data bridge",
+        title: "From business terms to data",
+        expertTitle: "Model bridge",
+        description: "How each kind of entity maps to Snowflake tables and columns, and which governed metrics use it.",
+        why: "Every node on the map is traceable to the exact column it came from.",
+      },
       {
         href: "/governance",
         label: "Trust centre",

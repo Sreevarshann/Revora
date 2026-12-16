@@ -64,7 +64,7 @@ ENTITY_TABLES: dict[str, EntityTable] = {
             "CORE",
             "INCIDENTS",
             ("INCIDENT_ID",),
-            ("TITLE", "INCIDENT_ID"),
+            ("INCIDENT_TITLE", "TITLE", "INCIDENT_ID"),  # INCIDENT_TITLE seen live (contract)
             verified_columns=("INCIDENT_ID", "APPLICATION_ID", "SEVERITY", "STATUS", "OPENED_AT"),
         ),
     )

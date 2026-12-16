@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, Compass, HelpCircle, LayoutDashboard, Menu, Network, ShieldCheck, Telescope, X, type LucideIcon } from "lucide-react";
+import { Boxes, Compass, Database, HelpCircle, LayoutDashboard, Menu, Network, X, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,10 +20,9 @@ import { ThemeToggle } from "./ThemeToggle";
 
 export const AREA_ICONS: Record<AreaId, LucideIcon> = {
   overview: LayoutDashboard,
-  explore: Network,
-  investigate: Telescope,
+  ontology: Network,
   studio: Boxes,
-  governance: ShieldCheck,
+  snowflake: Database,
 };
 
 export { isActive };

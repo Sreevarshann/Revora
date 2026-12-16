@@ -189,6 +189,22 @@ def validate_entity_graph(
     max_results: int | None = None,
 ) -> ShaclReport:
     data, ids = to_rdf(graph)
+    return validate_rdf(
+        data, ids, shapes, ontology_rdf, focus_nodes=len(graph.nodes), max_triples=max_triples, max_results=max_results
+    )
+
+
+def validate_rdf(
+    data: Graph,
+    ids: dict[str, str],
+    shapes: Graph,
+    ontology_rdf: Graph,
+    *,
+    focus_nodes: int,
+    max_triples: int | None = None,
+    max_results: int | None = None,
+) -> ShaclReport:
+    """Validate an RDF view (from `to_rdf`, possibly changed by a SHACL Lab scenario)."""
     if max_triples is not None and len(data) > max_triples:
         raise GraphTooLarge(len(data), max_triples)
     conforms, results_graph, _text = shacl_validate(
@@ -226,7 +242,7 @@ def validate_entity_graph(
         warnings=sum(r.severity == "warning" for r in results),
         total_results=total,
         truncated=max_results is not None and total > max_results,
-        focus_nodes=len(graph.nodes),
+        focus_nodes=focus_nodes,
         data_triples=len(data),
         shapes=len(set(shapes.subjects(RDF.type, SH.NodeShape))),
     )

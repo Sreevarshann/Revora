@@ -1,0 +1,30 @@
+[
+ {
+  "description": "Delete the ownership link between one application and its department.",
+  "expected_shape": "rsh:ApplicationOwner",
+  "id": "remove_owner",
+  "target_class": "Application",
+  "title": "An application loses its owner"
+ },
+ {
+  "description": "Replace one incident's severity with the value URGENT, which the contract does not allow.",
+  "expected_shape": "rsh:IncidentSeverity",
+  "id": "invalid_severity",
+  "target_class": "Incident",
+  "title": "An incident gets an unknown severity"
+ },
+ {
+  "description": "Say that one incident affects a department. The ontology only lets incidents affect technology assets.",
+  "expected_shape": "rsh:IncidentAffects",
+  "id": "affects_department",
+  "target_class": "Incident",
+  "title": "An incident points at the wrong kind of thing"
+ },
+ {
+  "description": "Delete one department's label.",
+  "expected_shape": "rsh:EntityLabel",
+  "id": "missing_label",
+  "target_class": "Department",
+  "title": "A department loses its name"
+ }
+]

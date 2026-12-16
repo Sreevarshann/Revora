@@ -13,7 +13,7 @@ import {
 
 import { useHydrated } from "@/lib/ui/useHydrated";
 
-import { apiGet, apiPost } from "./client";
+import { apiGet, apiGetText, apiPost } from "./client";
 import type * as T from "./types";
 
 /* Every query passes React Query's AbortSignal, so stale requests are cancelled. */
@@ -253,6 +253,27 @@ export const useInferences = (opts: { entity?: string | null; includeTypes?: boo
       }),
     retry: false,
   });
+
+/** The RDF triples about one entity: the same RDF view SHACL validates. */
+export const useTriples = (entity: string | null) =>
+  useQuery({
+    queryKey: ["ontology", "triples", entity],
+    queryFn: ({ signal }) => apiGet<T.EntityTriples>("api/v1/ontology/triples", { query: { entity: entity ?? "" }, signal }),
+    enabled: Boolean(entity),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+
+/** Ontology source files served by the API: the OWL ontology, the SHACL shapes, the R2RML mapping. */
+export const useSource = (file: "turtle" | "shapes" | "mappings") =>
+  useQuery({ queryKey: ["ontology", "source", file], queryFn: ({ signal }) => apiGetText(`api/v1/ontology/${file}`, { signal }), staleTime: Infinity });
+
+export const useShaclScenarios = () =>
+  useQuery({ queryKey: ["ontology", "shacl", "scenarios"], queryFn: ({ signal }) => apiGet<T.ShaclScenario[]>("api/v1/ontology/shacl/scenarios", { signal }) });
+
+/** Runs one fixed SHACL Lab scenario on an in-memory copy of the live graph. Writes nothing. */
+export const useShaclExperiment = () =>
+  useMutation({ mutationFn: (scenario: string) => apiPost<T.ShaclExperiment>("api/v1/ontology/shacl/experiment", { scenario }) });
 
 /** Row-level data-quality checks on the live tables (ids present, unique, referential). */
 export const useDataQuality = () =>

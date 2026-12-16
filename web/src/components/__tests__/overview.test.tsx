@@ -117,11 +117,11 @@ describe("overview tiles", () => {
     expect(screen.getByRole("button", { name: "ontology" })).toBeInTheDocument();
   });
 
-  it("journey strip shows all five stages in order and marks the current one", () => {
+  it("journey strip shows all four stages in order and marks the current one", () => {
     renderWithQuery(<JourneyStrip />);
     const steps = within(screen.getByRole("region", { name: "How Revora works" })).getAllByRole("listitem");
-    expect(steps.map((s) => s.querySelector("p")?.textContent?.replace("You are here", ""))).toEqual(["Discover", "Explore", "Investigate", "Understand", "Verify"]);
+    expect(steps.map((s) => s.querySelector("p")?.textContent?.replace("You are here", ""))).toEqual(["Discover", "Model", "Define", "Govern"]);
     expect(steps[0]).toHaveAttribute("aria-current", "step");
-    expect(within(steps[1]).getByRole("link")).toHaveAttribute("href", "/explorer");
+    expect(within(steps[1]).getByRole("link")).toHaveAttribute("href", "/ontology");
   });
 });

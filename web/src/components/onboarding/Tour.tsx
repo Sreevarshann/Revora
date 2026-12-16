@@ -98,38 +98,43 @@ function buildSteps(inc: Incident | null): Step[] {
   return [
     {
       stage: "Welcome",
-      title: "Revora shows how your IT estate fits together",
+      title: "Revora shows how enterprise data gets one shared meaning",
       body: (
         <>
-          <p>When something breaks, teams lose time asking: which service is it, who owns it, what else depends on it, and are the numbers right?</p>
-          <p className="mt-2">Revora connects departments, applications, servers and incidents into one live map, and backs every answer with evidence. This tour takes about two minutes, using real records.</p>
+          <p>
+            Revora demonstrates three technologies working together: an enterprise <strong>ontology</strong> that models the business, <strong>Apache Ossie</strong>{" "}
+            semantic models that define its metrics, and <strong>Snowflake Semantic Views</strong> that answer from those definitions.
+          </p>
+          <p className="mt-2">The example data is a synthetic IT-operations estate read live from Snowflake. This tour takes about two minutes.</p>
         </>
       ),
     },
     {
       stage: "1 · Discover",
-      title: "What is happening right now?",
-      body: <p>The overview reads live incident data and summarises it in plain language: how many incidents are open, how severe, and which services they touch.</p>,
+      title: "One live dataset, three technologies",
+      body: <p>The overview summarises the live data in plain language and shows how the ontology, the Ossie models and Snowflake fit together.</p>,
       href: "/",
       target: "posture",
     },
     {
-      stage: "2 · Explore",
-      title: "How is everything connected?",
+      stage: "2 · Model",
+      title: "How is the business modelled?",
       body: (
         <p>
-          This is the relationship map. Each point is a real department, application, cloud resource or incident; each line is a fact from the data, such as “owns” or “runs on”. Select any point to see its details.
+          The Ontology Lab teaches the model by letting you use it: classes and inheritance, relationships, RDF triples, OWL reasoning and SHACL rules, each on
+          real records with the evidence one click away.
         </p>
       ),
-      href: "/explorer",
-      target: "graph",
+      href: "/ontology",
+      target: "lab",
     },
     {
       stage: "3 · Investigate",
       title: inc ? `What does ${inc.incident_id} affect?` : "What does an incident affect?",
       body: inc ? (
         <p>
-          {inc.incident_id} is a {sev} incident that is still {String(inc.status ?? "open").toLowerCase()}. Revora follows the map outward from it to the affected application, the servers it runs on and the department that owns it, and shows the data row behind every step.
+          {inc.incident_id} is a {sev} incident that is still {String(inc.status ?? "open").toLowerCase()}. Because the data is connected by the ontology,
+          Revora can follow it to the affected application, its servers and the department that owns it, with the data row behind every step.
         </p>
       ) : (
         <p>Pick any incident to follow its impact through the business. There are no open incidents right now.</p>
@@ -138,20 +143,26 @@ function buildSteps(inc: Incident | null): Step[] {
       target: "impact",
     },
     {
-      stage: "4 · Understand",
-      title: "What does the data mean?",
+      stage: "4 · Define",
+      title: "How are the metrics defined?",
       body: (
         <p>
-          Numbers such as “critical incidents still open” are defined once, in a shared semantic model written in the Apache Ossie standard. Snowflake answers from the same definition, so every system gives the same answer.
+          Numbers such as “critical incidents still open” are defined once, in a semantic model written in the Apache Ossie standard. Ossie Studio validates
+          the models, compares versions and checks that a model survives the trip into Snowflake and back.
         </p>
       ),
       href: "/studio",
       target: "models",
     },
     {
-      stage: "5 · Verify",
-      title: "Can you trust it?",
-      body: <p>Every governed metric is computed twice, by Snowflake’s semantic view and directly from the source tables, and the two answers are compared. Data-quality and rule checks run on the same live data.</p>,
+      stage: "5 · Govern",
+      title: "Does Snowflake agree?",
+      body: (
+        <p>
+          Snowflake answers every governed metric from its native Semantic View, and Revora computes the same metric directly from the source tables. The
+          two answers are compared, alongside data-quality and rule checks on the same live data.
+        </p>
+      ),
       href: "/governance",
       target: "reconciliation",
     },

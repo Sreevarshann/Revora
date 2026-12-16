@@ -37,11 +37,11 @@ describe("app shell", () => {
     mockFetch({ "system/info": system, health: { status: "ok" }, incidents: { incidents: [] } });
     const { container } = renderWithQuery(<AppShell><p>content</p></AppShell>);
     const primary = screen.getByRole("navigation", { name: "Primary" });
-    expect(within(primary).getByRole("link", { name: /Explore/ })).toHaveAttribute("aria-current", "page");
+    expect(within(primary).getByRole("link", { name: /Ontology/ })).toHaveAttribute("aria-current", "page");
     expect(within(primary).getByRole("link", { name: /Overview/ })).not.toHaveAttribute("aria-current");
-    const tabs = screen.getByRole("navigation", { name: "Explore pages" });
+    const tabs = screen.getByRole("navigation", { name: "Ontology pages" });
     expect(within(tabs).getByRole("link", { name: "Relationship map" })).toHaveAttribute("aria-current", "page");
-    expect(within(tabs).getByRole("link", { name: "Data bridge" })).toHaveAttribute("href", "/bridge");
+    expect(within(tabs).getByRole("link", { name: "Ontology Lab" })).toHaveAttribute("href", "/ontology");
     const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(res.violations.map((v) => v.id)).toEqual([]);
   });

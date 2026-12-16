@@ -5,16 +5,20 @@ from collections import Counter
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import PlainTextResponse
 from pyshacl import __version__ as PYSHACL_VERSION
+from rdflib import Graph, Literal
 
 from ..auth.model import Role
 from ..auth.policy import require
 from ..deps import AppContext, ctx
 from ..domain.reasoner import RULES, TYPE, Fact
+from ..domain.shacl import ShaclReport, node_iri, to_rdf
+from ..domain.shacl_lab import SCENARIOS, NoTarget, Scenario, Triple, entity_triples, subgraph_turtle, term_text
 from ..errors import ApiError, NotFound
 from ..ratelimit import expensive
 from ..schemas import (
     BridgeClassOut,
     BridgeOut,
+    EntityTriplesOut,
     InconsistencyOut,
     InferenceOut,
     InferencesOut,
@@ -23,10 +27,15 @@ from ..schemas import (
     OntologyPropertyOut,
     RelationshipTypeOut,
     RelationshipTypesOut,
+    ShaclExperimentOut,
+    ShaclExperimentRequest,
     ShaclReportOut,
     ShaclResultOut,
+    ShaclScenarioOut,
+    TripleOut,
 )
 from ..services.bridge import build_bridge
+from ..services.graph_service import BuiltGraph
 from .convert import findings, prov
 
 router = APIRouter(prefix="/api/v1/ontology", tags=["ontology"], dependencies=[Depends(require(Role.VIEWER))])
@@ -159,7 +168,10 @@ SHACL_METHOD = (
 )
 def shacl(c: AppContext = Depends(ctx)) -> ShaclReportOut:
     built = c.graphs.get()
-    report = c.shacl.report(built)
+    return _report_out(c.shacl.report(built), built)
+
+
+def _report_out(report: ShaclReport, built: BuiltGraph) -> ShaclReportOut:
     return ShaclReportOut(
         conforms=report.conforms,
         violations=report.violations,
@@ -173,6 +185,86 @@ def shacl(c: AppContext = Depends(ctx)) -> ShaclReportOut:
         shapes_source="ontology/shapes.ttl",
         engine=f"pySHACL {PYSHACL_VERSION}",
         method=SHACL_METHOD,
+        provenance=prov(built),
+    )
+
+
+def _scenario_out(s: Scenario) -> ShaclScenarioOut:
+    return ShaclScenarioOut(**s.__dict__)
+
+
+def _triple_out(g: Graph, t: Triple) -> TripleOut:
+    return TripleOut(
+        subject=term_text(g, t[0]),
+        predicate=term_text(g, t[1]),
+        object=term_text(g, t[2]),
+        object_kind="literal" if isinstance(t[2], Literal) else "iri",
+    )
+
+
+@router.get("/shacl/scenarios", response_model=list[ShaclScenarioOut], summary="The SHACL Lab scenarios")
+def shacl_scenarios() -> list[ShaclScenarioOut]:
+    return [_scenario_out(s) for s in SCENARIOS.values()]
+
+
+SHACL_LAB_NOTE = (
+    "The change was applied to an in-memory copy of the RDF view of the live entity graph and validated with "
+    "the same shapes and engine as /ontology/shacl. Nothing was written to Snowflake or anywhere else."
+)
+
+
+@router.post(
+    "/shacl/experiment",
+    dependencies=[Depends(expensive)],
+    response_model=ShaclExperimentOut,
+    summary="Validate a copy of the live graph with one named scenario applied. Writes nothing.",
+)
+def shacl_experiment(body: ShaclExperimentRequest, c: AppContext = Depends(ctx)) -> ShaclExperimentOut:
+    if body.scenario not in SCENARIOS:
+        raise NotFound("Unknown scenario.", details={"scenario": body.scenario, "known": sorted(SCENARIOS)})
+    built = c.graphs.get()
+    try:
+        exp, report = c.shacl.experiment(built, body.scenario)
+    except NoTarget as exc:
+        raise NotFound("The current data has no entity this scenario needs.", details={"class": str(exc)}) from exc
+    return ShaclExperimentOut(
+        scenario=_scenario_out(exp.scenario),
+        target=exp.target.id,
+        target_label=exp.target.label,
+        removed=[_triple_out(exp.data, t) for t in exp.removed],
+        added=[_triple_out(exp.data, t) for t in exp.added],
+        report=_report_out(report, built),
+        note=SHACL_LAB_NOTE,
+    )
+
+
+TRIPLES_METHOD = (
+    "The entity graph (CORE rows and mapped relationship edges) converted to RDF exactly as for SHACL validation: "
+    "one IRI per entity, rdf:type from its class, rev:entityId, rdfs:label, incident attributes, and one triple "
+    "per mapped relationship. These are asserted triples; inferred ones come from /ontology/inferences."
+)
+
+
+@router.get("/triples", response_model=EntityTriplesOut, summary="The RDF triples about one entity")
+def triples(
+    entity: str = Query(..., max_length=200, description="Entity graph node id, e.g. Application:APP001"),
+    c: AppContext = Depends(ctx),
+) -> EntityTriplesOut:
+    built = c.graphs.get()
+    node = built.graph.nodes.get(entity)
+    if node is None:
+        raise NotFound("Entity not found.", details={"id": entity})
+    data, _ids = to_rdf(built.graph)
+    found = entity_triples(data, node)
+    return EntityTriplesOut(
+        entity=node.id,
+        iri=str(node_iri(node)),
+        label=node.label,
+        class_name=node.class_name,
+        triples=[_triple_out(data, t) for t in found],
+        turtle=subgraph_turtle(data, found),
+        graph_triples=len(data),
+        method=TRIPLES_METHOD,
         provenance=prov(built),
     )
 

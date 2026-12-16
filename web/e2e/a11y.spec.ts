@@ -8,7 +8,7 @@ import { openExplorer } from "./helpers";
  * accessibility-tree assertions standing in for what a screen reader announces. Passing these
  * does not establish WCAG conformance; see docs/END_TO_END_QUALITY_REPORT.md.
  */
-const ROUTES = ["/", "/explorer", "/intelligence", "/bridge", "/semantic-views", "/studio", "/studio/compare", "/studio/roundtrip", "/governance", "/system", "/signin"];
+const ROUTES = ["/", "/ontology", "/explorer", "/intelligence", "/bridge", "/semantic-views", "/studio", "/studio/compare", "/studio/roundtrip", "/studio/interop", "/snowflake", "/governance", "/system", "/signin"];
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function settle(page: Page) {

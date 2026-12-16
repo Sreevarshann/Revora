@@ -1,0 +1,244 @@
+{
+ "affected_applications": [
+  {
+   "class_name": "Application",
+   "depth": null,
+   "id": "Application:A-DELTA",
+   "label": "Delta Ledger"
+  }
+ ],
+ "calculation": [
+  "Affected applications: edges of property `affects` from the incident (CORE.INCIDENTS.APPLICATION_ID and/or ENTITY_RELATIONSHIPS).",
+  "Resources: `runsOn` edges of each affected application.",
+  "Departments: `ownedBy` (or inverse `owns`) edges of each affected application.",
+  "Dependent applications: reverse `dependsOn` edges, breadth-first, at most 3 hops.",
+  "Unresolved: status NOT IN (RESOLVED, CLOSED) \u2014 the SERVICE_HEALTH_V2 unresolved_incidents definition (a missing status counts as unresolved)."
+ ],
+ "data_gaps": [],
+ "dependent_applications": [
+  {
+   "class_name": "Application",
+   "depth": 1,
+   "id": "Application:A-ATLAS",
+   "label": "Atlas Billing"
+  },
+  {
+   "class_name": "Application",
+   "depth": 2,
+   "id": "Application:A-BEACON",
+   "label": "Beacon Portal"
+  }
+ ],
+ "facts": {
+  "opened_at": "2026-11-03T22:41:00Z",
+  "severity": "CRITICAL",
+  "status": "OPEN",
+  "unresolved": true
+ },
+ "owning_departments": [
+  {
+   "class_name": "Department",
+   "depth": null,
+   "id": "Department:D-PAY",
+   "label": "Payments"
+  }
+ ],
+ "paths": [
+  {
+   "purpose": "affected application",
+   "steps": [
+    {
+     "edge_id": "e_42e5784762ad",
+     "evidence": [
+      {
+       "detail": null,
+       "kind": "foreign_key",
+       "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+      }
+     ],
+     "forward": true,
+     "from": "Incident:INC-1002",
+     "statement": "Ledger replication lag (Incident) \u2014affects\u2192 Delta Ledger (Application)",
+     "to": "Application:A-DELTA"
+    }
+   ]
+  },
+  {
+   "purpose": "resource of the affected application",
+   "steps": [
+    {
+     "edge_id": "e_42e5784762ad",
+     "evidence": [
+      {
+       "detail": null,
+       "kind": "foreign_key",
+       "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+      }
+     ],
+     "forward": true,
+     "from": "Incident:INC-1002",
+     "statement": "Ledger replication lag (Incident) \u2014affects\u2192 Delta Ledger (Application)",
+     "to": "Application:A-DELTA"
+    },
+    {
+     "edge_id": "e_3cc47d3c8295",
+     "evidence": [
+      {
+       "detail": "row 8",
+       "kind": "relationship_table",
+       "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+      }
+     ],
+     "forward": true,
+     "from": "Application:A-DELTA",
+     "statement": "Delta Ledger (Application) \u2014runs on\u2192 pg-ledger-primary (CloudResource)",
+     "to": "CloudResource:R-PG-01"
+    }
+   ]
+  },
+  {
+   "purpose": "owning department",
+   "steps": [
+    {
+     "edge_id": "e_42e5784762ad",
+     "evidence": [
+      {
+       "detail": null,
+       "kind": "foreign_key",
+       "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+      }
+     ],
+     "forward": true,
+     "from": "Incident:INC-1002",
+     "statement": "Ledger replication lag (Incident) \u2014affects\u2192 Delta Ledger (Application)",
+     "to": "Application:A-DELTA"
+    },
+    {
+     "edge_id": "e_198e600634d3",
+     "evidence": [
+      {
+       "detail": "row 4",
+       "kind": "relationship_table",
+       "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+      }
+     ],
+     "forward": true,
+     "from": "Application:A-DELTA",
+     "statement": "Delta Ledger (Application) \u2014owned by\u2192 Payments (Department)",
+     "to": "Department:D-PAY"
+    }
+   ]
+  },
+  {
+   "purpose": "dependent application (depth 1)",
+   "steps": [
+    {
+     "edge_id": "e_42e5784762ad",
+     "evidence": [
+      {
+       "detail": null,
+       "kind": "foreign_key",
+       "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+      }
+     ],
+     "forward": true,
+     "from": "Incident:INC-1002",
+     "statement": "Ledger replication lag (Incident) \u2014affects\u2192 Delta Ledger (Application)",
+     "to": "Application:A-DELTA"
+    },
+    {
+     "edge_id": "e_c0e83b9eb32f",
+     "evidence": [
+      {
+       "detail": "row 14",
+       "kind": "relationship_table",
+       "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+      }
+     ],
+     "forward": false,
+     "from": "Application:A-DELTA",
+     "statement": "Atlas Billing (Application) \u2014depends on\u2192 Delta Ledger (Application)",
+     "to": "Application:A-ATLAS"
+    }
+   ]
+  },
+  {
+   "purpose": "dependent application (depth 2)",
+   "steps": [
+    {
+     "edge_id": "e_42e5784762ad",
+     "evidence": [
+      {
+       "detail": null,
+       "kind": "foreign_key",
+       "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+      }
+     ],
+     "forward": true,
+     "from": "Incident:INC-1002",
+     "statement": "Ledger replication lag (Incident) \u2014affects\u2192 Delta Ledger (Application)",
+     "to": "Application:A-DELTA"
+    },
+    {
+     "edge_id": "e_c0e83b9eb32f",
+     "evidence": [
+      {
+       "detail": "row 14",
+       "kind": "relationship_table",
+       "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+      }
+     ],
+     "forward": false,
+     "from": "Application:A-DELTA",
+     "statement": "Atlas Billing (Application) \u2014depends on\u2192 Delta Ledger (Application)",
+     "to": "Application:A-ATLAS"
+    },
+    {
+     "edge_id": "e_ac4cd2db2d76",
+     "evidence": [
+      {
+       "detail": "row 15",
+       "kind": "relationship_table",
+       "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+      }
+     ],
+     "forward": false,
+     "from": "Application:A-ATLAS",
+     "statement": "Beacon Portal (Application) \u2014depends on\u2192 Atlas Billing (Application)",
+     "to": "Application:A-BEACON"
+    }
+   ]
+  }
+ ],
+ "provenance": {
+  "generated_at": "2026-12-16T19:00:16+00:00",
+  "notes": [
+   "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
+  ],
+  "objects": [
+   "REVORA_DB.CORE.DEPARTMENTS",
+   "REVORA_DB.CORE.APPLICATIONS",
+   "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "REVORA_DB.CORE.INCIDENTS",
+   "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+  ],
+  "query_ids": [],
+  "source": "fixture",
+  "truncated": false
+ },
+ "related_resources": [
+  {
+   "class_name": "CloudResource",
+   "depth": null,
+   "id": "CloudResource:R-PG-01",
+   "label": "pg-ledger-primary"
+  }
+ ],
+ "semantic_metric": "SERVICE_HEALTH_V2.unresolved_incidents (promoted view definition, computed on CORE)",
+ "subject": {
+  "class_name": "Incident",
+  "depth": null,
+  "id": "Incident:INC-1002",
+  "label": "Ledger replication lag"
+ }
+}

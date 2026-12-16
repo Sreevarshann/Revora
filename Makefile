@@ -1,6 +1,6 @@
 # Revora developer commands. Nothing here touches Snowflake unless you configure
 # REVORA_SNOWFLAKE_* yourself; the fixture data source is labelled synthetic data.
-.PHONY: setup backend backend-fixture web test test-backend test-web lint typecheck openapi record-fixtures openapi-drift check ossie-check build-web e2e dev demo acceptance
+.PHONY: setup backend backend-fixture web test test-backend test-web lint typecheck openapi record-fixtures openapi-drift check ossie-check build-web e2e dev demo acceptance screenshots
 
 API_PORT ?= 8000
 WEB_PORT ?= 3000
@@ -73,5 +73,8 @@ e2e: build-web     ## Playwright journeys on a production build against FIXTURE 
 
 acceptance:         ## Live acceptance suite against a running stack (make dev first)
 	cd web && npx playwright test -c playwright.acceptance.config.ts
+
+screenshots:        ## Recapture docs/screenshots/app from the running stack (make dev first)
+	cd web && REVORA_SCREENSHOTS=1 npx playwright test -c playwright.acceptance.config.ts screenshots
 
 check: lint typecheck test openapi-drift build-web

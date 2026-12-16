@@ -435,6 +435,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ontology/shacl/experiment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a copy of the live graph with one named scenario applied. Writes nothing. */
+        post: operations["shacl_experiment_api_v1_ontology_shacl_experiment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ontology/shacl/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The SHACL Lab scenarios */
+        get: operations["shacl_scenarios_api_v1_ontology_shacl_scenarios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ontology/shapes": {
         parameters: {
             query?: never;
@@ -444,6 +478,23 @@ export interface paths {
         };
         /** The SHACL shapes source (Turtle) */
         get: operations["shapes_api_v1_ontology_shapes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ontology/triples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The RDF triples about one entity */
+        get: operations["triples_api_v1_ontology_triples_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1264,6 +1315,35 @@ export interface components {
             id: string;
             /** Label */
             label: string;
+        };
+        /** EntityTriplesOut */
+        EntityTriplesOut: {
+            /** Class Name */
+            class_name: string;
+            /** Entity */
+            entity: string;
+            /**
+             * Graph Triples
+             * @description Triples in the whole RDF view of the entity graph
+             */
+            graph_triples: number;
+            /** Iri */
+            iri: string;
+            /** Label */
+            label: string;
+            /** Method */
+            method: string;
+            provenance: components["schemas"]["Provenance"];
+            /**
+             * Triples
+             * @description Triples whose subject or object is this entity
+             */
+            triples: components["schemas"]["TripleOut"][];
+            /**
+             * Turtle
+             * @description The same triples as Turtle
+             */
+            turtle: string;
         };
         /** EvidenceOut */
         EvidenceOut: {
@@ -2090,6 +2170,33 @@ export interface components {
             /** Views */
             views: components["schemas"]["SemanticViewOut"][];
         };
+        /** ShaclExperimentOut */
+        ShaclExperimentOut: {
+            /** Added */
+            added: components["schemas"]["TripleOut"][];
+            /** Note */
+            note: string;
+            /** Removed */
+            removed: components["schemas"]["TripleOut"][];
+            /** @description pySHACL's report on the changed copy */
+            report: components["schemas"]["ShaclReportOut"];
+            scenario: components["schemas"]["ShaclScenarioOut"];
+            /**
+             * Target
+             * @description Entity graph node id the change was applied to
+             */
+            target: string;
+            /** Target Label */
+            target_label: string;
+        };
+        /** ShaclExperimentRequest */
+        ShaclExperimentRequest: {
+            /**
+             * Scenario
+             * @description A scenario id from GET /api/v1/ontology/shacl/scenarios
+             */
+            scenario: string;
+        };
         /** ShaclReportOut */
         ShaclReportOut: {
             /**
@@ -2152,6 +2259,19 @@ export interface components {
             /** Value */
             value: string | null;
         };
+        /** ShaclScenarioOut */
+        ShaclScenarioOut: {
+            /** Description */
+            description: string;
+            /** Expected Shape */
+            expected_shape: string;
+            /** Id */
+            id: string;
+            /** Target Class */
+            target_class: string;
+            /** Title */
+            title: string;
+        };
         /** SystemInfo */
         SystemInfo: {
             /** Capabilities */
@@ -2174,6 +2294,26 @@ export interface components {
             snowflake_configured: boolean;
             /** Version */
             version: string;
+        };
+        /** TripleOut */
+        TripleOut: {
+            /**
+             * Object
+             * @description Prefixed name for an IRI, a quoted literal otherwise
+             */
+            object: string;
+            /**
+             * Object Kind
+             * @description iri | literal
+             */
+            object_kind: string;
+            /** Predicate */
+            predicate: string;
+            /**
+             * Subject
+             * @description Prefixed name, e.g. `data:Application/APP001`
+             */
+            subject: string;
         };
         /** ValidateRequest */
         ValidateRequest: {
@@ -2975,6 +3115,59 @@ export interface operations {
             };
         };
     };
+    shacl_experiment_api_v1_ontology_shacl_experiment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShaclExperimentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShaclExperimentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shacl_scenarios_api_v1_ontology_shacl_scenarios_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShaclScenarioOut"][];
+                };
+            };
+        };
+    };
     shapes_api_v1_ontology_shapes_get: {
         parameters: {
             query?: never;
@@ -2991,6 +3184,38 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    triples_api_v1_ontology_triples_get: {
+        parameters: {
+            query: {
+                /** @description Entity graph node id, e.g. Application:APP001 */
+                entity: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityTriplesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

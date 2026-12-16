@@ -276,3 +276,17 @@ def test_snowflake_relationship_view_shape_builds_edges(onto):
     runs = by_prop["runsOn"]
     assert (runs.source, runs.target, runs.relationship) == ("Application:APP001", "CloudResource:RES001", "SUPPORTS")
     assert runs.evidence[0].detail == "row 2" and runs.conforms is True
+
+
+def test_live_incident_title_column_is_used_as_the_label(onto):
+    """Snowflake's CORE.INCIDENTS names the column INCIDENT_TITLE; the label must not fall back
+    to the incident id when that column is present (the fixture's TITLE still works)."""
+    g = EntityGraph(onto)
+    live = g.add_node(
+        "Incident", {"INCIDENT_ID": "INC002", "INCIDENT_TITLE": "Ledger replication lag"}, "INCIDENT_ID", "T"
+    )
+    fixture = g.add_node("Incident", {"INCIDENT_ID": "INC-1", "TITLE": "Portal login errors"}, "INCIDENT_ID", "T")
+    bare = g.add_node("Incident", {"INCIDENT_ID": "INC-9"}, "INCIDENT_ID", "T")
+    assert live is not None and live.label == "Ledger replication lag"
+    assert fixture is not None and fixture.label == "Portal login errors"
+    assert bare is not None and bare.label == "INC-9"

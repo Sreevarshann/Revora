@@ -157,6 +157,7 @@ def test_no_sql_execution_or_write_routes(client):
         "/api/v1/data/dry-run",
         "/api/v1/me/preferences",  # the caller's own display preferences; never data or models
         "/api/v1/ai/tools/{name}",  # runs one read-only tool directly; no model, no writes (test_ai.py)
+        "/api/v1/ontology/shacl/experiment",  # a fixed scenario on an in-memory copy; writes nothing
     }
     assert not any("sql" in p.lower() or "query" in p.lower() for p in spec["paths"])
 

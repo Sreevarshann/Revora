@@ -11,7 +11,7 @@ import { ErrorState, ProvenanceBar } from "../ui/states";
 import { factSentence, parseProof, pickExamples, reasoningVerdict, type ProofNode } from "./logic";
 import { GrowBar, SubHeading, VerdictLine } from "./ui";
 
-function ProofTree({ node, depth = 0 }: { node: ProofNode; depth?: number }) {
+export function ProofTree({ node, depth = 0 }: { node: ProofNode; depth?: number }) {
   const asserted = node.rule === "asserted";
   return (
     <li className="min-w-0">

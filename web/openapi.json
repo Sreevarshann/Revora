@@ -1345,6 +1345,64 @@
     "title": "EntityRef",
     "type": "object"
    },
+   "EntityTriplesOut": {
+    "properties": {
+     "class_name": {
+      "title": "Class Name",
+      "type": "string"
+     },
+     "entity": {
+      "title": "Entity",
+      "type": "string"
+     },
+     "graph_triples": {
+      "description": "Triples in the whole RDF view of the entity graph",
+      "title": "Graph Triples",
+      "type": "integer"
+     },
+     "iri": {
+      "title": "Iri",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "method": {
+      "title": "Method",
+      "type": "string"
+     },
+     "provenance": {
+      "$ref": "#/components/schemas/Provenance"
+     },
+     "triples": {
+      "description": "Triples whose subject or object is this entity",
+      "items": {
+       "$ref": "#/components/schemas/TripleOut"
+      },
+      "title": "Triples",
+      "type": "array"
+     },
+     "turtle": {
+      "description": "The same triples as Turtle",
+      "title": "Turtle",
+      "type": "string"
+     }
+    },
+    "required": [
+     "entity",
+     "iri",
+     "label",
+     "class_name",
+     "triples",
+     "turtle",
+     "graph_triples",
+     "method",
+     "provenance"
+    ],
+    "title": "EntityTriplesOut",
+    "type": "object"
+   },
    "EvidenceOut": {
     "properties": {
      "detail": {
@@ -3711,6 +3769,70 @@
     "title": "SemanticViewsOut",
     "type": "object"
    },
+   "ShaclExperimentOut": {
+    "properties": {
+     "added": {
+      "items": {
+       "$ref": "#/components/schemas/TripleOut"
+      },
+      "title": "Added",
+      "type": "array"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "removed": {
+      "items": {
+       "$ref": "#/components/schemas/TripleOut"
+      },
+      "title": "Removed",
+      "type": "array"
+     },
+     "report": {
+      "$ref": "#/components/schemas/ShaclReportOut",
+      "description": "pySHACL's report on the changed copy"
+     },
+     "scenario": {
+      "$ref": "#/components/schemas/ShaclScenarioOut"
+     },
+     "target": {
+      "description": "Entity graph node id the change was applied to",
+      "title": "Target",
+      "type": "string"
+     },
+     "target_label": {
+      "title": "Target Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scenario",
+     "target",
+     "target_label",
+     "removed",
+     "added",
+     "report",
+     "note"
+    ],
+    "title": "ShaclExperimentOut",
+    "type": "object"
+   },
+   "ShaclExperimentRequest": {
+    "properties": {
+     "scenario": {
+      "description": "A scenario id from GET /api/v1/ontology/shacl/scenarios",
+      "maxLength": 64,
+      "title": "Scenario",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scenario"
+    ],
+    "title": "ShaclExperimentRequest",
+    "type": "object"
+   },
    "ShaclReportOut": {
     "properties": {
      "conforms": {
@@ -3874,6 +3996,39 @@
     "title": "ShaclResultOut",
     "type": "object"
    },
+   "ShaclScenarioOut": {
+    "properties": {
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "expected_shape": {
+      "title": "Expected Shape",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "target_class": {
+      "title": "Target Class",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "description",
+     "target_class",
+     "expected_shape"
+    ],
+    "title": "ShaclScenarioOut",
+    "type": "object"
+   },
    "SystemInfo": {
     "properties": {
      "capabilities": {
@@ -3929,6 +4084,37 @@
      "capabilities"
     ],
     "title": "SystemInfo",
+    "type": "object"
+   },
+   "TripleOut": {
+    "properties": {
+     "object": {
+      "description": "Prefixed name for an IRI, a quoted literal otherwise",
+      "title": "Object",
+      "type": "string"
+     },
+     "object_kind": {
+      "description": "iri | literal",
+      "title": "Object Kind",
+      "type": "string"
+     },
+     "predicate": {
+      "title": "Predicate",
+      "type": "string"
+     },
+     "subject": {
+      "description": "Prefixed name, e.g. `data:Application/APP001`",
+      "title": "Subject",
+      "type": "string"
+     }
+    },
+    "required": [
+     "subject",
+     "predicate",
+     "object",
+     "object_kind"
+    ],
+    "title": "TripleOut",
     "type": "object"
    },
    "ValidateRequest": {
@@ -5324,6 +5510,72 @@
     ]
    }
   },
+  "/api/v1/ontology/shacl/experiment": {
+   "post": {
+    "operationId": "shacl_experiment_api_v1_ontology_shacl_experiment_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ShaclExperimentRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ShaclExperimentOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Validate a copy of the live graph with one named scenario applied. Writes nothing.",
+    "tags": [
+     "ontology"
+    ]
+   }
+  },
+  "/api/v1/ontology/shacl/scenarios": {
+   "get": {
+    "operationId": "shacl_scenarios_api_v1_ontology_shacl_scenarios_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ShaclScenarioOut"
+         },
+         "title": "Response Shacl Scenarios Api V1 Ontology Shacl Scenarios Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "The SHACL Lab scenarios",
+    "tags": [
+     "ontology"
+    ]
+   }
+  },
   "/api/v1/ontology/shapes": {
    "get": {
     "operationId": "shapes_api_v1_ontology_shapes_get",
@@ -5340,6 +5592,51 @@
      }
     },
     "summary": "The SHACL shapes source (Turtle)",
+    "tags": [
+     "ontology"
+    ]
+   }
+  },
+  "/api/v1/ontology/triples": {
+   "get": {
+    "operationId": "triples_api_v1_ontology_triples_get",
+    "parameters": [
+     {
+      "description": "Entity graph node id, e.g. Application:APP001",
+      "in": "query",
+      "name": "entity",
+      "required": true,
+      "schema": {
+       "description": "Entity graph node id, e.g. Application:APP001",
+       "maxLength": 200,
+       "title": "Entity",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntityTriplesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "The RDF triples about one entity",
     "tags": [
      "ontology"
     ]

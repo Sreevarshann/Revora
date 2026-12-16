@@ -17,7 +17,7 @@ test("command palette opens with Ctrl+K and navigates with arrows and Enter", as
   await page.locator("body").press("Control+k");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await page.keyboard.type("Semantic Studio");
+  await page.keyboard.type("Ossie Studio");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/studio/);
   await expect(dialog).toBeHidden();

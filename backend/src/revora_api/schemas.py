@@ -567,6 +567,47 @@ class ShaclReportOut(BaseModel):
     provenance: Provenance
 
 
+class TripleOut(BaseModel):
+    subject: str = Field(description="Prefixed name, e.g. `data:Application/APP001`")
+    predicate: str
+    object: str = Field(description="Prefixed name for an IRI, a quoted literal otherwise")
+    object_kind: str = Field(description="iri | literal")
+
+
+class EntityTriplesOut(BaseModel):
+    entity: str
+    iri: str
+    label: str
+    class_name: str
+    triples: list[TripleOut] = Field(description="Triples whose subject or object is this entity")
+    turtle: str = Field(description="The same triples as Turtle")
+    graph_triples: int = Field(description="Triples in the whole RDF view of the entity graph")
+    method: str
+    provenance: Provenance
+
+
+class ShaclScenarioOut(BaseModel):
+    id: str
+    title: str
+    description: str
+    target_class: str
+    expected_shape: str
+
+
+class ShaclExperimentRequest(BaseModel):
+    scenario: str = Field(max_length=64, description="A scenario id from GET /api/v1/ontology/shacl/scenarios")
+
+
+class ShaclExperimentOut(BaseModel):
+    scenario: ShaclScenarioOut
+    target: str = Field(description="Entity graph node id the change was applied to")
+    target_label: str
+    removed: list[TripleOut]
+    added: list[TripleOut]
+    report: ShaclReportOut = Field(description="pySHACL's report on the changed copy")
+    note: str
+
+
 class BridgeColumnOut(BaseModel):
     predicate: str
     column: str

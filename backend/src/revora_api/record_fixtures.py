@@ -29,6 +29,8 @@ CALLS = {
     "inferences_atlas": "/api/v1/ontology/inferences?entity=Application:A-ATLAS&include_types=true&limit=200",
     "shacl_scenarios": "/api/v1/ontology/shacl/scenarios",
     "impact_inc1002": "/api/v1/intelligence/incidents/Incident:INC-1002/impact",
+    "model_service_health_v2": "/api/v1/semantic/models/git:semantic/service_health_v2.ossie.yaml",
+    "contract": "/api/v1/system/contract",
 }
 # POST calls: name -> (path, JSON body).
 POSTS: dict[str, tuple[str, dict[str, Any]]] = {

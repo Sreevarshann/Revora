@@ -127,7 +127,7 @@ export function PillarsTile() {
         />
         <Pillar
           index={2}
-          href="/governance"
+          href="/snowflake"
           icon={<Database size={17} />}
           name="Snowflake Semantic Views"
           what="Native semantic views answer each governed metric, and Revora checks every answer against the source tables."

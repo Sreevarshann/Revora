@@ -107,7 +107,7 @@ describe("overview", () => {
     expect(screen.getByText("Classes")).toBeInTheDocument();
     // the three technologies lead the page, each linking to its area
     const pillars = screen.getByRole("region", { name: "Three technologies, one shared meaning" });
-    expect(within(pillars).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/ontology", "/studio", "/governance"]);
+    expect(within(pillars).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/ontology", "/studio", "/snowflake"]);
     for (const q of ["How is everything connected?", "What does an incident affect?", "Has a metric definition changed?"]) {
       expect(screen.getByRole("link", { name: new RegExp(q.replace("?", "\\?")) })).toBeInTheDocument();
     }

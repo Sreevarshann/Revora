@@ -124,6 +124,14 @@ export const AREAS: AreaDef[] = [
     question: "Are the numbers governed and correct?",
     pages: [
       {
+        href: "/snowflake",
+        label: "Journey",
+        title: "From source tables to a governed metric",
+        expertTitle: "Snowflake semantic journey",
+        description: "Follow one governed metric through the source tables, the data contract, the ontology mapping, the Ossie definition, the native Semantic View, reconciliation and query evidence.",
+        why: "Each step is a place a number could go wrong; seeing all of them is how you know it did not.",
+      },
+      {
         href: "/semantic-views",
         label: "Semantic views",
         title: "Definitions inside Snowflake",

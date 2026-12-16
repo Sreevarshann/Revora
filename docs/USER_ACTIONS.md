@@ -1,16 +1,48 @@
 # One-time account actions
 
-These steps need your accounts, your admin authority, or public deployment. Claude cannot do them
-and must not. Everything else is prepared, tested and merged. Every service stays on its free
-tier; no step needs a payment method.
+These steps need your accounts or your admin authority. Claude cannot do them and must not.
+Every service stays on its free tier; no step needs a payment method. Values from your own
+machine are read with copy commands and never appear in this file or in Git.
 
-Do the steps in order. Each ends with a **success check**. Tell Claude when a step is done:
-Claude verifies the step from its side (listed under each one) before relying on it.
+## Current status (checked 2026-12-16)
 
-Values that come from your own machine are read with copy commands. They never appear in this
-file or in Git.
+| Step | State |
+|---|---|
+| A. Snowflake service identities | **Done and verified.** `REVORA_API_DEV_SVC` is the active local identity. `REVORA_API_SVC` (meant for Render) is **disabled by you**; do not re-enable it |
+| B. Supabase project, migration, hook, ES256 key, URLs, administrator | **Done by you and verified** (4 tables, RLS on all, 8 policies, hook function). Live persistence still needs one signed-in session (G) |
+| C, D. Render and Vercel | **Optional, out of scope.** Configuration kept for the future; nothing to do |
+| E. Remove the temporary inspection key, and revoke the unused production key | **Pending: run `snowflake/admin/012_credential_cleanup.sql` (below)** |
+| F. PUBLIC-role hardening (`011`) | **Done.** A read-only check on 2026-12-16 found none of `USE AI FUNCTIONS`, `SNOWFLAKE.CORTEX_USER` or `SNOWFLAKE_LEARNING_ROLE` on PUBLIC |
+| G. One signed-in session for persistence | **Pending: sign in once (below)** |
+
+### The remaining checklist (one sitting, about five minutes)
+
+1. **Snowsight, as ACCOUNTADMIN: run the cleanup script.**
+   ```bash
+   pbcopy < ~/Revora/snowflake/admin/012_credential_cleanup.sql
+   ```
+   Paste into a worksheet and choose **Run All**. It removes the key pair `REVORA_RECON_KEY` from
+   your user, drops `REVORA_RECON_RO`, and unsets the RSA keys of the disabled `REVORA_API_SVC`.
+   It does not touch `REVORA_API_DEV_SVC`, the reader role, the warehouse or the monitor.
+   **Expected:** `SHOW ROLES LIKE 'REVORA_RECON_RO'` returns no rows; `DESC USER REVORA_API_SVC`
+   shows `DISABLED = true` and empty `RSA_PUBLIC_KEY_FP`; `DESC USER REVORA_API_DEV_SVC` still
+   shows `DISABLED = false` and a fingerprint.
+   **Claude then:** confirms the inspection key no longer logs in, confirms the app still reads
+   live data, and deletes only these local files: `~/.snowflake/revora_recon.json`,
+   `~/.snowflake/keys/revora_recon_rsa.p8` and `.pub`, `~/.revora/keys/revora_api_svc.p8` and
+   `.pub`, and the Keychain items `revora-snowflake-key` / `revora-recon` and
+   `revora-snowflake-key` / `revora-api-svc`. The development key and `backend/.env` stay.
+   If the production private key was ever uploaded to Render, unsetting its public key here
+   makes that copy useless; deleting the Render service itself is optional.
+2. **Sign in once** at http://localhost:3000/signin with your administrator email, open the
+   magic link in the same browser, and tell Claude. Claude then saves one clearly labelled
+   synthetic proposal and a preference as you, and checks they survive refresh, navigation,
+   sign-out and sign-in, and a restart of both servers.
+3. **Optional:** a second test account, only if you want the live review step shown (authors
+   cannot review their own proposals). The automated tests already cover that rule.
 
 ---
+
 
 ## A. Snowflake: create the two read-only service identities
 
@@ -167,7 +199,7 @@ A magic-link sign-in returns to `/account`.
 
 ---
 
-## E. Snowflake: remove the temporary inspection key (A is verified, so this can run now)
+## E. Snowflake: remove the temporary inspection key (superseded by script 012, above)
 
 **No longer needed (checked 2026-12-15).** Its last duties are done: the `ACCOUNT_USAGE` recheck (Q47, Q48), the PUBLIC impact analysis (§9) and the monitor reading (0.97 of 5 credits). Everything the app needs runs as `REVORA_API_DEV_SVC`. Later `ACCOUNT_USAGE` readings, such as credits for the final report, will be a Snowsight query that you run. The role would expire on 2026-12-21 anyway.
 
@@ -179,7 +211,7 @@ Once Claude confirms the service identities work, run the removal SQL from
 
 ---
 
-## F. Optional: harden the PUBLIC role (recommended)
+## F. Optional: harden the PUBLIC role (done, verified 2026-12-16)
 
 Every Snowflake role inherits `PUBLIC`. On this trial account `PUBLIC` holds Cortex access and
 the learning role, so the service role inherits them (§8 S9). The measured impact is in

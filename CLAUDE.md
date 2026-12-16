@@ -2,6 +2,13 @@
 
 Read `PROJECT_STATE.md` first. It holds the verified status and the open decisions.
 
+## Final scope (2026-12-16)
+- Revora is a local technical demonstration of enterprise ontology (RDF, OWL, SHACL, R2RML), Apache Ossie and Snowflake Semantic Views. It runs on the user's Mac (`make dev` live, `make demo` fixture) against live Snowflake and Supabase.
+- Render and Vercel are optional future infrastructure: keep their configuration, spend no time on them.
+- No new hosting accounts, paid services, AI models, Cortex features or Snowflake objects. Never rerun Section D or any administrative import to create evidence.
+- Live query results and historical execution evidence are always labelled as such. Never hard-code verified values into the app, and never substitute fixture data for a failed live read.
+- Keep the Concept C Canvas design and the Guided/Expert modes; fix genuine defects rather than redesigning.
+
 ## Working style
 - Before each meaningful action, explain what, why, which files or services are affected, and how it will be verified. After each step, report what succeeded, what failed, and what comes next.
 - Never fabricate feature availability or test results. Cite official docs (see `docs/RESEARCH_NOTES.md`).

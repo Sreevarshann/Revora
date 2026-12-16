@@ -1,4 +1,4 @@
-# Revora — Enterprise Semantic Intelligence
+# Revora — Enterprise Ontology & Semantic Intelligence
 
 Revora shows how enterprise data gets one shared, governed meaning. It demonstrates three technologies
 working together on one live Snowflake dataset:
@@ -23,9 +23,13 @@ Snowflake query ID, and the SHA-256 of the model that defined the metric.
 
 | Area | Question it answers | What you can do |
 |---|---|---|
-| **Ontology Lab** (`/ontology`) | How is the business modelled? | Walk through six concepts, each as a short explanation, a live demo and expandable evidence: classes and abstract classes, properties and relationships, RDF triples, OWL reasoning (asserted vs inferred, with proofs), SHACL validation (break the data on purpose and watch the exact shape catch it), and traversal and impact |
+| **Ontology Lab** (`/ontology`) | How is the business modelled? | Walk through six concepts, each as a short explanation, a live demo and expandable evidence: classes and abstract classes with their real instances, object properties (relationships) and datatype properties (attributes), declared and inherited, RDF triples, OWL reasoning (asserted vs inferred, with proofs), SHACL validation (break the data on purpose and watch the exact shape catch it), and traversal and impact |
 | **Ossie Studio** (`/studio`, `/studio/interop`) | How are the metrics defined? | Inspect datasets, dimensions, relationships, metrics and YAML; run schema and Revora validation; compare versions and detect drift; check the Snowflake export → import round trip; see visually why table-scoped metrics are lost on import and how model-level metrics fix it, with execution evidence |
 | **Snowflake journey** (`/snowflake`) | Does Snowflake agree? | Follow one metric through eight stages: source tables → data contract → ontology mapping → Ossie definition → native Semantic View → the eight governed metrics → reconciliation against CORE → query evidence and provenance |
+
+The Overview opens with an interactive architecture view: pick a data flow (metric, reasoning,
+SHACL, proposal) to see which parts take part, and pick a part to see where it runs, what it does
+and what it does not do.
 
 Supporting pages: Explorer (entity graph and paths), Impact (incident analysis), Semantic views,
 Model bridge (R2RML), Trust centre (governance checks) and System. Guided and Expert modes, an
@@ -88,19 +92,21 @@ browser ──▶ Next.js 16 (web/, :3000)
 
 | What | Result | Evidence |
 |---|---|---|
-| Backend tests | 759 passed, 9 skipped (live-Snowflake tests, opt-in) | `make check`, CI `backend` |
-| Web unit and component tests | 187 passed, including axe checks | CI `web` |
-| End-to-end (Playwright, production build) | 108 passed: journeys, keyboard, axe in both themes, hydration, responsive | `make e2e`, CI `e2e` |
-| Live acceptance (against Snowflake) | 28 passed: every route serves live data, tour, Lab experiments, Studio, journey, phone and tablet in both themes | `make acceptance` |
+| Backend tests | 766 passed, 11 skipped (the live-Snowflake tests, opt-in) | `make check`, CI `backend` |
+| Live Snowflake backend tests (opt-in) | 10 passed, including the R2RML mapping over live rows | `REVORA_SNOWFLAKE_IT=1 uv run pytest -m snowflake tests/test_snowflake_live.py` in `backend/` |
+| Web unit and component tests | 191 passed, including axe checks | CI `web` |
+| End-to-end (Playwright, production build) | 108 passed, 11 skipped by design (desktop-only or phone-only tests in the other project): journeys, keyboard, axe in both themes, hydration, responsive | `make e2e`, CI `e2e` |
+| Live acceptance (against Snowflake) | 31 tests: every route serves live data, tour, Lab experiments, Studio, journey, phone and tablet in both themes, live incident labels, the live R2RML mapping (0 unverified columns) | `make acceptance` |
 | Native metrics vs CORE | 8/8 agree: 5 / 4 / 1 / 2 / 1 / 1 / 1 / 2 | `/api/v1/incidents/summary/native`, query IDs in the UI |
-| Ontology on live data | 8 classes, 105 schema triples, 91 data triples; SHACL conforms (20 focus nodes, 4 node shapes) | Ontology Lab, `/api/v1/ontology/shacl` |
+| Ontology on live data | Ontology 0.3.0: 8 classes, 125 schema triples, 4 datatype properties; SHACL conforms on live data (20 focus nodes) | Ontology Lab, `/api/v1/ontology/shacl` |
 | Ossie round trip (fixture) | 11/11 PASS in Snowflake | [docs/OSSIE_ROUNDTRIP.md](docs/OSSIE_ROUNDTRIP.md) |
 | `SERVICE_HEALTH_V2` promotion | 13/13 PASS, run once; export equal to Git (8/8) | [docs/SNOWFLAKE_RECONCILIATION.md](docs/SNOWFLAKE_RECONCILIATION.md) §7 |
 
 ## Repository layout
 
 ```
-ontology/                revora.ttl (OWL), shapes.ttl (SHACL), mappings.r2rml.ttl (R2RML)
+ontology/                revora.ttl (OWL), shapes.ttl (SHACL), mappings.r2rml.ttl (live R2RML),
+                         mappings.fixture.r2rml.ttl (fixture R2RML)
 semantic/                Apache Ossie 0.1.1 models and fixtures
 snowflake/               discovery, batches, admin worksheets (run in Snowsight), captures
 backend/                 FastAPI: auth, read-only repositories, ontology engine, Ossie API
@@ -113,7 +119,10 @@ docs/                    demo guide, design notes, research with sources, runboo
 
 ## Documentation
 
-- [Demo guide](docs/DEMO_GUIDE.md): a fifteen-minute technical walkthrough.
+- [Demo guide](docs/DEMO_GUIDE.md): a 60-second introduction, a 5-minute walkthrough and a
+  15-minute technical demo, with likely questions.
+- [Learning guide](docs/LEARNING_GUIDE.md): every concept Revora uses, how it is implemented,
+  where to find it, and its limits.
 - [Ossie round trip and the metric limitation](docs/OSSIE_ROUNDTRIP.md),
   [SERVICE_HEALTH_V2 migration](docs/SERVICE_HEALTH_V2_MIGRATION.md).
 - [Ontology reasoning](docs/ONTOLOGY_REASONING.md),
@@ -131,10 +140,12 @@ docs/                    demo guide, design notes, research with sources, runboo
   is shown in the app rather than worked around.
 - The OWL reasoner is a bounded OWL 2 RL subset, not a full OWL 2 DL reasoner. The RDF model runs
   in Revora; Snowflake's Business Ontology (preview) is not used.
-- Some R2RML column mappings are contract candidates rather than verified columns. For example,
-  the mapping names `TITLE` for incident labels, while the live column is `INCIDENT_TITLE`. The
-  backend contract accepts both, so live labels are correct, but the mapping file still names the
-  fixture column.
+- R2RML: two mappings are kept. `mappings.r2rml.ttl` maps the live Snowflake schema and every
+  column it names is verified against Snowflake; `mappings.fixture.r2rml.ttl` maps the fixture
+  shape. Revora checks the mappings and shows that the live mapping produces the same RDF as the
+  backend; it is not a general-purpose R2RML processor.
+- Proposing, validating and comparing Ossie models need a signed-in account (analyst role or
+  above). Visitors can read everything.
 - No AI model is connected, deliberately. Snowflake Cortex is billable and not enabled, and the UI
   never fakes model output.
 - The Snowflake account is a trial; its credits and end date limit how long live mode works.

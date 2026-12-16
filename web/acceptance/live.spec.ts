@@ -80,6 +80,29 @@ test.describe("API on live Snowflake", () => {
     expect(JSON.stringify(inf)).toMatch(/cax-sco|prp-inv/);
   });
 
+  test("live incident labels come from INCIDENT_TITLE, not the id", async ({ request }) => {
+    const g = await (await request.get("/api/revora/api/v1/graph")).json();
+    const incidents = g.nodes.filter((n: { class_name: string }) => n.class_name === "Incident");
+    expect(incidents.length).toBeGreaterThan(0);
+    for (const n of incidents) expect(n.label, n.id).not.toBe(n.entity_id);
+  });
+
+  test("the live R2RML mapping names only verified Snowflake columns and conforms", async ({ request }) => {
+    const b = await (await request.get("/api/revora/api/v1/ontology/bridge")).json();
+    expect(b.mapping_source).toBe("ontology/mappings.r2rml.ttl");
+    expect(b.conforms).toBe(true);
+    expect(b.columns.candidate + b.columns.unknown).toBe(0);
+    expect(b.columns.verified).toBeGreaterThan(0);
+  });
+
+  test("the ontology declares object and datatype properties; the live graph passes SHACL", async ({ request }) => {
+    const o = await (await request.get("/api/revora/api/v1/ontology")).json();
+    expect(o.properties.length).toBeGreaterThan(0);
+    expect(o.datatype_properties.map((a: { name: string }) => a.name).sort()).toEqual(["entityId", "openedAt", "severity", "status"]);
+    const shacl = await (await request.get("/api/revora/api/v1/ontology/shacl")).json();
+    expect(shacl.conforms).toBe(true);
+  });
+
   test("security: headers, a closed proxy, no API docs, a bad token is refused", async ({ request }) => {
     const page = await request.get("/");
     const h = page.headers();

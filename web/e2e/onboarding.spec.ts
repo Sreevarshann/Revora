@@ -20,9 +20,9 @@ test.describe("first-time visitor", () => {
     await expect(tour.getByRole("list", { name: "Step 1 of 7" })).toBeAttached();
     await tour.getByRole("button", { name: /Start/ }).click();
     await expect(page.getByRole("dialog", { name: "One live dataset, three technologies" })).toBeVisible();
-    await page.getByRole("button", { name: /Next/ }).click();
+    await page.getByRole("button", { name: /^Next\b/ }).click();
     await expect(page).toHaveURL(/\/ontology$/);
-    await page.getByRole("button", { name: /Next/ }).click();
+    await page.getByRole("button", { name: /^Next\b/ }).click();
     await expect(page).toHaveURL(/\/intelligence\?entity=Incident%3A/);
     await expect(page.getByRole("dialog", { name: /What does .+ affect\?/ })).toBeVisible();
     await page.getByRole("button", { name: /Previous/ }).click();

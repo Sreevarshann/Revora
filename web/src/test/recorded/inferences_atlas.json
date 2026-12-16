@@ -1,0 +1,314 @@
+{
+ "asserted_facts": 44,
+ "by_rule": {
+  "cax-sco": 44,
+  "prp-inv1": 5,
+  "prp-inv2": 6,
+  "prp-trp": 2
+ },
+ "complete": true,
+ "duration_ms": 0.27,
+ "entity": "Application:A-ATLAS",
+ "inconsistencies": [],
+ "inferred_facts": 57,
+ "items": [
+  {
+   "asserted_basis": [
+    [
+     "Incident:INC-1001",
+     "affects",
+     "Application:A-ATLAS"
+    ]
+   ],
+   "explanation": {
+    "fact": [
+     "Application:A-ATLAS",
+     "affectedBy",
+     "Incident:INC-1001"
+    ],
+    "premises": [
+     {
+      "fact": [
+       "Incident:INC-1001",
+       "affects",
+       "Application:A-ATLAS"
+      ],
+      "rule": "asserted",
+      "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+     }
+    ],
+    "rule": "prp-inv2"
+   },
+   "object": "Incident:INC-1001",
+   "predicate": "affectedBy",
+   "premises": [
+    [
+     "Incident:INC-1001",
+     "affects",
+     "Application:A-ATLAS"
+    ]
+   ],
+   "rule": "prp-inv2",
+   "rule_description": "A relationship implies the property declared inverse of it, in the other direction.",
+   "subject": "Application:A-ATLAS"
+  },
+  {
+   "asserted_basis": [
+    [
+     "Incident:INC-1006",
+     "affects",
+     "Application:A-ATLAS"
+    ]
+   ],
+   "explanation": {
+    "fact": [
+     "Application:A-ATLAS",
+     "affectedBy",
+     "Incident:INC-1006"
+    ],
+    "premises": [
+     {
+      "fact": [
+       "Incident:INC-1006",
+       "affects",
+       "Application:A-ATLAS"
+      ],
+      "rule": "asserted",
+      "source": "REVORA_DB.CORE.INCIDENTS.APPLICATION_ID"
+     }
+    ],
+    "rule": "prp-inv2"
+   },
+   "object": "Incident:INC-1006",
+   "predicate": "affectedBy",
+   "premises": [
+    [
+     "Incident:INC-1006",
+     "affects",
+     "Application:A-ATLAS"
+    ]
+   ],
+   "rule": "prp-inv2",
+   "rule_description": "A relationship implies the property declared inverse of it, in the other direction.",
+   "subject": "Application:A-ATLAS"
+  },
+  {
+   "asserted_basis": [
+    [
+     "TechnologyAsset",
+     "rdfs:subClassOf",
+     "BusinessEntity"
+    ],
+    [
+     "Application",
+     "rdfs:subClassOf",
+     "TechnologyAsset"
+    ],
+    [
+     "Application:A-ATLAS",
+     "rdf:type",
+     "Application"
+    ]
+   ],
+   "explanation": {
+    "fact": [
+     "Application:A-ATLAS",
+     "rdf:type",
+     "BusinessEntity"
+    ],
+    "premises": [
+     {
+      "fact": [
+       "Application:A-ATLAS",
+       "rdf:type",
+       "TechnologyAsset"
+      ],
+      "premises": [
+       {
+        "fact": [
+         "Application:A-ATLAS",
+         "rdf:type",
+         "Application"
+        ],
+        "rule": "asserted",
+        "source": "REVORA_DB.CORE.APPLICATIONS"
+       },
+       {
+        "fact": [
+         "Application",
+         "rdfs:subClassOf",
+         "TechnologyAsset"
+        ],
+        "rule": "asserted",
+        "source": "ontology/revora.ttl"
+       }
+      ],
+      "rule": "cax-sco"
+     },
+     {
+      "fact": [
+       "TechnologyAsset",
+       "rdfs:subClassOf",
+       "BusinessEntity"
+      ],
+      "rule": "asserted",
+      "source": "ontology/revora.ttl"
+     }
+    ],
+    "rule": "cax-sco"
+   },
+   "object": "BusinessEntity",
+   "predicate": "rdf:type",
+   "premises": [
+    [
+     "Application:A-ATLAS",
+     "rdf:type",
+     "TechnologyAsset"
+    ],
+    [
+     "TechnologyAsset",
+     "rdfs:subClassOf",
+     "BusinessEntity"
+    ]
+   ],
+   "rule": "cax-sco",
+   "rule_description": "Members of a class are members of its superclasses.",
+   "subject": "Application:A-ATLAS"
+  },
+  {
+   "asserted_basis": [
+    [
+     "Application",
+     "rdfs:subClassOf",
+     "TechnologyAsset"
+    ],
+    [
+     "Application:A-ATLAS",
+     "rdf:type",
+     "Application"
+    ]
+   ],
+   "explanation": {
+    "fact": [
+     "Application:A-ATLAS",
+     "rdf:type",
+     "TechnologyAsset"
+    ],
+    "premises": [
+     {
+      "fact": [
+       "Application:A-ATLAS",
+       "rdf:type",
+       "Application"
+      ],
+      "rule": "asserted",
+      "source": "REVORA_DB.CORE.APPLICATIONS"
+     },
+     {
+      "fact": [
+       "Application",
+       "rdfs:subClassOf",
+       "TechnologyAsset"
+      ],
+      "rule": "asserted",
+      "source": "ontology/revora.ttl"
+     }
+    ],
+    "rule": "cax-sco"
+   },
+   "object": "TechnologyAsset",
+   "predicate": "rdf:type",
+   "premises": [
+    [
+     "Application:A-ATLAS",
+     "rdf:type",
+     "Application"
+    ],
+    [
+     "Application",
+     "rdfs:subClassOf",
+     "TechnologyAsset"
+    ]
+   ],
+   "rule": "cax-sco",
+   "rule_description": "Members of a class are members of its superclasses.",
+   "subject": "Application:A-ATLAS"
+  },
+  {
+   "asserted_basis": [
+    [
+     "Application:A-ATLAS",
+     "ownedBy",
+     "Department:D-PAY"
+    ]
+   ],
+   "explanation": {
+    "fact": [
+     "Department:D-PAY",
+     "owns",
+     "Application:A-ATLAS"
+    ],
+    "premises": [
+     {
+      "fact": [
+       "Application:A-ATLAS",
+       "ownedBy",
+       "Department:D-PAY"
+      ],
+      "rule": "asserted",
+      "source": "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+     }
+    ],
+    "rule": "prp-inv1"
+   },
+   "object": "Application:A-ATLAS",
+   "predicate": "owns",
+   "premises": [
+    [
+     "Application:A-ATLAS",
+     "ownedBy",
+     "Department:D-PAY"
+    ]
+   ],
+   "rule": "prp-inv1",
+   "rule_description": "A relationship implies its declared inverse in the other direction.",
+   "subject": "Department:D-PAY"
+  }
+ ],
+ "limits": {
+  "deadline_seconds": 2.0,
+  "max_facts": 50000.0,
+  "max_rounds": 32.0
+ },
+ "profile": "Bounded forward chaining with OWL 2 RL/RDF rules cax-sco, prp-dom, prp-rng, prp-inv1, prp-inv2, prp-trp, plus the cax-dw consistency check. No cardinality, property chains, equality or existential reasoning: this is not OWL 2 DL. Inferred facts are never merged into the asserted graph.",
+ "provenance": {
+  "generated_at": "2026-12-16T19:00:16+00:00",
+  "notes": [
+   "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
+  ],
+  "objects": [
+   "REVORA_DB.CORE.DEPARTMENTS",
+   "REVORA_DB.CORE.APPLICATIONS",
+   "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "REVORA_DB.CORE.INCIDENTS",
+   "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+  ],
+  "query_ids": [],
+  "source": "fixture",
+  "truncated": false
+ },
+ "rounds": 3,
+ "rules": {
+  "cax-dw": "An entity cannot belong to two classes declared disjoint (consistency check).",
+  "cax-sco": "Members of a class are members of its superclasses.",
+  "prp-dom": "Whatever a property starts from is a member of the property's domain.",
+  "prp-inv1": "A relationship implies its declared inverse in the other direction.",
+  "prp-inv2": "A relationship implies the property declared inverse of it, in the other direction.",
+  "prp-rng": "Whatever a property points to is a member of the property's range.",
+  "prp-trp": "A transitive property chains: x\u2192y and y\u2192z give x\u2192z."
+ },
+ "schema_axioms_used": 7,
+ "stopped_by": null,
+ "total_matching": 5,
+ "truncated": false
+}

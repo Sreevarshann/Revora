@@ -122,6 +122,6 @@ describe("overview tiles", () => {
     const steps = within(screen.getByRole("region", { name: "How Revora works" })).getAllByRole("listitem");
     expect(steps.map((s) => s.querySelector("p")?.textContent?.replace("You are here", ""))).toEqual(["Discover", "Explore", "Investigate", "Understand", "Verify"]);
     expect(steps[0]).toHaveAttribute("aria-current", "step");
-    expect(within(steps[1]).getByRole("link")).toHaveAttribute("href", "/explorer");
+    expect(within(steps[1]).getByRole("link")).toHaveAttribute("href", "/ontology");
   });
 });

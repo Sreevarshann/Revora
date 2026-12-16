@@ -50,3 +50,7 @@ export type Preferences = S["PreferencesBody"];
 export type Inferences = S["InferencesOut"];
 export type DataQuality = S["QualityOut"];
 export type AiStatus = S["AiStatusOut"];
+export type EntityTriples = S["EntityTriplesOut"];
+export type Triple = S["TripleOut"];
+export type ShaclScenario = S["ShaclScenarioOut"];
+export type ShaclExperiment = S["ShaclExperimentOut"];

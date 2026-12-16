@@ -53,6 +53,13 @@ export async function apiGet<T>(path: string, opts: { query?: Query; signal?: Ab
   return parse<T>(res);
 }
 
+/** A plain-text resource such as a Turtle source file. */
+export async function apiGetText(path: string, opts: { signal?: AbortSignal } = {}): Promise<string> {
+  const res = await fetch(buildUrl(path), { signal: opts.signal, headers: { Accept: "text/turtle, text/plain" } });
+  if (!res.ok) return parse<string>(res);
+  return res.text();
+}
+
 export async function apiPost<T>(path: string, body: unknown, opts: { signal?: AbortSignal } = {}): Promise<T> {
   const res = await fetch(buildUrl(path), {
     method: "POST",

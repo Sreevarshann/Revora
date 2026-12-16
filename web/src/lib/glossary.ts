@@ -23,7 +23,11 @@ export type TermId =
   | "provenance"
   | "round-trip"
   | "proposal"
-  | "data-contract";
+  | "data-contract"
+  | "abstract-class"
+  | "inheritance"
+  | "triple"
+  | "domain-range";
 
 export interface GlossaryTerm {
   term: string;
@@ -65,6 +69,35 @@ export const GLOSSARY: Record<TermId, GlossaryTerm> = {
     plain: "A kind of entity. Every application belongs to the Application class, every incident to Incident.",
     technical: "An owl:Class in the ontology, arranged in a hierarchy (for example Application ⊑ TechnologyAsset ⊑ BusinessEntity).",
     where: { label: "Class hierarchy", href: "/explorer" },
+  },
+  "abstract-class": {
+    term: "Abstract class",
+    plain: "A grouping that organises other kinds of thing but has no records of its own.",
+    example: "Technology Asset groups applications and cloud resources; nothing in the data is just a ‘technology asset’.",
+    technical:
+      "An owl:Class with subclasses but no mapped source table, so it has no direct instances; its members are exactly the members of its subclasses (rule cax-sco). OWL has no ‘abstract’ keyword: this is a modelling convention Revora reports from the data.",
+    where: { label: "Ontology Lab", href: "/ontology#taxonomy" },
+  },
+  inheritance: {
+    term: "Inheritance",
+    plain: "What is true of a general kind is true of every more specific kind under it.",
+    example: "Every Business Entity needs a label, so every Application, as a kind of Business Entity, needs one too.",
+    technical: "rdfs:subClassOf is transitive: members of a subclass are members of each superclass, so properties and shapes that target a superclass apply to its subclasses.",
+    where: { label: "Ontology Lab", href: "/ontology#taxonomy" },
+  },
+  triple: {
+    term: "RDF triple",
+    plain: "One fact written as a three-part sentence: subject, predicate, object.",
+    example: "Orion Identity — runs on — orion-auth-01.",
+    technical: "An RDF statement (s, p, o) where s and p are IRIs and o is an IRI or a literal. A graph is a set of triples; Turtle is one way to write them down.",
+    where: { label: "Ontology Lab", href: "/ontology#triples" },
+  },
+  "domain-range": {
+    term: "Domain and range",
+    plain: "The kinds of thing a relationship may start from and point to.",
+    example: "‘affects’ starts from an operational event and points to a technology asset.",
+    technical: "rdfs:domain and rdfs:range on an object property. Under OWL they license inferences (prp-dom, prp-rng); SHACL sh:class constraints check them against the data.",
+    where: { label: "Ontology Lab", href: "/ontology#properties" },
   },
   inference: {
     term: "Inferred relationship",

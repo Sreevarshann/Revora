@@ -1,0 +1,93 @@
+{
+ "class_name": "Application",
+ "entity": "Application:A-ATLAS",
+ "graph_triples": 106,
+ "iri": "https://revora.dev/data/Application/A-ATLAS",
+ "label": "Atlas Billing",
+ "method": "The entity graph (CORE rows and mapped relationship edges) converted to RDF exactly as for SHACL validation: one IRI per entity, rdf:type from its class, rev:entityId, rdfs:label, incident attributes, and one triple per mapped relationship. These are asserted triples; inferred ones come from /ontology/inferences.",
+ "provenance": {
+  "generated_at": "2026-12-16T19:00:16+00:00",
+  "notes": [
+   "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
+  ],
+  "objects": [
+   "REVORA_DB.CORE.DEPARTMENTS",
+   "REVORA_DB.CORE.APPLICATIONS",
+   "REVORA_DB.CORE.CLOUD_RESOURCES",
+   "REVORA_DB.CORE.INCIDENTS",
+   "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
+  ],
+  "query_ids": [],
+  "source": "fixture",
+  "truncated": false
+ },
+ "triples": [
+  {
+   "object": "rev:Application",
+   "object_kind": "iri",
+   "predicate": "rdf:type",
+   "subject": "data:Application/A-ATLAS"
+  },
+  {
+   "object": "\"Atlas Billing\"",
+   "object_kind": "literal",
+   "predicate": "rdfs:label",
+   "subject": "data:Application/A-ATLAS"
+  },
+  {
+   "object": "data:Application/A-DELTA",
+   "object_kind": "iri",
+   "predicate": "rev:dependsOn",
+   "subject": "data:Application/A-ATLAS"
+  },
+  {
+   "object": "data:Application/A-EMBER",
+   "object_kind": "iri",
+   "predicate": "rev:dependsOn",
+   "subject": "data:Application/A-ATLAS"
+  },
+  {
+   "object": "\"A-ATLAS\"",
+   "object_kind": "literal",
+   "predicate": "rev:entityId",
+   "subject": "data:Application/A-ATLAS"
+  },
+  {
+   "object": "data:Department/D-PAY",
+   "object_kind": "iri",
+   "predicate": "rev:ownedBy",
+   "subject": "data:Application/A-ATLAS"
+  },
+  {
+   "object": "data:CloudResource/R-K8S-01",
+   "object_kind": "iri",
+   "predicate": "rev:runsOn",
+   "subject": "data:Application/A-ATLAS"
+  },
+  {
+   "object": "data:CloudResource/R-PG-01",
+   "object_kind": "iri",
+   "predicate": "rev:runsOn",
+   "subject": "data:Application/A-ATLAS"
+  },
+  {
+   "object": "data:Application/A-ATLAS",
+   "object_kind": "iri",
+   "predicate": "rev:affects",
+   "subject": "data:Incident/INC-1001"
+  },
+  {
+   "object": "data:Application/A-ATLAS",
+   "object_kind": "iri",
+   "predicate": "rev:affects",
+   "subject": "data:Incident/INC-1006"
+  },
+  {
+   "object": "data:Application/A-ATLAS",
+   "object_kind": "iri",
+   "predicate": "rev:dependsOn",
+   "subject": "data:Application/A-BEACON"
+  }
+ ],
+ "turtle": "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix rev: <https://revora.dev/ontology#> .\n\n<https://revora.dev/data/Application/A-BEACON> rev:dependsOn <https://revora.dev/data/Application/A-ATLAS> .\n\n<https://revora.dev/data/Incident/INC-1001> rev:affects <https://revora.dev/data/Application/A-ATLAS> .\n\n<https://revora.dev/data/Incident/INC-1006> rev:affects <https://revora.dev/data/Application/A-ATLAS> .\n\n<https://revora.dev/data/Application/A-ATLAS> a rev:Application ;\n    rdfs:label \"Atlas Billing\" ;\n    rev:dependsOn <https://revora.dev/data/Application/A-DELTA>,\n        <https://revora.dev/data/Application/A-EMBER> ;\n    rev:entityId \"A-ATLAS\" ;\n    rev:ownedBy <https://revora.dev/data/Department/D-PAY> ;\n    rev:runsOn <https://revora.dev/data/CloudResource/R-K8S-01>,\n        <https://revora.dev/data/CloudResource/R-PG-01> ."
+}

@@ -51,6 +51,14 @@ export const AREAS: AreaDef[] = [
     question: "How is everything connected?",
     pages: [
       {
+        href: "/ontology",
+        label: "Ontology Lab",
+        title: "Ontology Lab: learn the model by using it",
+        expertTitle: "Ontology Lab",
+        description: "Classes, inheritance, properties, RDF triples, OWL reasoning, SHACL constraints and traversal, each demonstrated on live Snowflake records.",
+        why: "An ontology is what lets data from different systems mean the same thing; here you can see every part of one working.",
+      },
+      {
         href: "/explorer",
         label: "Relationship map",
         title: "How everything is connected",

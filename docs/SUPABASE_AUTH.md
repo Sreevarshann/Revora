@@ -75,6 +75,21 @@ Local configuration lives only in gitignored files: `backend/.env` (`REVORA_AUTH
 issuer, JWKS, audience, `REVORA_SUPABASE_*`) and `web/.env.local` (`SUPABASE_URL`,
 `SUPABASE_PUBLISHABLE_KEY`, `REVORA_SITE_URL`).
 
+## Sign-in form and the Referrer-Policy (fixed 2026-12-16)
+
+`/auth/signin` and `/auth/signout` accept a form POST only when its `Origin` header equals
+`REVORA_SITE_URL` (a CSRF check on top of SameSite=Lax cookies). The web app used to send
+`Referrer-Policy: no-referrer`. Under that policy browsers send `Origin: null` even on this
+site's own form POSTs, so every genuine sign-in was refused with `?error=origin`. This was
+reproduced in Chromium and confirmed with a header probe. The web app now sends
+`Referrer-Policy: same-origin`: other sites still receive no referrer, and same-site POSTs carry
+their real origin. The check itself is unchanged and still refuses foreign and `null` origins.
+Regression tests: `web/e2e/signin.spec.ts`, which submits the real form in a browser and fails
+with `Origin: "null"` under the old header, plus the `sameOrigin` unit test.
+
+Open the site at exactly the `REVORA_SITE_URL` origin. Locally that is `http://localhost:3000`,
+not `127.0.0.1:3000`; the email link and the session cookies are also bound to that origin.
+
 ## What is not verified
 
 - **A real signed-in session.** It needs your inbox: request the link and open it in the same

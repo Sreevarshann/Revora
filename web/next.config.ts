@@ -21,10 +21,15 @@ const csp = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+export const REFERRER_POLICY = "same-origin";
+
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "no-referrer" },
+  // same-origin, not no-referrer: other sites still get no referrer, but under no-referrer
+  // browsers send `Origin: null` on this site's own form POSTs, which the sign-in and sign-out
+  // CSRF check (lib/auth/config.ts sameOrigin) must reject. Exported for the regression test.
+  { key: "Referrer-Policy", value: REFERRER_POLICY },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },

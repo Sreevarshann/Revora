@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { FAKE_GOTRUE_PORT, SIGNIN_SITE } from "./helpers";
+import { FAKE_GOTRUE_PORT, SIGNIN_SITE, sessionCookie } from "./helpers";
 
 /**
  * The sign-in form's CSRF check compares the request's Origin with REVORA_SITE_URL. Under
@@ -31,20 +31,6 @@ test("a cross-site form post is still refused", async ({ request }, info) => {
     expect(res.headers()["location"]).toMatch(/\/signin\?error=origin$/);
   }
 });
-
-/** A session cookie in the format @supabase/ssr writes ("base64-" + base64url JSON). */
-function sessionCookie(email: string) {
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
-  const sub = "00000000-0000-4000-8000-00000000e2e0";
-  const access = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub, email, aud: "authenticated", role: "authenticated", exp, iat: exp - 3600, session_id: `s-${Date.now()}` })}.e2e`;
-  const session = {
-    access_token: access, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "e2e-refresh",
-    user: { id: sub, aud: "authenticated", role: "authenticated", email, app_metadata: {}, user_metadata: {} },
-  };
-  // The storage key is sb-<first label of the Supabase host>-auth-token: 127.0.0.1 -> "127".
-  return { name: "sb-127-auth-token", value: `base64-${b64(session)}`, url: SIGNIN_SITE, httpOnly: true, sameSite: "Lax" as const };
-}
 
 const authCookies = async (page: import("@playwright/test").Page) =>
   (await page.context().cookies(SIGNIN_SITE)).filter((c) => c.name.startsWith("sb-"));

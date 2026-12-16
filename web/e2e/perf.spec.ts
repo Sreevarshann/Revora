@@ -59,6 +59,15 @@ test("switching graph modes and selecting entities stays responsive", async ({ p
     await page.locator(".react-flow__node").first().waitFor();
     timings.push(Date.now() - t0);
   }
+  // Let the fit-to-view animation that follows a mode switch finish: Playwright waits for a moving
+  // element to settle before clicking, which would time the animation rather than the selection.
+  await expect
+    .poll(async () => {
+      const a = await page.locator(".react-flow__viewport").getAttribute("style");
+      await page.waitForTimeout(150);
+      return a === (await page.locator(".react-flow__viewport").getAttribute("style"));
+    })
+    .toBe(true);
   for (const id of ["Application:A-ATLAS", "Department:D-PAY", "CloudResource:R-K8S-01"]) {
     const t0 = Date.now();
     await page.locator(`.react-flow__node[data-id='${id}']`).click();

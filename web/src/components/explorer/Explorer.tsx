@@ -3,7 +3,7 @@
 import { Panel } from "@xyflow/react";
 import { ChevronDown, ChevronUp, Columns3, Crosshair, List, Maximize2, Minimize2, Minus, Network, Plus, RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { motion } from "motion/react";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { fetchNeighborhood, fetchPath, useGraph, useInferences, useInsight, useOntology } from "@/lib/api/hooks";
 import type { IncidentImpact, Inferences, NodeOut } from "@/lib/api/types";
@@ -39,14 +39,33 @@ export const MAX_FOCUS_DEPTH = 4;
 type View = "graph" | "columns" | "list";
 type InferenceState = { data?: Inferences; loading: boolean; error: unknown };
 
+// This tab's choice, so switching still works when storage is unavailable.
+let memoryMode: GraphMode | null = null;
 function readSavedMode(): GraphMode | null {
-  if (typeof window === "undefined") return null;
   try {
     const saved = window.localStorage.getItem(MODE_KEY);
-    return saved && (GRAPH_MODES as string[]).includes(saved) ? (saved as GraphMode) : null;
+    return saved && (GRAPH_MODES as string[]).includes(saved) ? (saved as GraphMode) : memoryMode;
   } catch {
-    return null;
+    return memoryMode;
   }
+}
+const modeListeners = new Set<() => void>();
+function subscribeMode(cb: () => void) {
+  modeListeners.add(cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    modeListeners.delete(cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+function saveMode(m: GraphMode) {
+  memoryMode = m;
+  try {
+    window.localStorage.setItem(MODE_KEY, m);
+  } catch {
+    /* not persisted */
+  }
+  modeListeners.forEach((l) => l());
 }
 
 /** Fetches inferred relationships only while the toggle is on (the hook has no enabled flag). */
@@ -111,9 +130,9 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   const [full, setFull] = useState(false);
   const [minimisedFor, setMinimisedFor] = useState<string | null>(null);
   // A mode the visitor chose survives reloads. Without one, Guided starts in Simple and Expert in
-  // Expert. The graph is never server-rendered (it waits on a query), so reading storage here
-  // can't mismatch hydration.
-  const [chosenMode, setChosenMode] = useState<GraphMode | null>(readSavedMode);
+  // Expert. Read through an external store with a server snapshot: the mode switch is
+  // server-rendered, so hydration must see "no saved mode" first, as the server did.
+  const chosenMode = useSyncExternalStore(subscribeMode, readSavedMode, () => null);
   // A temporary override (e.g. Show impact needs incidents drawn); never persisted.
   const [tempMode, setTempMode] = useState<GraphMode | null>(null);
   const mode: GraphMode = tempMode ?? chosenMode ?? (expert ? "expert" : "simple");
@@ -131,12 +150,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
 
   const setMode = (m: GraphMode) => {
     setTempMode(null);
-    setChosenMode(m);
-    try {
-      window.localStorage.setItem(MODE_KEY, m);
-    } catch {
-      /* not persisted */
-    }
+    saveMode(m);
   };
 
   // Full-screen graph: Escape leaves it unless a dialog inside handles Escape first.

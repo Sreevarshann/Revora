@@ -2,7 +2,7 @@
 
 import { CornerDownLeft, Search, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { useEntitySearch } from "@/lib/api/hooks";
 import { setExperience } from "@/lib/experience";
@@ -37,10 +37,16 @@ const ACTIONS: { key: string; label: string; hint: string; run: () => void }[] =
   },
 ];
 
-const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+const noSubscribe = () => () => {};
+/** The platform's shortcut label. The server cannot know the visitor's platform (and Node's own
+ *  `navigator` describes the server), so hydration renders the neutral label first. */
+function useShortcutLabel(): string {
+  return useSyncExternalStore(noSubscribe, () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"), () => "Ctrl K");
+}
 
 /** Header button that opens the palette. `compact` renders an icon-only 44px target for phones. */
 export function PaletteTrigger({ onOpen, compact = false }: { onOpen: () => void; compact?: boolean }) {
+  const shortcut = useShortcutLabel();
   if (compact) {
     return (
       <button type="button" onClick={onOpen} aria-label="Search or jump to"
@@ -55,7 +61,7 @@ export function PaletteTrigger({ onOpen, compact = false }: { onOpen: () => void
       <Search size={14} aria-hidden />
       {/* The visible text is the accessible name; below 2xl it stays for screen readers only. */}
       <span className="sr-only text-left 2xl:not-sr-only">Search or jump to…</span>
-      <kbd aria-hidden className="rounded-md border border-hairline bg-recessed px-1.5 font-mono text-[11px] text-muted">{isMac() ? "⌘K" : "Ctrl K"}</kbd>
+      <kbd aria-hidden className="rounded-md border border-hairline bg-recessed px-1.5 font-mono text-[11px] text-muted">{shortcut}</kbd>
     </button>
   );
 }
@@ -67,6 +73,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 }
 
 function PaletteDialog({ onClose }: { onClose: () => void }) {
+  const shortcut = useShortcutLabel();
   const router = useRouter();
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
@@ -230,7 +237,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
           <span><kbd className="font-mono">↑↓</kbd> move</span>
           <span><kbd className="font-mono">↵</kbd> open</span>
           <span><kbd className="font-mono">Esc</kbd> close</span>
-          <span className="ml-auto"><kbd className="font-mono">/</kbd> or <kbd className="font-mono">{isMac() ? "⌘K" : "Ctrl K"}</kbd> anywhere</span>
+          <span className="ml-auto"><kbd className="font-mono">/</kbd> or <kbd className="font-mono">{shortcut}</kbd> anywhere</span>
         </div>
       </div>
     </div>

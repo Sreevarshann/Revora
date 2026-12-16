@@ -1,6 +1,21 @@
 # Revora — Project State
 
-_Last updated: 2026-12-15 · Product complete locally (PRs #26–#28 plus deployment-readiness); **SERVICE_HEALTH_V2 promoted and verified 13/13 (Mission 9)**; service identities, Supabase, Render and Vercel **prepared, awaiting the one-time account steps in `docs/USER_ACTIONS.md`**; no live app queries yet; nothing deployed_
+_Last updated: 2026-12-16 · **Final product refocus complete locally.** Revora runs with one command (`make dev`) against live Snowflake and demonstrates three areas: Ontology Lab, Apache Ossie Studio (with the interoperability explainer) and the Snowflake journey. Render and Vercel are **optional and out of scope**; their configuration is kept, not deleted._
+
+## Final product refocus (2026-12-16)
+| Area | State | Evidence |
+|---|---|---|
+| Single-command local startup (`make dev` live, `make demo` fixture) | Done | PR #38; live acceptance passed 25/25 then; clean shutdown on Ctrl-C |
+| Ontology Lab `/ontology`: taxonomy and abstract classes, properties, RDF triples, OWL reasoning with proofs, SHACL experiments, traversal and impact | Done, live data | New endpoints `/ontology/triples`, `/ontology/shacl/scenarios`, `/ontology/shacl/experiment` (9 backend tests; each scenario adds exactly its expected violation and the live report is unchanged); 5 web tests incl. axe; browser-checked on live Snowflake |
+| Ossie Studio interoperability `/studio/interop`: table-scoped vs model-level journey, execution evidence from `GOVERNANCE.OSSIE_RT_TEST_LOG`, Git vs Snowflake export YAML, scope | Done, live data | 3 web tests; e2e axe light and dark |
+| Snowflake journey `/snowflake`: source tables → contract → mapping → Ossie → Semantic View → governed value → reconciliation → query evidence | Done, live data | 4 web tests; browser-checked, native value equals CORE, query IDs shown |
+| Navigation reorganised into Overview, Ontology, Ossie Studio and Snowflake; tour, journey strip and Overview pillars rewritten | Done | Shell, onboarding and overview tests; e2e journeys |
+| Docs: README, demo guide, 12 real screenshots (`docs/screenshots/app`, `make screenshots`) | Done | This change |
+| Supabase admin, preferences and proposal persistence re-verified with a real session | **Pending a sign-in by you** (reviews need a second account, since authors cannot review their own proposals) | Anonymous and denial paths verified earlier (`docs/SUPABASE_AUTH.md`) |
+| Snowflake cleanup: `snowflake/admin/011` PUBLIC hardening and removal of the temporary recon key | **Pending your Snowsight run** (approved earlier); then delete the local recon key files and Keychain entry | — |
+
+Known limitations: live incident labels fell back to the incident id because Snowflake names the column `INCIDENT_TITLE`; fixed 2026-12-16 by adding it to the contract's label candidates (regression test in `test_ontology_graph.py`). The R2RML mapping still names the fixture column `TITLE` (reported as a candidate); one governance unit test was flaky once under full-suite load and passed on rerun.
+
 
 ## Verified cloud state (live read-only inspection, 2026-12-14)
 Full report with query IDs: `docs/SNOWFLAKE_RECONCILIATION.md`. Labels used from now on: **locally implemented**, **locally tested**, **deployed to Snowflake**, **verified in Snowflake**.
@@ -184,7 +199,7 @@ The fix is a privilege decision for you, not something to work around: either ru
 | Native Semantic View metrics endpoint (`/api/v1/incidents/summary/native`) | **Verified live** (local API on live Snowflake): equal to CORE, query IDs returned, cache works (§8 S10) |
 | Supabase sign-in, JWT verification (JWKS ≤ 600 s, no key memoisation), RLS migration, proposals, reviews (API and Studio UI), preferences (API and Account UI) | **Project live (free plan; migration, hook, ES256, URLs done by you).** Anonymous and denial paths verified against the real project (`docs/SUPABASE_AUTH.md`). A real signed-in session is pending your sign-in |
 | Trusted-proxy client addresses, SYSADMIN refusal, Render Blueprint, deployment config tests | Locally tested (`docs/DEPLOYMENT.md`) |
-| Render and Vercel | Prepared; **on hold by your decision (2026-12-15) until the UI redesign** |
+| Render and Vercel | Prepared; **optional, out of scope since the 2026-12-16 refocus** (config kept) |
 | UI redesign: Concept C · Canvas (chosen 2026-12-15), integrated across every page | **Built locally; awaiting your final approval.** Canvas design system, five-area journey (Overview, Explore, Investigate, Semantic Studio, Governance), Guided/Expert levels, glossary explanations, optional guided tour, new Trust centre (`/governance`). Prototypes removed. Checked in the browser at desktop, tablet and phone widths, light and dark, on live Snowflake data (`docs/UI_REDESIGN.md`). Not merged; not deployed |
 | Temporary inspection key `REVORA_RECON_KEY` / `REVORA_RECON_RO` | Still present (expires 2026-12-21); removal SQL ready (action E) after A is verified |
 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` listing of `SERVICE_HEALTH_V2` | **Verified** (Q47, Q48): listed with its 8 metrics |

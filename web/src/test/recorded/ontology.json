@@ -245,7 +245,7 @@
    "transitive": false
   }
  ],
- "reasoning": "Asserted rdfs:subClassOf hierarchy parsed from ontology/revora.ttl with rdflib. Ancestors and descendants are the transitive closure of asserted edges. No OWL reasoner is run.",
+ "reasoning": "Asserted rdfs:subClassOf hierarchy parsed from ontology/revora.ttl with rdflib. Ancestors and descendants are the transitive closure of asserted edges. OWL 2 RL inference is served separately by /api/v1/ontology/inferences.",
  "roots": [
   "BusinessEntity"
  ],

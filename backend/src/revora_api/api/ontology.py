@@ -42,7 +42,8 @@ router = APIRouter(prefix="/api/v1/ontology", tags=["ontology"], dependencies=[D
 
 REASONING = (
     "Asserted rdfs:subClassOf hierarchy parsed from ontology/revora.ttl with rdflib. Ancestors and "
-    "descendants are the transitive closure of asserted edges. No OWL reasoner is run."
+    "descendants are the transitive closure of asserted edges. OWL 2 RL inference is served separately by "
+    "/api/v1/ontology/inferences."
 )
 
 
@@ -275,7 +276,9 @@ def shapes(c: AppContext = Depends(ctx)) -> PlainTextResponse:
 
 
 BRIDGE_METHOD = (
-    "ontology/mappings.r2rml.ttl (W3C R2RML) is parsed and checked against the ontology (classes, properties, "
+    "The W3C R2RML mapping for the active data source (ontology/mappings.r2rml.ttl for Snowflake, "
+    "ontology/mappings.fixture.r2rml.ttl for the labelled fixture) is parsed and checked against the ontology "
+    "(classes, properties, "
     "domain and range through IRI templates), the data contract (each column verified, candidate or unknown) and "
     "the relationship vocabulary (SQL code filters must equal rev:relationshipCode). Ossie datasets are joined by "
     "source table; a field links to a predicate when its expression is a bare mapped column. Read from Git only."
@@ -291,7 +294,7 @@ def bridge(c: AppContext = Depends(ctx)) -> BridgeOut:
         counts[status] = counts.get(status, 0) + 1
     return BridgeOut(
         conforms=report.conforms,
-        mapping_source="ontology/mappings.r2rml.ttl",
+        mapping_source=f"ontology/{c.settings.active_mappings_path.name}",
         triples_maps=len(report.maps),
         columns=counts,
         classes=[BridgeClassOut.model_validate(k) for k in build_bridge(c.ontology, report, entries)],
@@ -302,7 +305,7 @@ def bridge(c: AppContext = Depends(ctx)) -> BridgeOut:
 
 @router.get("/mappings", response_class=PlainTextResponse, summary="The R2RML mapping source (Turtle)")
 def mappings(c: AppContext = Depends(ctx)) -> PlainTextResponse:
-    return PlainTextResponse(c.settings.mappings_path.read_text(encoding="utf-8"), media_type="text/turtle")
+    return PlainTextResponse(c.settings.active_mappings_path.read_text(encoding="utf-8"), media_type="text/turtle")
 
 
 REASONING_PROFILE = (

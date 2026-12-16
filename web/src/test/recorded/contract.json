@@ -1,6 +1,6 @@
 {
  "data_source": "fixture",
- "note": "Only CORE.INCIDENTS columns are verified. Other mappings are resolved from candidate names and remain unverified until confirmed against batch 003 query A5. FIXTURE: these columns describe the local fixture, not Snowflake.",
+ "note": "Verified columns were confirmed against INFORMATION_SCHEMA (CORE.INCIDENTS by batch 003 V01; the id, label and relationship columns on 2026-12-16). Other columns are resolved from candidate names. FIXTURE: these columns describe the local fixture, not Snowflake.",
  "tables": [
   {
    "columns": [
@@ -15,7 +15,10 @@
     "label": "DEPARTMENT_NAME"
    },
    "table": "CORE.DEPARTMENTS",
-   "verified_columns": []
+   "verified_columns": [
+    "DEPARTMENT_ID",
+    "DEPARTMENT_NAME"
+   ]
   },
   {
    "columns": [
@@ -31,7 +34,10 @@
     "label": "APPLICATION_NAME"
    },
    "table": "CORE.APPLICATIONS",
-   "verified_columns": []
+   "verified_columns": [
+    "APPLICATION_ID",
+    "APPLICATION_NAME"
+   ]
   },
   {
    "columns": [
@@ -47,7 +53,10 @@
     "label": "RESOURCE_NAME"
    },
    "table": "CORE.CLOUD_RESOURCES",
-   "verified_columns": []
+   "verified_columns": [
+    "RESOURCE_ID",
+    "RESOURCE_NAME"
+   ]
   },
   {
    "columns": [
@@ -59,7 +68,9 @@
     "TITLE"
    ],
    "errors": [],
-   "missing_verified": [],
+   "missing_verified": [
+    "INCIDENT_TITLE"
+   ],
    "present": true,
    "resolved": {
     "id": "INCIDENT_ID",
@@ -68,6 +79,7 @@
    "table": "CORE.INCIDENTS",
    "verified_columns": [
     "INCIDENT_ID",
+    "INCIDENT_TITLE",
     "APPLICATION_ID",
     "SEVERITY",
     "STATUS",
@@ -83,7 +95,13 @@
     "TARGET_ENTITY_ID"
    ],
    "errors": [],
-   "missing_verified": [],
+   "missing_verified": [
+    "SOURCE_CLASS",
+    "SOURCE_ID",
+    "RELATIONSHIP",
+    "TARGET_CLASS",
+    "TARGET_ID"
+   ],
    "present": true,
    "resolved": {
     "relationship": "RELATIONSHIP_TYPE",
@@ -93,7 +111,13 @@
     "target_type": "TARGET_ENTITY_TYPE"
    },
    "table": "ONTOLOGY.ENTITY_RELATIONSHIPS",
-   "verified_columns": []
+   "verified_columns": [
+    "SOURCE_CLASS",
+    "SOURCE_ID",
+    "RELATIONSHIP",
+    "TARGET_CLASS",
+    "TARGET_ID"
+   ]
   }
  ]
 }

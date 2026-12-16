@@ -219,7 +219,7 @@ export function Journey() {
               icon={<Link2 size={16} />}
               title="Ontology mapping"
               plain={<>Each column is mapped to the <Term id="ontology">ontology</Term>, so the number is about a business concept, not just a column.</>}
-              technical={<>W3C R2RML (<Mono>ontology/mappings.r2rml.ttl</Mono>): each column maps to a predicate of a class; Ossie fields join by source table and column.</>}
+              technical={<>W3C R2RML (<Mono>{bridge.data?.mapping_source ?? "ontology/mappings.r2rml.ttl"}</Mono>): each column maps to a predicate of a class; Ossie fields join by source table and column.</>}
               evidence={bridge.data && <Evidence title="Mapping coverage" summary={`${bridge.data.triples_maps} triples maps`}><p className="text-[12.5px]">{bridge.data.columns.verified} verified, {bridge.data.columns.candidate} candidate and {bridge.data.columns.unknown} unknown columns across the mapping. {bridge.data.method}</p></Evidence>}
             >
               <ul className="space-y-1.5">

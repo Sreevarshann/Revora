@@ -6,7 +6,13 @@ from fastapi.responses import JSONResponse
 from .. import __version__
 from ..auth.model import Principal, Role
 from ..auth.policy import current_principal, require
-from ..contracts import ENTITY_TABLES, RELATIONSHIP_CANDIDATES, RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE
+from ..contracts import (
+    ENTITY_TABLES,
+    RELATIONSHIP_CANDIDATES,
+    RELATIONSHIP_VERIFIED_COLUMNS,
+    RELATIONSHIPS_SCHEMA,
+    RELATIONSHIPS_TABLE,
+)
 from ..deps import AppContext, ctx
 from ..errors import ApiError, DataSourceNotConfigured
 from ..ratelimit import Metrics
@@ -100,7 +106,9 @@ def info(c: AppContext = Depends(ctx)) -> SystemInfo:
                 + ("Supabase under row-level security" if s.supabase_url else "process memory")
             ),
             "ossie_import": "disabled: imports run only through reviewed Snowsight batches",
-            "reasoning": "asserted hierarchy and bounded traversal; no OWL reasoner",
+            "reasoning": (
+                "bounded OWL 2 RL subset (class and property rules with proofs), not OWL 2 DL; traversal is separate"
+            ),
             "ai": "deterministic tools only; Snowflake Cortex is not enabled (billable, needs approval)",
             "native_ontology": "RDF/OWL/SHACL run in Revora; Snowflake Business Ontology (preview) is not used",
         },
@@ -157,8 +165,8 @@ def contract(c: AppContext = Depends(ctx)) -> ContractReport:
             table=f"{RELATIONSHIPS_SCHEMA}.{RELATIONSHIPS_TABLE}",
             present=bool(have),
             columns=have,
-            verified_columns=[],
-            missing_verified=[],
+            verified_columns=list(RELATIONSHIP_VERIFIED_COLUMNS),
+            missing_verified=[x for x in RELATIONSHIP_VERIFIED_COLUMNS if x not in have],
             resolved=resolved,
             errors=errors if have else ["table not visible"],
         )
@@ -167,8 +175,8 @@ def contract(c: AppContext = Depends(ctx)) -> ContractReport:
         data_source=c.repo.source,
         tables=tables,
         note=(
-            "Only CORE.INCIDENTS columns are verified. Other mappings are resolved from candidate names and "
-            "remain unverified until confirmed against batch 003 query A5."
+            "Verified columns were confirmed against INFORMATION_SCHEMA (CORE.INCIDENTS by batch 003 V01; the "
+            "id, label and relationship columns on 2026-12-16). Other columns are resolved from candidate names."
             + (
                 " FIXTURE: these columns describe the local fixture, not Snowflake."
                 if c.repo.source == "fixture"

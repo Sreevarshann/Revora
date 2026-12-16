@@ -24,3 +24,6 @@ export async function tabTo(page: Page, matches: (el: { name: string; role: stri
 }
 
 export const focused = (page: Page) => page.locator("*:focus");
+
+/** The web stack with sign-in enabled (placeholder Supabase settings); see playwright.config.ts. */
+export const SIGNIN_SITE = "http://127.0.0.1:3103";

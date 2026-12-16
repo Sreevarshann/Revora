@@ -150,7 +150,8 @@ test("J. security boundaries hold from the browser's side", async ({ page, reque
   expect(h["content-security-policy"]).not.toContain("unsafe-eval");
   expect(h["x-frame-options"]).toBe("DENY");
   expect(h["x-content-type-options"]).toBe("nosniff");
-  expect(h["referrer-policy"]).toBe("no-referrer");
+  // same-origin: no referrer leaves the site, and same-site form POSTs keep a real Origin
+  expect(h["referrer-policy"]).toBe("same-origin");
   expect(h["x-powered-by"]).toBeUndefined();
   // the proxy forwards only known backend prefixes
   for (const bad of ["/api/revora/docs", "/api/revora/openapi.json", "/api/revora/api/v1/..%2F..%2Fdocs", "/api/revora/api/v1/%2e%2e/health"]) {

@@ -34,6 +34,9 @@ describe("auth config", () => {
     expect(sameOrigin(req("https://revora.example"), "https://revora.example")).toBe(true);
     expect(sameOrigin(req("https://evil.example"), "https://revora.example")).toBe(false);
     expect(sameOrigin(req(), "https://revora.example")).toBe(false);
+    // what browsers send for a same-origin form POST under Referrer-Policy: no-referrer; it stays
+    // refused, which is why the web app serves Referrer-Policy: same-origin (next.config.ts)
+    expect(sameOrigin(req("null"), "https://revora.example")).toBe(false);
   });
 
   it("validates email shape", () => {

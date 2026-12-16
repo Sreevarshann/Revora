@@ -86,7 +86,7 @@ function JourneyDiagram({ placement, step }: { placement: Placement; step: numbe
             <div
               className={cx(
                 "flex h-full flex-col gap-2 rounded-[14px] border p-3 transition-colors duration-300",
-                !reached && "border-hairline bg-recessed opacity-60",
+                !reached && "border-dashed border-hairline-strong bg-recessed",
                 reached && ok && "border-[color:var(--verified-fill)] bg-verified-soft/40",
                 reached && !ok && "border-[color:var(--danger-fill)] bg-danger-soft/40",
               )}

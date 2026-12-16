@@ -24,7 +24,8 @@ from rdflib import Graph
 
 from ..domain.graph import EntityGraph
 from ..domain.ontology import Ontology
-from ..domain.shacl import GraphTooLarge, ShaclReport, lint_shapes, validate_entity_graph
+from ..domain.shacl import GraphTooLarge, ShaclReport, lint_shapes, to_rdf, validate_entity_graph, validate_rdf
+from ..domain.shacl_lab import Experiment, run_scenario
 from ..errors import ApiError
 from .graph_service import BuiltGraph
 
@@ -118,6 +119,36 @@ class ShaclService:
                 self._inflight = None
             self._cached = (built, result)
         return result
+
+    def experiment(self, built: BuiltGraph, scenario_id: str) -> tuple[Experiment, ShaclReport]:
+        """Run a SHACL Lab scenario on a copy of the RDF view. Same shapes, engine, thread and
+        deadline as `report`; the live graph and the cached report are not touched."""
+        shapes = self.shapes()
+        data, ids = to_rdf(built.graph)
+        exp = run_scenario(scenario_id, built.graph, data)
+        ontology_rdf = self.ontology.rdf if self.ontology.rdf is not None else Graph()
+        fut = self._pool.submit(
+            validate_rdf,
+            exp.data,
+            ids,
+            shapes,
+            ontology_rdf,
+            focus_nodes=len(built.graph.nodes),
+            max_triples=self.max_triples,
+            max_results=self.max_results,
+        )
+        try:
+            return exp, fut.result(timeout=self.deadline_seconds)
+        except TimeoutError as exc:
+            raise ShaclTimeout(
+                "SHACL validation is still running. Try again shortly.",
+                details={"deadline_seconds": self.deadline_seconds},
+            ) from exc
+        except GraphTooLarge as exc:
+            raise ShaclLimitExceeded(
+                "The graph is too large to validate with SHACL here.",
+                details={"data_triples": exc.triples, "max_triples": exc.limit},
+            ) from exc
 
     def _forget(self, fut: Future[ShaclReport]) -> None:
         with self._lock:

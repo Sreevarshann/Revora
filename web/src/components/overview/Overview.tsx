@@ -7,25 +7,29 @@ import { PageContainer, PageHeader } from "../ui/primitives";
 import { DefinitionsTile } from "./DefinitionsTile";
 import { Hero } from "./Hero";
 import { JourneyStrip } from "./JourneyStrip";
+import { PillarsTile } from "./PillarsTile";
 import { PostureTile } from "./PostureTile";
 import { RelationshipTile } from "./RelationshipTile";
 import { TrustTile } from "./TrustTile";
 
-export const OVERVIEW_TITLE = "See how your IT estate fits together";
+export const OVERVIEW_TITLE = "Enterprise semantic intelligence, demonstrated";
 
 /**
- * Discover: "What is happening?" The first screen a visitor sees. It says what Revora is, what
- * is wrong right now and what each incident touches, and shows that every number is backed by
- * evidence. Every figure comes from a live API response; nothing here is simulated.
+ * Discover: "What does Revora demonstrate?" The first screen a visitor sees: the three
+ * technologies and how they connect, then the live demonstration scenario (IT operations) that
+ * exercises them. Every figure comes from a live API response; nothing here is simulated.
  */
 export function Overview() {
   return (
     <PageContainer>
       <PageHeader
         title={OVERVIEW_TITLE}
-        description="Revora maps how an organisation's IT connects, from departments to applications, cloud resources and incidents. It shows what each incident affects and backs every number with evidence from the Snowflake data underneath."
+        description="Revora shows how an enterprise ontology, Apache Ossie semantic models and Snowflake Semantic Views give business data one shared, governed meaning. The example is a synthetic IT-operations estate, read live from Snowflake."
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Reveal className="lg:col-span-12">
+          <PillarsTile />
+        </Reveal>
         <Reveal className="lg:col-span-12">
           <Hero />
         </Reveal>
@@ -50,9 +54,9 @@ export function Overview() {
       <NextSteps
         className="mt-8"
         steps={[
-          { href: "/explorer", label: "Explore the relationship map", description: "See who owns what and what runs where, with open incidents flagged.", icon: <Network size={15} /> },
-          { href: "/intelligence", label: "Trace an incident's impact", description: "Follow an incident to the applications, owners and resources it reaches.", icon: <Radar size={15} /> },
-          { href: "/studio", label: "Read the shared definitions", description: "Open the semantic models that define every metric once.", icon: <BookOpen size={15} /> },
+          { href: "/ontology", label: "Learn the ontology", description: "Classes, triples, reasoning and SHACL rules, demonstrated on live records.", icon: <Network size={15} /> },
+          { href: "/studio", label: "Open Ossie Studio", description: "The Apache Ossie models that define every metric once, and their round-trip into Snowflake.", icon: <BookOpen size={15} /> },
+          { href: "/intelligence", label: "Trace an incident's impact", description: "See the ontology at work: follow an incident to the owners and resources it reaches.", icon: <Radar size={15} /> },
         ]}
       />
     </PageContainer>

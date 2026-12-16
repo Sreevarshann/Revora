@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 test.describe("first-time visitor", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("is invited to an optional tour that walks through the five stages on a real incident", async ({ page }) => {
+  test("is invited to an optional tour that walks through the stages on a real incident", async ({ page }) => {
     await page.goto("/");
     const invite = page.getByRole("complementary", { name: "Guided tour invitation" });
     await expect(invite).toBeVisible();
@@ -15,21 +15,21 @@ test.describe("first-time visitor", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await invite.getByRole("button", { name: "Start tour" }).click();
 
-    const tour = page.getByRole("dialog", { name: /Revora shows how your IT estate fits together/ });
+    const tour = page.getByRole("dialog", { name: /Revora shows how enterprise data gets one shared meaning/ });
     await expect(tour).toBeVisible();
     await expect(tour.getByRole("list", { name: "Step 1 of 7" })).toBeAttached();
     await tour.getByRole("button", { name: /Start/ }).click();
-    await expect(page.getByRole("dialog", { name: "What is happening right now?" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "One live dataset, three technologies" })).toBeVisible();
     await page.getByRole("button", { name: /Next/ }).click();
-    await expect(page).toHaveURL(/\/explorer$/);
+    await expect(page).toHaveURL(/\/ontology$/);
     await page.getByRole("button", { name: /Next/ }).click();
     await expect(page).toHaveURL(/\/intelligence\?entity=Incident%3A/);
     await expect(page.getByRole("dialog", { name: /What does .+ affect\?/ })).toBeVisible();
     await page.getByRole("button", { name: /Previous/ }).click();
-    await expect(page.getByRole("dialog", { name: "How is everything connected?" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "How is the business modelled?" })).toBeVisible();
 
     await page.getByRole("button", { name: "Skip tour" }).click();
-    await expect(page.getByRole("dialog", { name: "How is everything connected?" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "How is the business modelled?" })).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("complementary", { name: "Guided tour invitation" })).toHaveCount(0);
   });

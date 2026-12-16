@@ -12,12 +12,12 @@ const phone = (name: string) => name === "phone";
 
 test("A. a first-time visitor understands what this is and that the data is synthetic", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See how your IT estate fits together");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Enterprise semantic intelligence, demonstrated");
   await expect(page.getByRole("status").filter({ hasText: "Fixture data" }).first()).toBeVisible();
   await expect(page.getByText("Fixture data · not Snowflake").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Right now" })).toBeVisible();
   await expect(page.getByText(/4 incidents are open, 2 critical\./)).toBeVisible();
-  for (const q of ["Which applications have problems?", "What does an incident affect?", "Has a metric definition changed?"]) {
+  for (const q of ["How is everything connected?", "What does an incident affect?", "Has a metric definition changed?"]) {
     await expect(page.getByRole("link", { name: new RegExp(q.replace("?", "\\?")) })).toBeVisible();
   }
 });

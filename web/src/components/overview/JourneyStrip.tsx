@@ -25,15 +25,15 @@ export function JourneyStrip({ current = "overview" }: { current?: string }) {
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">The journey</p>
         <h2 id="how-revora-works" className="mt-1 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">How Revora works</h2>
         <p className="mt-1 text-[13.5px] leading-relaxed text-body">
-          Five questions, in the order you would ask them when something goes wrong. Each stage is one area of Revora.
+          Four questions, one per technology Revora demonstrates. Each stage is one area of Revora.
         </p>
       </div>
 
-      <ol className="relative mt-6 grid gap-5 lg:grid-cols-5 lg:gap-4">
+      <ol className="relative mt-6 grid gap-5 lg:grid-cols-4 lg:gap-4">
         {/* Connecting line: vertical on narrow screens, horizontal from first to last node on wide ones. */}
         <motion.span
           aria-hidden
-          className="rv-grad-bg absolute left-[18px] right-[calc(20%_-_0.8rem_-_18px)] top-[17px] hidden h-[2px] rounded-full lg:block"
+          className="rv-grad-bg absolute left-[18px] right-[calc(25%_-_0.75rem_-_18px)] top-[17px] hidden h-[2px] rounded-full lg:block"
           style={{ originX: 0, opacity: 0.55 }}
           initial={reduce ? false : { scaleX: 0 }}
           animate={{ scaleX: 1 }}

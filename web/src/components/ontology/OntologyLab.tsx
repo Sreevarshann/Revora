@@ -56,7 +56,9 @@ export function OntologyLab() {
         evidence one click away. Switch to Expert mode (top right) to see the full terminology and source files straight away.
       </GuidedNote>
       <div className="space-y-4">
-        <ClassesChapter />
+        <div data-tour="lab">
+          <ClassesChapter />
+        </div>
         <PropertiesChapter />
         {g.error && <ErrorState error={g.error} onRetry={() => void g.refetch()} />}
         {!entity && g.isLoading && <LoadingBlock label="Loading the entities" rows={2} />}

@@ -1,9 +1,9 @@
 /**
- * The product's information architecture: five areas, organised around what a visitor wants
- * to do, following the journey Discover → Explore → Investigate → Understand → Verify.
+ * The product's information architecture: four areas, one per technology it demonstrates,
+ * following the journey Discover → Model (ontology) → Define (Apache Ossie) → Govern (Snowflake).
  * Breadcrumbs, the top bar, the area tabs, page headers and the command palette all read this.
  */
-export type AreaId = "overview" | "explore" | "investigate" | "studio" | "governance";
+export type AreaId = "overview" | "ontology" | "studio" | "snowflake";
 
 export interface PageDef {
   href: string;
@@ -33,22 +33,23 @@ export const AREAS: AreaDef[] = [
     id: "overview",
     label: "Overview",
     stage: "Discover",
-    question: "What is happening?",
+    question: "What does Revora demonstrate?",
     pages: [
       {
         href: "/",
         label: "Overview",
-        title: "Operational health, at a glance",
-        description: "Live incidents, the services they touch and whether the numbers can be trusted.",
-        why: "One screen tells you what needs attention before you dig in.",
+        title: "Enterprise semantic intelligence, demonstrated",
+        expertTitle: "Overview",
+        description: "How an enterprise ontology, Apache Ossie semantic models and Snowflake Semantic Views work together, shown live on a synthetic IT-operations dataset.",
+        why: "One shared meaning for business data is what lets every system, report and AI agent give the same answer.",
       },
     ],
   },
   {
-    id: "explore",
-    label: "Explore",
-    stage: "Explore",
-    question: "How is everything connected?",
+    id: "ontology",
+    label: "Ontology",
+    stage: "Model",
+    question: "How is the business modelled?",
     pages: [
       {
         href: "/ontology",
@@ -67,24 +68,8 @@ export const AREAS: AreaDef[] = [
         why: "When something breaks, you need to know who owns it and what depends on it.",
       },
       {
-        href: "/bridge",
-        label: "Data bridge",
-        title: "From business terms to data",
-        expertTitle: "Model bridge",
-        description: "How each kind of entity maps to Snowflake tables and columns, and which governed metrics use it.",
-        why: "Every node on the map is traceable to the exact column it came from.",
-      },
-    ],
-  },
-  {
-    id: "investigate",
-    label: "Investigate",
-    stage: "Investigate",
-    question: "What is affected?",
-    pages: [
-      {
         href: "/intelligence",
-        label: "Investigate",
+        label: "Impact",
         title: "Trace an incident's impact",
         expertTitle: "Intelligence",
         description: "Pick an incident, application or department and follow its consequences across the business, with the evidence for each step.",
@@ -94,25 +79,17 @@ export const AREAS: AreaDef[] = [
   },
   {
     id: "studio",
-    label: "Semantic Studio",
-    stage: "Understand",
-    question: "What does the data mean?",
+    label: "Ossie Studio",
+    stage: "Define",
+    question: "How are metrics defined and exchanged?",
     pages: [
       {
         href: "/studio",
         label: "Models",
         title: "Shared business definitions",
-        expertTitle: "Apache Ossie studio",
+        expertTitle: "Apache Ossie Studio",
         description: "The semantic models that define every metric once, validated against the Apache Ossie standard.",
         why: "One definition per metric means every system gives the same answer.",
-      },
-      {
-        href: "/semantic-views",
-        label: "Semantic views",
-        title: "Definitions inside Snowflake",
-        expertTitle: "Semantic views",
-        description: "The governed semantic views registered in Snowflake, with their tables, dimensions and metrics.",
-        why: "Snowflake answers metric questions from the same governed definition.",
       },
       {
         href: "/studio/compare",
@@ -133,11 +110,27 @@ export const AREAS: AreaDef[] = [
     ],
   },
   {
-    id: "governance",
-    label: "Governance",
-    stage: "Verify",
-    question: "Can I trust the information?",
+    id: "snowflake",
+    label: "Snowflake",
+    stage: "Govern",
+    question: "Are the numbers governed and correct?",
     pages: [
+      {
+        href: "/semantic-views",
+        label: "Semantic views",
+        title: "Definitions inside Snowflake",
+        expertTitle: "Semantic views",
+        description: "The governed semantic views registered in Snowflake, with their tables, dimensions and metrics.",
+        why: "Snowflake answers metric questions from the same governed definition.",
+      },
+      {
+        href: "/bridge",
+        label: "Data bridge",
+        title: "From business terms to data",
+        expertTitle: "Model bridge",
+        description: "How each kind of entity maps to Snowflake tables and columns, and which governed metrics use it.",
+        why: "Every node on the map is traceable to the exact column it came from.",
+      },
       {
         href: "/governance",
         label: "Trust centre",

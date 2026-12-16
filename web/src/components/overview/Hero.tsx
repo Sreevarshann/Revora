@@ -13,9 +13,9 @@ import { ErrorState, ProvenanceBar } from "../ui/states";
 import { investigateHref, mostSevere, statusParts } from "./derive";
 
 export const QUESTIONS = [
-  { href: "/explorer", title: "Which applications have problems?", hint: "See the map, with open incidents flagged", icon: Network },
+  { href: "/explorer", title: "How is everything connected?", hint: "The ontology as a live map, open incidents flagged", icon: Network },
   { href: "/intelligence", title: "What does an incident affect?", hint: "Follow one to its owners and resources", icon: Radar },
-  { href: "/studio", title: "Has a metric definition changed?", hint: "Check a model and what changed in it", icon: Boxes },
+  { href: "/studio/compare", title: "Has a metric definition changed?", hint: "Compare two Ossie model versions", icon: Boxes },
 ] as const;
 
 const ctaBase =
@@ -42,7 +42,7 @@ export function Hero() {
               {s && s.open > 0 && <span className="absolute inline-flex size-full animate-ping rounded-full bg-danger-fill opacity-50 motion-reduce:hidden" />}
               <span className={cx("relative inline-flex size-2 rounded-full", s && s.open > 0 ? "bg-danger-fill" : "bg-verified-fill")} />
             </span>
-            Live status
+            Demonstration scenario · IT operations, live
           </p>
           {sum.isLoading && (
             <div className="mt-3 space-y-2.5" role="status" aria-live="polite">

@@ -155,7 +155,7 @@ test("guided tour: a first-time visitor can walk all seven steps", async ({ page
   await page.goto("/");
   await page.getByRole("button", { name: "Start tour" }).click();
   const coach = page.getByRole("dialog", { name: /./ }).filter({ hasText: "Guided tour" });
-  for (const stage of ["Discover", "Explore", "Investigate", "Understand", "Verify", "Done"]) {
+  for (const stage of ["Discover", "Model", "Investigate", "Define", "Govern", "Done"]) {
     await coach.getByRole("button", { name: /^(Start|Next)/ }).click();
     await expect(coach).toContainText(stage === "Done" ? "You’re ready to explore" : stage, { timeout: 60_000 });
   }

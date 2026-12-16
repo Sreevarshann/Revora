@@ -41,3 +41,4 @@ yarn-error.log*
 next-env.d.ts
 /e2e/.results
 /e2e/.report
+/acceptance/.results

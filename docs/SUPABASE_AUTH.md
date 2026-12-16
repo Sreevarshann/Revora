@@ -87,6 +87,18 @@ their real origin. The check itself is unchanged and still refuses foreign and `
 Regression tests: `web/e2e/signin.spec.ts`, which submits the real form in a browser and fails
 with `Origin: "null"` under the old header, plus the `sameOrigin` unit test.
 
+Sign-out (2026-12-16) uses the same check. A refused sign-out used to redirect home silently,
+which looked like success while the session stayed. It now returns to
+`/account?error=signout_origin`, where the page says so. An accepted sign-out uses
+`scope: "local"`: `@supabase/auth-js` removes the session cookies before asking Supabase to
+revoke the refresh token, so it never depends on the network. `web/e2e/signin.spec.ts` covers the
+lifecycle against a local stand-in for Supabase Auth (`web/e2e/fake-gotrue.mjs`):
+
+- signed in, then sign out with the real button;
+- the cookies are cleared;
+- the revocation request is sent;
+- `/account` is protected again.
+
 Open the site at exactly the `REVORA_SITE_URL` origin. Locally that is `http://localhost:3000`,
 not `127.0.0.1:3000`; the email link and the session cookies are also bound to that origin.
 

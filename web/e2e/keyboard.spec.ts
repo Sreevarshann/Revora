@@ -17,7 +17,7 @@ test("command palette opens with Ctrl+K and navigates with arrows and Enter", as
   await page.locator("body").press("Control+k");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await page.keyboard.type("Ossie Studio");
+  await page.keyboard.type("Semantic Studio");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/studio/);
   await expect(dialog).toBeHidden();
@@ -26,7 +26,8 @@ test("command palette opens with Ctrl+K and navigates with arrows and Enter", as
 test("graph mode radio group follows the ARIA radio pattern", async ({ page }) => {
   await openExplorer(page);
   const simple = page.getByRole("radio", { name: "Simple" });
-  await tabTo(page, (el) => el.role === "radio");
+  // the header's experience switch is a radio group too; walk past it to the graph modes
+  await tabTo(page, (el) => el.role === "radio" && el.name === "Simple");
   await expect(simple).toBeFocused();
   // one Tab stop for the group; arrows move and select
   await page.keyboard.press("ArrowRight");

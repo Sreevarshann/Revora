@@ -7,6 +7,8 @@ import { buildOutline, type OutlineApp } from "@/lib/graph/hierarchy";
 import { alertText, type Alert } from "@/lib/graph/modes";
 import { visualFor } from "@/lib/graph/visual";
 
+import { ClassBadge } from "./ClassBadge";
+
 /**
  * Phone rendering of Simple mode: the same Department → Application → Infrastructure hierarchy
  * as a nested list with readable text and 44px rows. Selecting a row opens the same inspector.
@@ -25,8 +27,8 @@ export function HierarchyOutline({ nodes, edges, alerts, selected, onSelect }: {
     return (
       <button type="button" onClick={() => onSelect(n.id)} aria-current={selected === n.id ? "true" : undefined}
         aria-label={`${v.label} ${n.label}${a ? `, ${alertText(a)}` : ""}`}
-        className={`flex min-h-11 w-full items-center gap-2.5 rounded-[8px] px-2 text-left hover:bg-recessed ${selected === n.id ? "bg-accent-soft" : ""}`}>
-        <span aria-hidden className="w-4 shrink-0 text-center text-[13px]" style={{ color: v.hue }}>{v.glyph}</span>
+        className={`flex min-h-11 w-full items-center gap-3 rounded-[12px] px-2 py-1 text-left transition-colors hover:bg-recessed ${selected === n.id ? "bg-accent-soft" : ""}`}>
+        <ClassBadge cls={n.class_name} size={depth === 0 ? 30 : 26} />
         <span className="min-w-0 flex-1">
           <span className={`block truncate ${depth === 0 ? "text-[15px] font-semibold" : "text-[14px] font-medium"} text-ink`}>{n.label}</span>
           <span className="block text-[12px] text-muted">{v.label}</span>
@@ -54,8 +56,8 @@ export function HierarchyOutline({ nodes, edges, alerts, selected, onSelect }: {
   );
   return (
     <nav aria-label="Organisation hierarchy" className="h-full overflow-y-auto px-3 py-3">
-      <p className="mb-2 text-[12.5px] text-muted">Departments, the applications they own, and what each runs on.</p>
-      <ul className="space-y-3">
+      <p className="mb-3 px-2 text-[13px] text-muted">Departments, the applications they own, and what each runs on. Tap any row for details.</p>
+      <ul className="space-y-4">
         {o.departments.map(({ dept, apps }) => (
           <li key={dept.id}>
             <Row n={dept} depth={0} />

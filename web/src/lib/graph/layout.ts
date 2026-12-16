@@ -17,14 +17,23 @@ const BANDS: Record<string, [column: number, band: number]> = {
   Application: [1, 0],
   CloudResource: [2, 0],
 };
-export const COLUMN_GAP = 300;
+/** Horizontal distance between columns: a node card plus room for relationship labels. */
+export const COLUMN_GAP = 340;
+/** Rendered size of an entity card (EntityNode); used to place edge labels and lane headings. */
+export const NODE_W = 224;
+export const NODE_H = 52;
 
 /** Column a class is drawn in (left to right: organisation, applications, infrastructure). */
 export function columnOf(className: string): number {
   return (BANDS[className] ?? [3, 0])[0];
 }
+/** Band a class sits in within its column (0: top band, 1: lower band). */
+export function bandOf(className: string): number {
+  return (BANDS[className] ?? [3, 0])[1];
+}
 export const ROW_GAP = 84;
-const BAND_GAP = 56;
+/** Gap between two bands in one column, tall enough for the lower band's heading. */
+export const BAND_GAP = 92;
 
 export function layoutGraph(nodes: LayoutNode[], edges: LayoutEdge[]): Map<string, Point> {
   const groups = new Map<string, LayoutNode[]>();

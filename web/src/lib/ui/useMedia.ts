@@ -16,4 +16,6 @@ export function useMedia(query: string, serverValue = true): boolean {
 }
 
 export const DESKTOP_QUERY = "(min-width: 1024px)";
+/** The map and a docked inspector only fit side by side from here; below it the inspector is a sheet. */
+export const DOCKED_QUERY = "(min-width: 1280px)";
 export const PHONE_QUERY = "(max-width: 639px)";

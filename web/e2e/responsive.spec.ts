@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
  * exceptions. Desktop project only (it sets its own viewport).
  */
 const WIDTHS = [360, 390, 430, 768, 1024, 1280, 1440, 1920];
-const ROUTES = ["/", "/explorer", "/intelligence", "/bridge", "/semantic-views", "/studio", "/studio/compare", "/studio/roundtrip", "/system"];
+const ROUTES = ["/", "/explorer", "/intelligence", "/bridge", "/semantic-views", "/studio", "/studio/compare", "/studio/roundtrip", "/governance", "/system", "/signin"];
 
 for (const width of WIDTHS) {
   test(`no overflow or runtime errors at ${width}px`, async ({ page }, info) => {

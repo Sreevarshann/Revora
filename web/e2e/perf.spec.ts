@@ -54,8 +54,8 @@ test("switching graph modes and selecting entities stays responsive", async ({ p
   const timings: number[] = [];
   for (const mode of ["Explore", "Expert", "Simple", "Explore"]) {
     const t0 = Date.now();
-    await page.getByRole("radio", { name: mode }).click();
-    await expect(page.getByRole("radio", { name: mode })).toBeChecked();
+    await page.getByRole("radiogroup", { name: "Graph detail" }).getByRole("radio", { name: mode }).click();
+    await expect(page.getByRole("radiogroup", { name: "Graph detail" }).getByRole("radio", { name: mode })).toBeChecked();
     await page.locator(".react-flow__node").first().waitFor();
     timings.push(Date.now() - t0);
   }

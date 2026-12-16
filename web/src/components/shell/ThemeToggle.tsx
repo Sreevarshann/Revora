@@ -31,7 +31,7 @@ export function ThemeToggle() {
         }
       }}
       aria-label={`Switch to ${next} theme`}
-      className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-muted hover:bg-recessed hover:text-ink"
+      className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:bg-recessed hover:text-ink"
     >
       {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
     </button>

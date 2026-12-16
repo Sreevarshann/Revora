@@ -89,8 +89,8 @@ export const useNativeSummary = (enabled: boolean) =>
     enabled,
   });
 
-export const useIncidents = () =>
-  useQuery({ queryKey: ["incidents"], queryFn: ({ signal }) => apiGet<T.IncidentList>("api/v1/incidents", { signal }), retry: false });
+export const useIncidents = (enabled = true) =>
+  useQuery({ queryKey: ["incidents"], queryFn: ({ signal }) => apiGet<T.IncidentList>("api/v1/incidents", { signal }), retry: false, enabled });
 
 export const useModelLibrary = () =>
   useQuery({ queryKey: ["semantic", "models"], queryFn: ({ signal }) => apiGet<T.ModelLibrary>("api/v1/semantic/models", { signal }) });
@@ -196,3 +196,23 @@ export const useSavePreferences = () => {
     onSuccess: (saved) => qc.setQueryData(["me", "preferences"], saved),
   });
 };
+
+/** Facts the ontology rules infer (inverse relationships, superclass memberships), each with its proof. */
+export const useInferences = (opts: { entity?: string | null; includeTypes?: boolean; limit?: number } = {}) =>
+  useQuery({
+    queryKey: ["ontology", "inferences", opts.entity ?? null, opts.includeTypes ?? true, opts.limit ?? 500],
+    queryFn: ({ signal }) =>
+      apiGet<T.Inferences>("api/v1/ontology/inferences", {
+        query: { ...(opts.entity ? { entity: opts.entity } : {}), include_types: opts.includeTypes ?? true, limit: opts.limit ?? 500 },
+        signal,
+      }),
+    retry: false,
+  });
+
+/** Row-level data-quality checks on the live tables (ids present, unique, referential). */
+export const useDataQuality = () =>
+  useQuery({ queryKey: ["data", "quality"], queryFn: ({ signal }) => apiGet<T.DataQuality>("api/v1/data/quality", { signal }), retry: false });
+
+/** Whether an AI provider is configured. Revora reports this honestly; none is enabled by default. */
+export const useAiStatus = () =>
+  useQuery({ queryKey: ["ai", "status"], queryFn: ({ signal }) => apiGet<T.AiStatus>("api/v1/ai/status", { signal }), retry: false });

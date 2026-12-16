@@ -4,7 +4,8 @@ import { ChevronRight } from "lucide-react";
 
 import type { OntologyClass, EdgeOut } from "@/lib/api/types";
 import { relKey } from "@/lib/graph/state";
-import { visualFor } from "@/lib/graph/visual";
+
+import { ClassBadge } from "./ClassBadge";
 
 function ClassRow({ cls, byName, depth, hidden, onToggle }: {
   cls: OntologyClass;
@@ -22,7 +23,7 @@ function ClassRow({ cls, byName, depth, hidden, onToggle }: {
         {concrete ? (
           <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5">
             <input type="checkbox" checked={!isHidden} onChange={() => onToggle(cls.name)} className="accent-[var(--accent)]" />
-            <span aria-hidden className="w-3.5 text-center text-[11px] text-muted">{visualFor(cls.name).glyph}</span>
+            <ClassBadge cls={cls.name} size={16} />
             <span className={`truncate text-[13px] ${isHidden ? "text-muted line-through" : "text-ink"}`}>{cls.label}</span>
           </label>
         ) : (

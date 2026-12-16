@@ -26,7 +26,9 @@ const API_ENV = [
 ].join(" ");
 
 const api = (port: number, extra = "REVORA_DATA_SOURCE=fixture") => ({
-  command: `cd ../backend && env -u REVORA_SNOWFLAKE_ACCOUNT -u REVORA_SNOWFLAKE_USER ${API_ENV} ${extra} uv run uvicorn --factory revora_api.main:app_factory --host 127.0.0.1 --port ${port}`,
+  // Started from e2e/, which has no .env: a developer's backend/.env (Supabase sign-in, Snowflake)
+  // must not leak into the fixture stacks, so a local run matches CI.
+  command: `cd e2e && env -u REVORA_SNOWFLAKE_ACCOUNT -u REVORA_SNOWFLAKE_USER ${API_ENV} ${extra} uv run --project ../../backend uvicorn --factory revora_api.main:app_factory --host 127.0.0.1 --port ${port}`,
   url: `http://127.0.0.1:${port}/health`,
   reuseExistingServer: !CI,
   timeout: 60_000,
@@ -50,6 +52,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   use: {
     baseURL: "http://127.0.0.1:3100",
+    // A returning visitor: the first-visit tour invitation is tested on its own (onboarding.spec.ts).
+    storageState: "e2e/state/returning-visitor.json",
     channel: "chrome",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

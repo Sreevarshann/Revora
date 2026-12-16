@@ -39,8 +39,17 @@ test("B. find an application by name and open it", async ({ page }, info) => {
 
 test("C. investigate an incident from the overview to its evidence", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: /INC-1001/ }).click();
-  await expect(page).toHaveURL(/entity=Application%3AA-ATLAS/);
+  await page.getByRole("link", { name: /INC-1001/ }).first().click();
+  await expect(page).toHaveURL(/\/intelligence\?entity=Incident%3AINC-1001/);
+  await expect(page.getByRole("heading", { name: /INC-1001|Card authorisations timing out/, level: 2 })).toBeVisible();
+  // the impact diagram reaches the affected application, and the evidence names its sources
+  await expect(page.locator("[data-tour=impact]")).toContainText("Atlas Billing");
+  const incidentEvidence = page.getByRole("complementary", { name: "Evidence" });
+  await expect(incidentEvidence).toContainText("SERVICE_HEALTH_V2");
+  await expect(incidentEvidence).toContainText(/ENTITY_RELATIONSHIPS|INCIDENTS/);
+
+  // the same answer is reachable from the relationship map's inspector
+  await page.goto("/explorer?entity=Application%3AA-ATLAS");
   const inspector = page.getByRole("complementary", { name: "Inspector" });
   await inspector.getByRole("button", { name: "Is anything wrong right now?" }).click();
   await expect(inspector.getByText(/^Yes: Card authorisations timing out \(critical, investigating\)\.$/)).toBeVisible();
@@ -127,7 +136,7 @@ test("H. a phone user reaches an application's details through the menu", async 
   test.skip(!phone(info.project.name), "phone project only");
   await page.goto("/");
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("link", { name: "Ontology Explorer" }).click();
+  await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Relationship map" }).click();
   const outline = page.getByRole("navigation", { name: "Organisation hierarchy" });
   await outline.getByRole("button", { name: /^Application Atlas Billing/ }).click();
   await expect(page.getByRole("heading", { name: "Atlas Billing", level: 2 })).toBeVisible();

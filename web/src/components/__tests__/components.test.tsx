@@ -37,6 +37,14 @@ describe("states", () => {
     expect(screen.getByText("semantic model editor")).toBeInTheDocument();
   });
 
+  it("asks a signed-out visitor to sign in instead of blaming their role", async () => {
+    mockFetch({ "system/whoami": { auth_mode: "oidc", method: "anonymous", subject: "anonymous", roles: [], highest_role: null, display_name: null, expires_at: null } });
+    renderWithQuery(<ErrorState error={new ApiError(403, "FORBIDDEN", "x", { required_role: "analyst" }, "rid")} />);
+    expect(await screen.findByText("Sign in to do this")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/signin");
+    expect(screen.getByText("analyst")).toBeInTheDocument();
+  });
+
   it("explains an expired or missing sign-in", () => {
     renderWithQuery(<ErrorState error={new ApiError(401, "UNAUTHENTICATED", "x", {}, "rid")} />);
     expect(screen.getByRole("alert")).toHaveTextContent("You're not signed in");
@@ -61,60 +69,93 @@ describe("states", () => {
 });
 
 describe("overview", () => {
-  it("renders backend metrics and the fixture label, and has no axe violations", async () => {
-    const { calls } = mockFetch({ "incidents/summary": summary, "api/v1/ontology": ontology, "semantic/roundtrip": roundtrip, "semantic/models": models });
+  /* The incident list the fixture backend serves, derived from the recorded fixture graph. */
+  const incidentList = {
+    incidents: graph.nodes
+      .filter((n) => n.class_name === "Incident")
+      .map((n) => {
+        const a = n.attributes as unknown as Record<string, string>;
+        return { incident_id: a.INCIDENT_ID, application_id: a.APPLICATION_ID, severity: a.SEVERITY, status: a.STATUS, opened_at: a.OPENED_AT, unresolved: !["RESOLVED", "CLOSED"].includes(a.STATUS) };
+      }),
+    truncated: false,
+    provenance: summary.provenance,
+  };
+  const live = { ...summary, provenance: { ...summary.provenance, source: "snowflake" } };
+  const base = { "api/v1/incidents": incidentList, "api/v1/graph?": graph, "api/v1/ontology": ontology, "semantic/roundtrip": roundtrip, "semantic/models": models };
+  const nativeOk = (over: Record<string, unknown> = {}) => ({
+    metrics: summary.metrics, computation: "snowflake_semantic_view", semantic_view: "REVORA_DB.SEMANTICS.SERVICE_HEALTH_V2",
+    statement: "SELECT * FROM SEMANTIC_VIEW(...)", query_id: "01native-qid",
+    reconciliation: { core_metrics: summary.metrics, core_query_id: "01core", equal: true, differences: {} },
+    provenance: { ...summary.provenance, source: "snowflake", query_ids: ["01native-qid", "01core"] },
+    ...over,
+  });
+  const notConfigured = { status: 503, body: { error: { code: "DATA_SOURCE_NOT_CONFIGURED", message: "x" } } };
+
+  it("tells the live story on fixture data, labels it, and has no axe violations", async () => {
+    mockFetch({ ...base, "incidents/summary": summary, "incidents/summary/native": notConfigured });
     const { container } = renderWithQuery(<Overview />);
-    expect(await screen.findByText("Total incidents")).toBeInTheDocument();
-    expect(await screen.findByText(/the fixture has no semantic views \(not simulated\)/)).toBeInTheDocument();
-    expect(calls.some((u) => u.includes("summary/native"))).toBe(false); // never requested on fixture data
-    expect(screen.getByText(String(summary.metrics.total_incidents))).toBeInTheDocument();
-    expect(await screen.findByText("ROUND-TRIP VERIFIED")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("See how your IT estate fits together");
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && /^4 incidents are open, 2 critical\. 2 resolved of 6 recorded\.$/.test(el.textContent ?? ""))).toBeInTheDocument();
     expect(screen.getAllByText(/Fixture data · not Snowflake/).length).toBeGreaterThan(0);
+    const rightNow = screen.getByRole("region", { name: "Right now" });
+    const open = incidentList.incidents.filter((i) => i.unresolved);
+    await waitFor(() => expect(within(rightNow).getAllByRole("listitem")).toHaveLength(open.length));
+    // the native check is asked for, and the fixture's refusal is explained, not simulated
+    expect(await screen.findByText("No agreement check on this backend")).toBeInTheDocument();
+    expect(screen.queryByText(/metrics agree/)).not.toBeInTheDocument();
+    expect(await screen.findByText("ROUND-TRIP VERIFIED")).toBeInTheDocument();
+    expect(screen.getByText("Classes")).toBeInTheDocument();
+    for (const q of ["Which applications have problems?", "What does an incident affect?", "Has a metric definition changed?"]) {
+      expect(screen.getByRole("link", { name: new RegExp(q.replace("?", "\\?")) })).toBeInTheDocument();
+    }
     const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(res.violations.map((v) => v.id)).toEqual([]);
   });
 
-  it("shows the native semantic view answer, its reconciliation and query id", async () => {
-    const native = {
-      metrics: summary.metrics, computation: "snowflake_semantic_view", semantic_view: "REVORA_DB.SEMANTICS.SERVICE_HEALTH_V2",
-      statement: "SELECT * FROM SEMANTIC_VIEW(...)", query_id: "01native-qid",
-      reconciliation: { core_metrics: summary.metrics, core_query_id: "01core", equal: true, differences: {} },
-      provenance: { ...summary.provenance, source: "snowflake", query_ids: ["01native-qid", "01core"] },
-    };
-    const live = { ...summary, provenance: { ...summary.provenance, source: "snowflake" } };
-    mockFetch({ "incidents/summary": live, "incidents/summary/native": native, "api/v1/ontology": ontology, "semantic/roundtrip": roundtrip, "semantic/models": models });
+  it("shows the native semantic view agreement, with query ids inside the evidence", async () => {
+    mockFetch({ ...base, "incidents/summary": live, "incidents/summary/native": nativeOk() });
     renderWithQuery(<Overview />);
     expect(await screen.findByText("Native semantic view agrees with CORE")).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "8 of 8 metrics agree")).toBeInTheDocument();
+    expect(screen.queryByText("Snowflake query 01native-qid")).not.toBeInTheDocument(); // collapsed in Guided mode
+    await userEvent.click(screen.getByRole("button", { name: /Show the evidence/ }));
     expect(screen.getByText("Snowflake query 01native-qid")).toBeInTheDocument();
+    expect(screen.getByText("01core")).toBeInTheDocument();
   });
 
   it("reports a live native failure instead of hiding it", async () => {
-    const live = { ...summary, provenance: { ...summary.provenance, source: "snowflake" } };
-    mockFetch({
-      "incidents/summary": live,
-      "incidents/summary/native": { status: 403, body: { error: { code: "DATA_SOURCE_PERMISSION", message: "x" } } },
-      "api/v1/ontology": ontology, "semantic/roundtrip": roundtrip, "semantic/models": models,
-    });
+    mockFetch({ ...base, "incidents/summary": live, "incidents/summary/native": { status: 403, body: { error: { code: "DATA_SOURCE_PERMISSION_DENIED", message: "x" } } } });
     renderWithQuery(<Overview />);
-    expect(await screen.findByText(/Native semantic view check: unavailable right now/)).toBeInTheDocument();
+    expect(await screen.findByText("The Snowflake role can't read a required object")).toBeInTheDocument();
   });
 
   it("flags a native result that disagrees with CORE", async () => {
-    const native = {
-      metrics: summary.metrics, computation: "snowflake_semantic_view", semantic_view: "V", statement: "S", query_id: null,
+    const native = nativeOk({
+      metrics: { ...summary.metrics, unresolved_incidents: 3 }, query_id: null,
       reconciliation: { core_metrics: summary.metrics, core_query_id: null, equal: false, differences: { unresolved_incidents: [3, 4] } },
-      provenance: summary.provenance,
-    };
-    const live = { ...summary, provenance: { ...summary.provenance, source: "snowflake" } };
-    mockFetch({ "incidents/summary": live, "incidents/summary/native": native, "api/v1/ontology": ontology, "semantic/roundtrip": roundtrip, "semantic/models": models });
+    });
+    mockFetch({ ...base, "incidents/summary": live, "incidents/summary/native": native });
     renderWithQuery(<Overview />);
-    expect(await screen.findByText("1 metrics differ from CORE")).toBeInTheDocument();
+    expect(await screen.findByText("1 metric differs from CORE")).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "7 of 8 metrics agree")).toBeInTheDocument();
   });
 
   it("shows an actionable error when the backend is offline", async () => {
     mockFetch({ "api/v1": { status: 502, body: { error: { code: "BACKEND_UNREACHABLE", message: "down" } } } });
     renderWithQuery(<Overview />);
     expect((await screen.findAllByText("The Revora backend isn't running")).length).toBeGreaterThan(0);
+  });
+
+  it("without Snowflake, says so and keeps the Git-backed definitions, never showing fixture data", async () => {
+    mockFetch({
+      "incidents/summary": notConfigured, "incidents/summary/native": notConfigured, "api/v1/incidents": notConfigured, "api/v1/graph?": notConfigured,
+      "api/v1/ontology": ontology, "semantic/models": models, "semantic/roundtrip": roundtrip,
+    });
+    renderWithQuery(<Overview />);
+    expect((await screen.findAllByText("Snowflake isn't configured for this backend")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Classes")).toBeInTheDocument();
+    expect(screen.queryByText(/Fixture data/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("No agreement check on this backend")).not.toBeInTheDocument();
   });
 });
 
@@ -126,15 +167,16 @@ describe("explorer", () => {
     "applications/Application%3AA-ATLAS/health": insight,
     "api/v1/ontology/shacl": shacl,
   };
+  const table = () => within(screen.getByRole("table"));
 
   it("lists entities, selects one, and shows its lineage, insight and evidence", async () => {
     mockFetch(routes);
     const user = userEvent.setup();
     renderWithQuery(<Explorer />);
     await user.click(await screen.findByRole("button", { name: "Show as list" }));
-    await user.click(screen.getByRole("button", { name: "Atlas Billing" }));
+    await user.click(table().getByRole("button", { name: "Atlas Billing" }));
     const inspector = screen.getByRole("complementary", { name: "Inspector" });
-    expect(within(inspector).getByLabelText("Class lineage")).toHaveTextContent("BusinessEntity › TechnologyAsset › Application");
+    expect(within(inspector).getAllByLabelText("Class lineage")[0]).toHaveTextContent("BusinessEntity › TechnologyAsset › Application");
     expect(await within(inspector).findByText("Unresolved critical")).toBeInTheDocument();
     expect(await within(inspector).findAllByText(/ENTITY_RELATIONSHIPS/)).not.toHaveLength(0);
     expect(await within(inspector).findByText("Passes every SHACL shape that targets it.")).toBeInTheDocument();
@@ -147,24 +189,28 @@ describe("explorer", () => {
     renderWithQuery(<Explorer />);
     expect(await screen.findByRole("radio", { name: "Simple" })).toHaveAttribute("aria-checked", "true");
     await user.click(screen.getByRole("button", { name: "Show as list" }));
-    expect(screen.queryByRole("button", { name: /Ledger replication lag/ })).toBeNull();
-    const atlas = screen.getByRole("button", { name: "Atlas Billing" }).closest("tr")!;
+    expect(table().queryByRole("button", { name: /Ledger replication lag/ })).toBeNull();
+    const atlas = table().getByRole("button", { name: "Atlas Billing" }).closest("tr")!;
     expect(within(atlas).getByText(/open incident/)).toBeInTheDocument();
   });
 
-  it("hides a class when its checkbox is cleared", async () => {
+  it("hides a class from the legend's class toggle in Guided mode", async () => {
     window.localStorage.clear();
     mockFetch(routes);
     const user = userEvent.setup();
     renderWithQuery(<Explorer />);
     await user.click(await screen.findByRole("radio", { name: "Explore" }));
-    await user.click(await screen.findByRole("button", { name: "Show as list" }));
-    expect(screen.getByRole("button", { name: /Ledger replication lag/ })).toBeInTheDocument();
-    const tree = await screen.findAllByRole("list", { name: "Ontology class hierarchy" });
-    const before = screen.getAllByRole("row").length;
-    await user.click(within(tree[0]).getByRole("checkbox", { name: /Incident/ }));
-    await waitFor(() => expect(screen.getAllByRole("row").length).toBeLessThan(before));
-    expect(screen.queryByRole("button", { name: /Ledger replication lag/ })).toBeNull();
+    // the legend lives on the diagram; toggle there, then read the result in the list
+    const toggles = await screen.findByRole("group", { name: "Show or hide classes" });
+    const incident = within(toggles).getByRole("button", { name: /Incident/ });
+    expect(incident).toHaveAttribute("aria-pressed", "true");
+    await user.click(incident);
+    expect(incident).toHaveAttribute("aria-pressed", "false");
+    await user.click(screen.getByRole("button", { name: "Show as list" }));
+    expect(table().queryByRole("button", { name: /Ledger replication lag/ })).toBeNull();
+    expect(table().getByRole("button", { name: "Atlas Billing" })).toBeInTheDocument();
+    // the ontology class tree is an Expert control
+    expect(screen.queryByRole("list", { name: "Ontology class hierarchy" })).toBeNull();
     window.localStorage.clear();
   });
 
@@ -174,7 +220,7 @@ describe("explorer", () => {
     const user = userEvent.setup();
     const { container } = renderWithQuery(<Explorer />);
     await user.click(await screen.findByRole("button", { name: "Show as list" }));
-    await user.click(screen.getByRole("button", { name: "Atlas Billing" }));
+    await user.click(table().getByRole("button", { name: "Atlas Billing" }));
     const inspector = screen.getByRole("complementary", { name: "Inspector" });
     const q = await within(inspector).findByRole("button", { name: "Who owns this?" });
     expect(q).toHaveAttribute("aria-expanded", "false");

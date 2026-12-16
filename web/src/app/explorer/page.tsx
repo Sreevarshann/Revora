@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { ExploreNextSteps } from "@/components/explorer/ExploreNextSteps";
 import { ExplorerRoute } from "@/components/explorer/ExplorerRoute";
-import { LoadingBlock } from "@/components/ui/primitives";
+import { ExplorerSkeleton } from "@/components/explorer/ExplorerFrame";
+import { PageContainer, PageHeader } from "@/components/ui/primitives";
 
-export const metadata: Metadata = { title: "Ontology Explorer" };
+export const metadata: Metadata = { title: "Relationship map" };
 
 export default function ExplorerPage() {
   return (
-    <Suspense fallback={<div className="p-6"><LoadingBlock rows={6} label="Loading the explorer" /></div>}>
-      <ExplorerRoute />
-    </Suspense>
+    <PageContainer wide>
+      <PageHeader />
+      <Suspense fallback={<ExplorerSkeleton label="Loading the explorer" />}>
+        <ExplorerRoute />
+      </Suspense>
+      <ExploreNextSteps className="mt-10" />
+    </PageContainer>
   );
 }

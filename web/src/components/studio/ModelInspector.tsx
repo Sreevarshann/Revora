@@ -1,9 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ChevronRight, GitCompareArrows } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronRight, CircleAlert, FileCode2, GitCompareArrows, Link2, Table2 } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { buildUrl } from "@/lib/api/client";
 import { useCreateProposal, useModel, useModelLibrary, useProposalDiff, useProposals, useReviewProposal, useReviews, useValidate, useWhoAmI } from "@/lib/api/hooks";
@@ -11,85 +12,127 @@ import type { Proposal, ReviewRequest } from "@/lib/api/types";
 import { inventory, modelSentence } from "@/lib/ossie/summary";
 import { rovingKeyDown } from "@/lib/ui/roving";
 
-import { Button, Chip, EmptyState, LoadingBlock, Panel } from "../ui/primitives";
+import { Evidence, ExpertOnly, GuidedNote, Reveal, Term, useMotionPresets } from "../ui/canvas";
+import { cx } from "../ui/cx";
+import { Button, Chip, EmptyState, LoadingBlock } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
-import { Breaks, ChangeSummary } from "./Compare";
-import { CodeView, Findings, ORIGIN_LABEL, ValidationChip } from "./shared";
+import { ChangeList, ChangeSummary } from "./Compare";
+import { fieldRole, humanise, semanticModels, type OssieDataset, type OssieMetric, type OssieModel } from "./model";
+import { CodeView, Dialects, Findings, OriginChip, SectionLabel, ValidationChip } from "./shared";
 
-type Dialect = { dialect?: string; expression?: string };
-type Expr = { dialects?: Dialect[] } | undefined;
-type Field = { name?: string; expression?: Expr; dimension?: { is_time?: boolean } | null; description?: string };
-type Dataset = { name?: string; source?: string; primary_key?: string[]; fields?: Field[]; description?: string; custom_extensions?: unknown };
-type Relationship = { name?: string; from?: string; to?: string; from_columns?: string[]; to_columns?: string[] };
-type Metric = { name?: string; description?: string; expression?: Expr };
-type SemanticModel = { name?: string; description?: string; datasets?: Dataset[]; relationships?: Relationship[]; metrics?: Metric[]; custom_extensions?: unknown };
+const ROLE_LABEL: Record<ReturnType<typeof fieldRole>, { label: string; help: string }> = {
+  category: { label: "category", help: "Used to group and filter, such as severity or status" },
+  time: { label: "time", help: "A point in time, used for trends" },
+  number: { label: "number", help: "A value that can be added up" },
+};
 
-function Dialects({ expr }: { expr: Expr }) {
-  const ds = expr?.dialects ?? [];
+function MetricCard({ m, index }: { m: OssieMetric; index: number }) {
+  const dialects = m.expression?.dialects?.length ?? 0;
   return (
-    <ul className="space-y-0.5">
-      {ds.map((d, i) => (
-        <li key={i} className="flex items-baseline gap-2">
-          <span className="w-[88px] shrink-0 text-[11px] font-semibold uppercase tracking-[0.04em] text-muted">{d.dialect}</span>
-          <code className="break-all font-mono text-[12px] text-ink">{d.expression}</code>
-        </li>
-      ))}
-    </ul>
+    <Reveal as="li" index={index} className="flex min-w-0 flex-col rounded-[16px] border border-hairline bg-panel p-3.5 shadow-[var(--shadow-1)]">
+      <p className="font-display text-[14px] font-semibold leading-snug tracking-[-0.01em] text-ink">{humanise(m.name)}</p>
+      <p className="mt-0.5 break-all font-mono text-[11px] text-muted">{m.name}</p>
+      <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-body">{m.description ?? <span className="text-muted">No description in the model.</span>}</p>
+      <Evidence className="mt-3" title="How it's calculated" summary={`${dialects} dialect${dialects === 1 ? "" : "s"}`}>
+        <Dialects expr={m.expression} />
+      </Evidence>
+    </Reveal>
   );
 }
 
-function role(f: Field): string {
-  if (f.dimension && typeof f.dimension === "object") return f.dimension.is_time ? "time dimension" : "dimension";
-  return "fact";
-}
-
-function Structure({ model }: { model: SemanticModel }) {
+function DatasetBlock({ ds }: { ds: OssieDataset }) {
+  const pk = ds.primary_key ?? [];
+  const fields = ds.fields ?? [];
   return (
-    <div className="space-y-4">
-      {model.description && <p className="text-[13px] text-body">{model.description}</p>}
-      {(model.datasets ?? []).map((ds) => (
-        <Panel key={ds.name} title={<span>Dataset <span className="font-mono">{ds.name}</span></span>}
-          meta={<span className="font-mono">{ds.source}</span>}>
-          <p className="mb-3 text-[12.5px] text-muted">
-            Primary key: <span className="font-mono text-ink">{(ds.primary_key ?? []).join(", ") || "none"}</span>
-            {ds.custom_extensions ? <Chip tone="warning" className="ml-2">custom extensions</Chip> : null}
-          </p>
-          <table className="w-full text-[12.5px]">
+    <div className="min-w-0 rounded-[16px] border border-hairline bg-recessed/60 p-3.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Table2 size={14} aria-hidden className="text-muted" />
+        <p className="font-display text-[14px] font-semibold text-ink">{humanise(ds.name)}</p>
+        <span className="break-all font-mono text-[11px] text-muted">{ds.source}</span>
+        {ds.custom_extensions ? <Chip tone="warning">custom extensions</Chip> : null}
+      </div>
+      {ds.description && <p className="mt-1 text-[13px] text-body">{ds.description}</p>}
+      <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label={`Fields of ${ds.name}`}>
+        {fields.map((f) => {
+          const r = ROLE_LABEL[fieldRole(f)];
+          return (
+            <li key={f.name} title={r.help} className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-panel px-2.5 py-1 text-[12px]">
+              <span className="font-mono text-ink">{f.name}</span>
+              <span className="text-muted">{r.label}</span>
+              {pk.includes(String(f.name)) && <span className="rounded-full bg-accent-soft px-1.5 text-[10.5px] font-medium text-accent" title="Primary key: identifies each row">key</span>}
+            </li>
+          );
+        })}
+      </ul>
+      <Evidence className="mt-3" title="Field expressions" summary={`${fields.length} fields`}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[420px] text-[12.5px]">
             <thead className="text-left text-[11px] uppercase tracking-[0.06em] text-muted">
               <tr><th className="pb-1 pr-3">Field</th><th className="pr-3">Role</th><th>Expression</th></tr>
             </thead>
             <tbody>
-              {(ds.fields ?? []).map((f) => (
+              {fields.map((f) => (
                 <tr key={f.name} className="border-t border-hairline align-top">
-                  <td className="py-1.5 pr-3 font-mono text-ink">{f.name}{(ds.primary_key ?? []).includes(String(f.name)) && <Chip className="ml-1.5">PK</Chip>}</td>
-                  <td className="py-1.5 pr-3 text-body">{role(f)}</td>
+                  <td className="py-1.5 pr-3 font-mono text-ink">{f.name}</td>
+                  <td className="py-1.5 pr-3 text-body">{fieldRole(f) === "number" ? "fact" : fieldRole(f) === "time" ? "time dimension" : "dimension"}</td>
                   <td className="py-1.5"><Dialects expr={f.expression} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </Panel>
-      ))}
-      <Panel title="Relationships" meta={`${model.relationships?.length ?? 0}`}>
-        {(model.relationships ?? []).length === 0 ? <p className="text-[12.5px] text-muted">None declared.</p> : (
-          <ul className="space-y-1 text-[12.5px]">
-            {model.relationships!.map((r) => (
-              <li key={r.name}><span className="font-mono text-ink">{r.name}</span>: <span className="font-mono">{r.from}({(r.from_columns ?? []).join(", ")})</span> → <span className="font-mono">{r.to}({(r.to_columns ?? []).join(", ")})</span></li>
+          <p className="mt-2 text-[12px] text-muted">Primary key: <span className="font-mono text-ink">{pk.join(", ") || "none"}</span></p>
+        </div>
+      </Evidence>
+    </div>
+  );
+}
+
+function Structure({ model }: { model: OssieModel }) {
+  const metrics = model.metrics ?? [];
+  const datasets = model.datasets ?? [];
+  const rels = model.relationships ?? [];
+  return (
+    <div className="space-y-5">
+      {model.description && <p className="max-w-3xl text-[13.5px] leading-relaxed text-body">{model.description}</p>}
+      <div>
+        <SectionLabel className="mb-2">
+          <Term id="governed-metric">Governed metrics</Term> <span className="tnum font-medium normal-case tracking-normal text-body">{metrics.length}</span>
+        </SectionLabel>
+        {metrics.length === 0 ? (
+          <p className="text-[13px] text-muted">This model declares no model-level metrics.</p>
+        ) : (
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-2 2xl:grid-cols-3">
+            {metrics.map((m, i) => <MetricCard key={m.name ?? i} m={m} index={i} />)}
+          </ul>
+        )}
+      </div>
+      <div>
+        <SectionLabel className="mb-2">Where the data comes from</SectionLabel>
+        <div className="space-y-2.5">{datasets.map((ds) => <DatasetBlock key={ds.name} ds={ds} />)}</div>
+      </div>
+      <div>
+        <SectionLabel className="mb-2">How the data connects</SectionLabel>
+        {rels.length === 0 ? (
+          <p className="text-[13px] text-muted">No relationships: every metric reads a single dataset.</p>
+        ) : (
+          <ul className="space-y-1.5">
+            {rels.map((r) => (
+              <li key={r.name} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-[12px] border border-hairline bg-panel px-3 py-2 text-[13px] text-body">
+                <Link2 size={14} aria-hidden className="text-muted" />
+                <span>
+                  Each <span className="font-medium text-ink">{humanise(r.from)}</span> row points to one <span className="font-medium text-ink">{humanise(r.to)}</span> row through{" "}
+                  <span className="font-mono text-[12px] text-ink">{(r.from_columns ?? []).join(", ")}</span>.
+                </span>
+                <ExpertOnly>
+                  <span className="font-mono text-[11.5px] text-muted">
+                    {r.name}: {r.from}({(r.from_columns ?? []).join(", ")}) → {r.to}({(r.to_columns ?? []).join(", ")})
+                  </span>
+                </ExpertOnly>
+              </li>
             ))}
           </ul>
         )}
-      </Panel>
-      <Panel title="Metrics" meta={`${model.metrics?.length ?? 0} model-level`}>
-        <ul className="divide-y divide-hairline">
-          {(model.metrics ?? []).map((m) => (
-            <li key={m.name} className="py-2">
-              <p className="font-mono text-[13px] font-medium text-ink">{m.name}</p>
-              {m.description && <p className="mb-1 text-[12px] text-muted">{m.description}</p>}
-              <Dialects expr={m.expression} />
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      </div>
     </div>
   );
 }
@@ -103,25 +146,28 @@ function Scratchpad({ initial, baseId, baseSha256, onProposed }: { initial: stri
   const changed = text !== initial;
   return (
     <div className="space-y-3">
+      <GuidedNote title="Suggest a better definition">
+        Edit a copy of the model, validate it, then propose it with a reason. Validating saves nothing. A proposal is stored for
+        someone else to review (<Term id="proposal">how proposals work</Term>); nothing is ever applied to Snowflake from here.
+      </GuidedNote>
       <p className="text-[12.5px] text-muted">
-        Edit a copy and check it against the pinned schema and Revora&apos;s lint. Validating saves nothing. Proposing stores an
-        immutable, validated version for review (semantic model editors only); nothing is ever applied to Snowflake from here.
+        Validation uses the pinned schema and Revora&apos;s lint. Proposing stores an immutable, validated version (semantic model editors only).
       </p>
       <label htmlFor="ossie-scratch" className="sr-only">Ossie YAML</label>
       <textarea id="ossie-scratch" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false}
-        className="h-[360px] w-full rounded-[8px] border border-hairline bg-recessed p-3 font-mono text-[12px] text-ink" />
+        className="h-[360px] w-full rounded-[14px] border border-hairline bg-recessed p-3 font-mono text-[12px] leading-relaxed text-ink" />
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" onClick={() => v.mutate(text)} disabled={v.isPending}>{v.isPending ? "Checking…" : "Check"}</Button>
         <Button variant="ghost" onClick={() => { setText(initial); v.reset(); propose.reset(); }}>Reset to original</Button>
-        {v.data && <ValidationChip v={v.data} />}
+        <span aria-live="polite">{v.data && <ValidationChip v={v.data} />}</span>
       </div>
       {v.error && <ErrorState error={v.error} compact />}
       {v.data && <Findings report={v.data} />}
       <div className="flex flex-wrap items-end gap-2 border-t border-hairline pt-3">
         <div className="min-w-[220px] flex-1">
-          <label htmlFor="proposal-msg" className="mb-1 block text-[12px] text-muted">Why this change?</label>
+          <label htmlFor="proposal-msg" className="mb-1 block text-[12px] font-medium text-muted">Why this change?</label>
           <input id="proposal-msg" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={500}
-            className="h-8 w-full rounded-[6px] border border-hairline bg-panel px-2 text-[13px] text-ink" placeholder="e.g. Count only unresolved critical incidents" />
+            className="h-11 w-full rounded-[12px] border border-hairline bg-panel px-3 text-[13px] text-ink sm:h-9" placeholder="e.g. Count only unresolved critical incidents" />
         </div>
         <Button disabled={!changed || propose.isPending}
           onClick={() => propose.mutate({ base_id: baseId, yaml: text, message, base_sha256: baseSha256 }, {
@@ -132,11 +178,13 @@ function Scratchpad({ initial, baseId, baseSha256, onProposed }: { initial: stri
       </div>
       {!changed && <p className="text-[12px] text-muted">Edit the YAML to propose a new version.</p>}
       {propose.error && <ErrorState error={propose.error} compact />}
-      {propose.data && (
-        <p className="text-[12.5px] text-verified">
-          {propose.data.created ? "Stored" : "Already proposed"} as <span className="font-mono">{propose.data.id}</span>. It appears under Changes.
-        </p>
-      )}
+      <div aria-live="polite">
+        {propose.data && (
+          <p className="text-[12.5px] text-verified">
+            {propose.data.created ? "Stored" : "Already proposed"} as <span className="font-mono">{propose.data.id}</span>. It appears under Changes.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -156,16 +204,16 @@ export function Reviews({ p }: { p: Proposal }) {
   const isAuthor = who.data?.subject === p.author;
   const state = q.data?.state ?? "pending";
   return (
-    <section aria-label="Review" className="space-y-2 rounded-[8px] bg-recessed p-3">
+    <section aria-label="Review" className="space-y-2.5 rounded-[14px] border border-hairline bg-recessed/60 p-3.5">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-[12.5px] font-medium text-ink">Review</p>
+        <p className="font-display text-[13.5px] font-semibold text-ink">Review</p>
         {q.data && <Chip tone={DECISION_TONE[state]}>{DECISION_LABEL[state] ?? state}</Chip>}
         <span className="text-[11.5px] text-muted">A decision is recorded only; nothing is applied to Snowflake.</span>
       </div>
       {q.isLoading && <LoadingBlock rows={1} label="Loading reviews" />}
       {q.error && <ErrorState error={q.error} compact />}
       {q.data && q.data.reviews.length > 0 && (
-        <ul className="space-y-1 text-[12.5px]">
+        <ol className="space-y-1.5 border-l-2 border-hairline pl-3 text-[12.5px]">
           {q.data.reviews.map((r, i) => (
             <li key={i}>
               <span className="font-medium text-ink">{DECISION_LABEL[r.decision] ?? r.decision}</span>
@@ -173,20 +221,20 @@ export function Reviews({ p }: { p: Proposal }) {
               {r.comment && <p className="text-body">{r.comment}</p>}
             </li>
           ))}
-        </ul>
+        </ol>
       )}
       {isAdmin && !isAuthor ? (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); review.mutate({ decision, comment: comment.trim() }, { onSuccess: () => setComment("") }); }}>
-          <label className="text-[12px] text-muted">Decision
+          <label className="flex items-center gap-2 text-[12px] text-muted">Decision
             <select aria-label="Decision" value={decision} onChange={(e) => setDecision(e.target.value as ReviewRequest["decision"])}
-              className="ml-2 rounded-[6px] border border-hairline bg-panel px-2 py-1 text-[12.5px] text-ink">
+              className="h-11 rounded-[12px] border border-hairline bg-panel px-2.5 text-[12.5px] text-ink sm:h-9">
               <option value="approved">Approve</option>
               <option value="changes_requested">Request changes</option>
               <option value="rejected">Reject</option>
             </select>
           </label>
           <input aria-label="Review comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} placeholder="Comment (optional)"
-            className="min-w-[200px] flex-1 rounded-[6px] border border-hairline bg-panel px-2 py-1 text-[12.5px]" />
+            className="h-11 min-w-[200px] flex-1 rounded-[12px] border border-hairline bg-panel px-3 text-[12.5px] text-ink sm:h-9" />
           <Button type="submit" disabled={review.isPending}>{review.isPending ? "Recording…" : "Record decision"}</Button>
           {review.error && <div className="basis-full"><ErrorState error={review.error} compact /></div>}
         </form>
@@ -205,28 +253,24 @@ function ProposalRow({ p }: { p: Proposal }) {
   const parent = useModel(open && !p.parent_id.startsWith("prop_") ? p.parent_id : null);
   const changes = diff.data?.pairs.flatMap((x) => x.changes) ?? [];
   return (
-    <li className="rounded-[8px] border border-hairline">
+    <li className="overflow-hidden rounded-[14px] border border-hairline bg-panel">
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-        className="flex w-full flex-wrap items-center gap-2 px-3 py-2 text-left hover:bg-recessed">
-        <ChevronRight size={13} aria-hidden className={`text-muted transition-transform duration-[var(--dur-fast)] ${open ? "rotate-90" : ""}`} />
-        <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{p.message || <span className="text-muted">No message</span>}</span>
+        className="flex min-h-11 w-full flex-wrap items-center gap-2 px-3.5 py-2.5 text-left hover:bg-recessed">
+        <ChevronRight size={14} aria-hidden className={cx("text-muted transition-transform duration-200", open && "rotate-90")} />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{p.message || <span className="text-muted">No message</span>}</span>
         <ValidationChip v={p.validation} />
         <span className="text-[11.5px] text-muted">v{p.generation + 1} · {p.author} · {new Date(p.created_at).toLocaleString()}</span>
       </button>
       {open && (
-        <div className="space-y-3 border-t border-hairline p-3">
+        <div className="space-y-3 border-t border-hairline p-3.5">
           {diff.isLoading && <LoadingBlock rows={2} label="Loading changes" />}
           {diff.error && <ErrorState error={diff.error} compact />}
           {diff.data && (
             <>
               <ChangeSummary changes={changes} baseline={parent.data ? inventory(parent.data.document) : undefined} />
-              <ul className="space-y-1 text-[12.5px]">
-                {changes.map((c, i) => (
-                  <li key={i}><span className="text-muted">{c.object_type}</span> <span className="font-mono text-ink">{c.path}</span>: {c.message}<Breaks c={c} /></li>
-                ))}
-              </ul>
+              {changes.length > 0 && <ChangeList changes={changes} />}
               {/* Through the same-origin proxy: the backend's /api/v1 paths don't exist on this origin. */}
-              <a href={buildUrl(`api/v1/semantic/proposals/${p.id}/export`)} download className="inline-block text-[12px] font-medium text-accent hover:underline">
+              <a href={buildUrl(`api/v1/semantic/proposals/${p.id}/export`)} download className="inline-flex min-h-11 items-center gap-1 text-[12.5px] font-medium text-accent hover:underline sm:min-h-0">
                 Download this version (YAML)
               </a>
               <Reviews p={p} />
@@ -242,9 +286,10 @@ function Changes({ id }: { id: string }) {
   const q = useProposals(id);
   return (
     <div className="space-y-3">
-      <p className="text-[12.5px] text-muted">
-        Proposed versions of this model, oldest first. Each is validated and immutable, and none is applied anywhere.{" "}
-        {q.data && <>Stored in {q.data.storage} ({q.data.used} of {q.data.capacity} slots used).</>}
+      <p className="text-[13px] leading-relaxed text-body">
+        Suggested new versions of this model, oldest first. Each <Term id="proposal">proposal</Term> is validated and immutable, and none is applied anywhere until
+        it is reviewed.{" "}
+        {q.data && <span className="text-muted">Stored in {q.data.storage} ({q.data.used} of {q.data.capacity} slots used).</span>}
       </p>
       {q.isLoading && <LoadingBlock rows={3} label="Loading proposals" />}
       {q.error && <ErrorState error={q.error} compact />}
@@ -253,9 +298,9 @@ function Changes({ id }: { id: string }) {
           Use <span className="font-medium">Try an edit</span> to propose a version, or compare this model with another.
         </EmptyState>
       )}
-      <ul className="space-y-1.5">{q.data?.proposals.map((p) => <ProposalRow key={p.id} p={p} />)}</ul>
-      <Link href={`/studio/compare`} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent hover:underline">
-        Compare with another model <ArrowRight size={12} aria-hidden />
+      <ul className="space-y-2">{q.data?.proposals.map((p) => <ProposalRow key={p.id} p={p} />)}</ul>
+      <Link href="/studio/compare" className="inline-flex min-h-11 items-center gap-1 text-[12.5px] font-medium text-accent hover:underline sm:min-h-0">
+        Compare with another model <ArrowRight size={13} aria-hidden />
       </Link>
     </div>
   );
@@ -264,12 +309,17 @@ function Changes({ id }: { id: string }) {
 const TABS = ["Contains", "Valid?", "Changes", "YAML", "Try an edit"] as const;
 type Tab = (typeof TABS)[number];
 
-function Glance({ label, value, detail, onClick, tone }: { label: string; value: React.ReactNode; detail: string; onClick: () => void; tone?: string }) {
+function Glance({ label, value, detail, onClick, dot, icon }: { label: string; value: ReactNode; detail: string; onClick: () => void; dot?: string; icon?: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="rounded-[10px] border border-hairline bg-panel p-3 text-left transition-colors duration-[var(--dur-fast)] hover:bg-recessed">
-      <p className="flex items-center gap-1.5 text-[12px] text-muted">{tone && <span aria-hidden className={`h-2 w-2 rounded-full ${tone}`} />}{label}</p>
-      <p className="mt-0.5 text-[15px] font-semibold text-ink">{value}</p>
-      <p className="mt-0.5 text-[11.5px] text-muted">{detail}</p>
+    <button type="button" onClick={onClick}
+      className="min-w-0 rounded-[16px] border border-hairline bg-panel p-3.5 text-left shadow-[var(--shadow-1)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-hairline-strong hover:shadow-[var(--shadow-2)]">
+      <span className="flex items-center gap-1.5 text-[12px] text-muted">
+        {dot && <span aria-hidden className={cx("size-2 rounded-full", dot)} />}
+        {icon}
+        {label}
+      </span>
+      <span className="tnum mt-1 block font-display text-[18px] font-semibold tracking-[-0.02em] text-ink">{value}</span>
+      <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{detail}</span>
     </button>
   );
 }
@@ -279,57 +329,80 @@ export function ModelInspector({ id }: { id: string }) {
   const lib = useModelLibrary();
   const props = useProposals(id);
   const [tab, setTab] = useState<Tab>("Contains");
+  const { spring } = useMotionPresets();
   if (q.isLoading) return <LoadingBlock rows={8} label="Loading model" />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const m = q.data!;
-  const models = ((m.document as { semantic_model?: SemanticModel[] }).semantic_model ?? []);
-  const summaries = lib.data?.models.find((x) => x.id === id)?.models ?? [];
+  const models = semanticModels(m.document);
+  const summaries = lib.data?.models.find((x) => x.id === id)?.models ?? m.models ?? [];
   const totals = summaries.reduce((a, s) => ({ datasets: a.datasets + s.datasets, fields: a.fields + s.fields, relationships: a.relationships + s.relationships, metrics: a.metrics + s.metrics }),
     { datasets: 0, fields: 0, relationships: 0, metrics: 0 });
   const vr = m.validation_report;
   const valid = vr.status === "pass";
   const nProps = props.data?.proposals.length;
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 rounded-[20px] border border-hairline bg-panel p-4 shadow-[var(--shadow-2)] sm:p-5">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-display text-[22px] font-semibold text-ink">{models.map((x) => x.name).join(", ") || m.location}</h2>
-          <Chip>{ORIGIN_LABEL[m.origin] ?? m.origin}</Chip>
+          <h2 className="min-w-0 break-words font-display text-[22px] font-semibold tracking-[-0.02em] text-ink">{models.map((x) => x.name).join(", ") || m.location}</h2>
+          <OriginChip origin={m.origin} />
         </div>
-        {summaries.map((s) => <p key={s.name ?? ""} className="mt-1 max-w-3xl text-[13px] text-body">{modelSentence(s)}</p>)}
+        {summaries.map((s) => <p key={s.name ?? ""} className="mt-1 max-w-3xl text-[13.5px] leading-relaxed text-body">{modelSentence(s)}</p>)}
+        <p className="mt-1 break-all font-mono text-[11.5px] text-muted">{m.location}{m.revision ? ` @ ${m.revision}` : ""}</p>
       </div>
-      <div className="grid gap-2 sm:grid-cols-3" aria-label="Model at a glance">
+      <div className="grid gap-2 sm:grid-cols-3" aria-label="Model at a glance" role="group">
         <Glance label="Contains" onClick={() => setTab("Contains")}
           value={`${totals.metrics} metrics`} detail={`${totals.datasets} datasets · ${totals.fields} fields · ${totals.relationships} relationships`} />
-        <Glance label="Valid?" onClick={() => setTab("Valid?")} tone={valid ? "bg-verified-fill" : "bg-danger-fill"}
+        <Glance label="Valid?" onClick={() => setTab("Valid?")} dot={valid ? "bg-verified-fill" : "bg-danger-fill"}
           value={valid ? "Valid" : `${vr.error_count} errors`}
           detail={`Ossie ${m.ossie_version ?? "?"} schema + lint${vr.warning_count ? ` · ${vr.warning_count} warnings` : ""}`} />
-        <Glance label="Changed?" onClick={() => setTab("Changes")} tone={nProps ? "bg-warning-fill" : undefined}
+        <Glance label="Changed?" onClick={() => setTab("Changes")} dot={nProps ? "bg-warning-fill" : undefined}
           value={nProps === undefined ? "–" : nProps === 0 ? "No proposals" : `${nProps} proposed version${nProps === 1 ? "" : "s"}`}
           detail="Proposals are reviewed, never auto-applied" />
       </div>
       <div role="tablist" aria-label="Model views" className="flex gap-1 overflow-x-auto border-b border-hairline [scrollbar-width:none]">
-        {TABS.map((t) => (
-          <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)}
-            id={`model-tab-${TABS.indexOf(t)}`} aria-controls="model-tabpanel" tabIndex={tab === t ? 0 : -1}
-            onKeyDown={(e) => rovingKeyDown(e, TABS, tab, setTab, "horizontal")}
-            className={`-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] lg:min-h-0 ${tab === t ? "border-accent-fill font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
-            {t}{t === "Valid?" && m.validation_report.findings.length ? ` (${m.validation_report.findings.length})` : ""}
-          </button>
-        ))}
+        {TABS.map((t) => {
+          const on = tab === t;
+          return (
+            <button key={t} role="tab" type="button" aria-selected={on} onClick={() => setTab(t)}
+              id={`model-tab-${TABS.indexOf(t)}`} aria-controls="model-tabpanel" tabIndex={on ? 0 : -1}
+              onKeyDown={(e) => rovingKeyDown(e, TABS, tab, setTab, "horizontal")}
+              className={cx("relative min-h-11 shrink-0 whitespace-nowrap px-3 py-2 text-[13px] transition-colors lg:min-h-0", on ? "font-medium text-ink" : "text-muted hover:text-ink")}>
+              {t}{t === "Valid?" && vr.findings.length ? ` (${vr.findings.length})` : ""}
+              {on && <motion.span layoutId={`model-tab-line-${id}`} transition={spring} aria-hidden className="rv-grad-bg absolute inset-x-2 -bottom-px h-[2px] rounded-full" />}
+            </button>
+          );
+        })}
       </div>
-      <div role="tabpanel" id="model-tabpanel" aria-labelledby={`model-tab-${TABS.indexOf(tab)}`} tabIndex={0} className="rounded-[4px]">
-        {tab === "Contains" && models.map((x) => <Structure key={x.name} model={x} />)}
+      <div role="tabpanel" id="model-tabpanel" aria-labelledby={`model-tab-${TABS.indexOf(tab)}`} tabIndex={0} className="rounded-[8px]">
+        {tab === "Contains" && <div className="space-y-6">{models.map((x) => <Structure key={x.name} model={x} />)}</div>}
         {tab === "YAML" && (
-          <div className="space-y-2">
-            <p className="font-mono text-[11.5px] text-muted">{m.location}{m.revision ? ` @ ${m.revision}` : ""} · sha256 {m.sha256.slice(0, 16)}…</p>
+          <div className="space-y-2.5">
+            <GuidedNote>
+              This is the model file itself, in <Term id="ossie">Apache Ossie</Term> format. You don&apos;t need to read it: the Contains tab shows the same content in plain words.
+            </GuidedNote>
+            <p className="flex flex-wrap items-center gap-1.5 font-mono text-[11.5px] text-muted">
+              <FileCode2 size={13} aria-hidden /> {m.location}{m.revision ? ` @ ${m.revision}` : ""} · sha256 {m.sha256.slice(0, 16)}…
+            </p>
             <CodeView text={m.yaml} label="Model YAML" />
           </div>
         )}
         {tab === "Valid?" && (
-          <div className="space-y-2">
-            <p className="text-[12px] text-muted">revora-ossie-check {m.validation_report.tool_version} · Ossie {m.validation_report.ossie_version} · same validator as the CLI and CI</p>
-            <Findings report={m.validation_report} />
+          <div className="space-y-3">
+            <div className={cx("flex items-start gap-3 rounded-[16px] p-3.5", valid ? "bg-verified-soft" : "bg-danger-soft")}>
+              {valid ? <CheckCircle2 size={20} aria-hidden className="mt-0.5 shrink-0 text-verified" /> : <CircleAlert size={20} aria-hidden className="mt-0.5 shrink-0 text-danger" />}
+              <div className="min-w-0">
+                <p className="font-display text-[15px] font-semibold text-ink">
+                  {valid ? "This model follows the Apache Ossie standard" : `This model has ${vr.error_count} problem${vr.error_count === 1 ? "" : "s"} to fix`}
+                </p>
+                <p className="mt-0.5 text-[13px] text-body">
+                  Any tool that reads <Term id="ossie">Ossie</Term> can load it{valid ? "" : " once the problems below are fixed"}. This covers the model&apos;s format; rules about the
+                  live data itself (<Term id="shacl">SHACL</Term>) run in the Trust centre.
+                </p>
+              </div>
+            </div>
+            <Findings report={vr} />
+            <p className="text-[12px] text-muted">revora-ossie-check {vr.tool_version} · Ossie {vr.ossie_version} · same validator as the CLI and CI</p>
           </div>
         )}
         {tab === "Changes" && <Changes id={id} />}

@@ -1,76 +1,117 @@
-# Revora Design System — "Porcelain & Ink" (proposal v0.1)
+# Revora Design System: Canvas
 
-Status: **Proposal** (Phase 1), now partly superseded. The colour tokens were replaced by the monochrome set in `docs/UI_CLARITY_REDESIGN_REPORT.md` §1 (the graph canvas now follows the theme). The type, spacing and motion rules below still apply.
+Status: **Adopted 2026-12-15.** Concept C ("Canvas") was approved as the product's design
+direction (`docs/UI_REDESIGN.md`). This document replaces the earlier "Porcelain & Ink"
+proposal and the monochrome token set.
 
 ## 1. Principles
 
-1. **Evidence before decoration.** Every number, edge and AI claim traces back to a source row, ontology axiom or semantic metric. The UI shows where things came from as a visible element, not a hidden tooltip.
-2. **Two surfaces, one language.** Work happens on a light *porcelain* workspace. Relationships live on a dark *graph canvas*. The two surfaces share type, spacing and accent hues, so moving between them feels like changing lighting, not changing apps.
-3. **Restraint.** Accents are rare and they mean something. Electric blue marks interactive and selected things. Teal marks things that are verified, governed or validated. Nothing else gets colored.
-4. **Density with calm.** Enterprise users want dense information. Use tight tabular rhythm, hairline rules and generous outer margins, not cards inside cards.
+1. **Understandable first.** A visitor with no knowledge of ontologies, Snowflake or Apache
+   Ossie should understand what Revora does within ten seconds. Lead with plain-English
+   headlines and real examples, then offer depth.
+2. **Complexity is accessible, not removed.** Technical evidence (YAML, SQL, RDF, query IDs)
+   lives in collapsible `Evidence` panels and in Expert mode. It is never deleted.
+3. **Evidence before decoration.** Every number, edge and claim traces back to a live API
+   response. Never invent data, metrics or AI capabilities. Fixture data is always labelled.
+4. **One journey.** Discover → Explore → Investigate → Understand → Verify. Every page answers
+   *Where am I? What am I looking at? Why does it matter? What can I do next?*
+5. **Restraint.** White tiles on a soft canvas, near-black ink, and the signature gradient
+   (indigo → magenta → amber) only for emphasis: a tile's top hairline, the active tab
+   underline, the brand mark, progress. Never gradient body text or gradient-filled cards.
 
-## 2. Color tokens
+## 2. Tokens (app/globals.css)
 
-### Light workspace (default)
-| Token | Hex | Use |
-|---|---|---|
-| `--porcelain-0` | `#FBFBF9` | App background |
-| `--porcelain-1` | `#F4F4F0` | Recessed panels, table header |
-| `--porcelain-2` | `#E8E8E2` | Hairline borders (1px) |
-| `--ink-900` | `#0E1116` | Primary text, headings |
-| `--ink-700` | `#2B313B` | Body text |
-| `--ink-500` | `#5B6472` | Secondary text, labels (AA on porcelain-0) |
-| `--ink-300` | `#A3AAB5` | Disabled, placeholder |
-| `--electric-600` | `#2347FF` | Primary action, focus ring, selection |
-| `--electric-100` | `#E6EBFF` | Selected row / chip background |
-| `--teal-600` | `#0E8F87` | Verified / governed / SHACL-valid |
-| `--teal-100` | `#DDF3F1` | Verified badge background |
-| `--signal-amber` | `#B76E00` | Warning (SHACL warning, cost alert) |
-| `--signal-red` | `#C2362B` | Violation, P1 incident |
+Colours exist **only** as CSS variables in `globals.css`. Components use the Tailwind theme
+names below or `var(--token)`. Hex and rgb literals anywhere else fail
+`src/test/design-tokens.test.ts`, and so do raw Tailwind palette classes (`bg-blue-500`).
 
-### Dark graph canvas
-| Token | Hex | Use |
-|---|---|---|
-| `--canvas-0` | `#0A0D12` | Canvas background |
-| `--canvas-1` | `#121722` | Floating inspector panel |
-| `--canvas-grid` | `#1A2030` | Dot grid (24px pitch) |
-| `--canvas-edge` | `#3A4560` | Default edge stroke |
-| `--canvas-text` | `#E7EAF0` | Labels |
-| `--electric-400` | `#5B7CFF` | Selected node / traversal path |
-| `--teal-400` | `#2EC4B6` | Edges backed by a semantic-view relationship |
+| Purpose | Tailwind / CSS |
+|---|---|
+| Page background | `bg-bg` (soft `#f6f6f9`; dark `#0a0a12`), plus a fixed radial wash on `body::before` |
+| Tile surface | `bg-panel`; recessed wells `bg-recessed`; glass `rv-glass` (header, floating bars) |
+| Lines | `border-hairline`, stronger `border-hairline-strong` |
+| Text | `text-ink` headings and key figures; `text-body` prose; `text-muted` labels (AA); `text-faint` decorative only |
+| Accent (interactive, selected) | `text-accent`, `bg-accent-soft`, `bg-accent-fill` |
+| Signature hues | `var(--indigo)`, `var(--magenta)`, `var(--amber)`; gradient `rv-grad-bg`, `rv-grad-soft`, `rv-grad-text` (display headline fragments only) |
+| Status (text / fill / soft) | `text-verified` `bg-verified-fill` `bg-verified-soft`; `warning`; `danger`; magenta text `text-magenta-ink` |
+| Ontology classes | `var(--class-department)` indigo, `--class-application` ink, `--class-resource` green, `--class-incident` red |
+| Severity | `severityFill()` / `severityInk()` from `components/ui/canvas.tsx`: critical red, high amber, medium magenta, low indigo |
+| Elevation | `shadow-[var(--shadow-1)]` controls, `--shadow-2` tiles, `--shadow-3` overlays and dialogs |
+| Radius | tiles 20px (`rounded-[20px]`), inner wells 14px, controls fully rounded (`rounded-full`) or 10–12px for list rows |
 
-Node classes on the canvas use the **ontology class**, not arbitrary color. Each top-level class gets a *shape* (Application ◆, CloudResource ■, Team ●, Department ⬡, Incident ▲, CostRecord ▬). Hue stays neutral, and only selection, evidence and violation states add color. This keeps the canvas readable with 6+ classes and works for color-blind users.
+Dark mode is a first-class theme (`:root[data-theme="dark"]`). Every component must look
+deliberate in both; test with the theme toggle.
 
-## 3. Typography
+## 3. Type
 
-- **UI / body:** Inter (variable), `font-feature-settings: "ss01","cv11","tnum"` (tabular numbers everywhere).
-- **Display:** Inter Tight 600 at -2% tracking, used for page titles only.
-- **Code / IRIs / SQL:** JetBrains Mono 450.
-- Scale (px): 12 · 13 · 14 (base) · 16 · 20 · 28 · 40. Line-height 1.45 for body, 1.2 for display.
-- IRIs are shown as CURIEs (`rev:Application`), and the full IRI appears when you hover.
+- **Geist** (UI, `font-sans`), **Sora** (display, `font-display`: page titles, tile titles,
+  figures), **Geist Mono** (`font-mono`: identifiers, YAML, SQL, query IDs).
+- Page title 26–30px Sora semibold, tracking −0.025em. Tile title 15px Sora semibold.
+  Body 14–14.5px Geist. Labels 12–13px. Eyebrows 11px uppercase, tracking 0.12–0.14em, muted.
+- Figures always carry context: a big number sits next to a sentence that says what it means
+  ("4 incidents are open, 2 critical"). No oversized numbers without a label.
+- `tnum` (tabular figures) on every number that can change.
 
-## 4. Space, shape, motion
+## 4. Layout
 
-- 4px base grid. Spacing tokens are 4/8/12/16/24/32/48/64.
-- Radius: 6px for controls, 10px for panels, 999px for status chips. No heavy shadows. Elevation is a 1px hairline plus `0 1px 2px rgb(14 17 22 / 0.04)`.
-- Motion: 160ms `cubic-bezier(.2,.7,.2,1)` for UI and 420ms for graph layout transitions. Honor `prefers-reduced-motion`.
+- `PageContainer` (max 1320px, or `wide` 1600px for the graph) and `PageHeader` from
+  `components/ui/primitives.tsx`. `PageHeader` derives breadcrumbs, the title (Guided or
+  Expert wording), the description and the "Why it matters" line from `lib/nav.ts`. Pass
+  props only to override.
+- Bento grids of `Tile`s (`components/ui/canvas.tsx`), 16px gaps. Avoid repeating identical
+  cards; vary tile size by importance. No cards inside cards: use `bg-recessed` wells.
+- End every page with `NextSteps` that link to the next journey stage.
+- Responsive: 360, 390, 430, 768, 1024, 1280, 1440 and 1920px. Zero horizontal overflow.
+  Touch targets of 44px on phones.
 
-## 5. Signature components
+## 5. Experience levels
 
-1. **Evidence Rail.** A right-hand column on every analytical or AI view. It lists each claim with its source chip: `SQL` (the generated semantic-view query, copyable), `ROW` (sample source records), `AXIOM` (OWL/SHACL statement), `DOC` (Cortex Search hit). Teal check means validated, amber means inferred.
-2. **Ontology Lens.** A split view with the OWL class/property tree on the left and the Ossie semantic definition (YAML) on the right. A mapping line joins them, and hovering an ontology property highlights the Ossie field and Snowflake column it maps to.
-3. **Graph Canvas.** A WebGL graph (Sigma.js + Graphology, decided in Phase 3) on `--canvas-0`. It has a floating inspector, path-tracing between two nodes (for example *Incident → Application → CloudResource → CostRecord*) and blast-radius expansion by hop count.
-4. **Investigation Thread.** An AI conversation built from structured steps (question, plan, tool calls, answer). Every tool call can be expanded to show its exact SQL or search query and row counts.
-5. **Shape Report.** SHACL validation results grouped by shape, with focus-node links into the graph.
+`useExperience()` from `lib/experience.ts` returns `{ mode, guided, expert }`. Both levels
+read the same live data.
 
-## 6. Key screens (no placeholder pages)
+| Guided (default) | Expert |
+|---|---|
+| Plain titles (`PageDef.title`), "Why it matters" lines | Technical titles (`expertTitle`) |
+| `GuidedNote` callouts, `Term` explanations lead with plain text | `Term` opens on the technical detail |
+| `Evidence` panels collapsed | `Evidence` panels open |
+| Simplified visuals and recommended next actions | Ontology classes, RDF/OWL/SHACL, Ossie YAML, SQL, query IDs, advanced graph controls |
 
-Only screens backed by real data get built:
-- **Explore**: graph canvas over the live knowledge graph built from Snowflake rows.
-- **Model**: Ontology Lens (OWL ↔ Ossie ↔ Semantic View).
-- **Investigate**: Investigation Thread + Evidence Rail (Cortex Agent).
-- **Govern**: SHACL Shape Report + semantic-view lineage.
+Helpers: `GuidedOnly`, `ExpertOnly`, `ByMode`, `GuidedNote`, `Term`, `Evidence`.
 
-## 7. Accessibility
+## 6. Glossary terms
 
-WCAG 2.2 AA contrast for all text tokens on their intended surfaces. Every interaction works from the keyboard, including graph node focus order by degree. Every graph view has an equivalent data table ("View as table").
+Wrap technical words with `<Term id="semantic-view">Semantic View</Term>`. Definitions live
+in `lib/glossary.ts` (plain sentence, real example, technical detail, link). Add a term there
+rather than writing ad-hoc tooltips.
+
+## 7. Motion
+
+`motion/react` with the presets from `useMotionPresets()` (spring for layout and selection,
+`fade` for content). Use motion to explain: page transitions, number count-ups
+(`AnimatedNumber`), shared-layout tab indicators, relationship paths drawing along their
+route, impact propagating hop by hop, and inspector panels sliding in. Everything respects
+`prefers-reduced-motion`. No decorative floating objects. Loading states are shaped
+skeletons (`Skeleton`, `.rv-skeleton`), not spinners.
+
+## 8. Components
+
+`components/ui/canvas.tsx`: `Tile`, `Reveal`, `Term`, `Evidence`, `GuidedNote`,
+`GuidedOnly`/`ExpertOnly`/`ByMode`, `NextSteps`, `ExperienceSwitch`, `Segmented`,
+`AnimatedNumber`, `severityFill`/`severityInk`.
+`components/ui/primitives.tsx`: `PageHeader`, `PageContainer`, `Panel`, `Chip`, `Stat`,
+`Button`, `Skeleton`, `LoadingBlock`, `EmptyState`, `Mono`.
+`components/ui/states.tsx`: `ErrorState` (real backend error codes, never replaced by
+fixture data), `ProvenanceBar`.
+
+## 9. Accessibility
+
+WCAG 2.2 AA intent: 4.5:1 text contrast, visible focus (`--focus` ring), keyboard paths for
+every interaction (graph nodes are focusable, Enter selects, Escape clears), landmarks and
+headings in order, `aria-live` for asynchronous results, colour never the only signal.
+Axe runs in `e2e/a11y.spec.ts`.
+
+## 10. Onboarding
+
+`components/onboarding/Tour.tsx`: an optional, non-blocking coach card. Pages mark the live
+element each step explains with `data-tour`: `posture` (Overview), `graph` (Explore),
+`impact` (Investigate), `models` (Semantic Studio), `reconciliation` (Governance).

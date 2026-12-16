@@ -1,0 +1,32 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://127.0.0.1:3100",
+      "localStorage": [
+        {
+          "name": "revora.tour",
+          "value": "done"
+        }
+      ]
+    },
+    {
+      "origin": "http://127.0.0.1:3101",
+      "localStorage": [
+        {
+          "name": "revora.tour",
+          "value": "done"
+        }
+      ]
+    },
+    {
+      "origin": "http://127.0.0.1:3102",
+      "localStorage": [
+        {
+          "name": "revora.tour",
+          "value": "done"
+        }
+      ]
+    }
+  ]
+}

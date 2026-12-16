@@ -163,9 +163,43 @@
    "total_instances": 12
   }
  ],
+ "datatype_properties": [
+  {
+   "comment": "The record's identifier in its Snowflake source table.",
+   "domain": "BusinessEntity",
+   "iri": "https://revora.dev/ontology#entityId",
+   "label": "entity id",
+   "name": "entityId",
+   "range": "xsd:string"
+  },
+  {
+   "comment": "When the incident was opened.",
+   "domain": "Incident",
+   "iri": "https://revora.dev/ontology#openedAt",
+   "label": "opened at",
+   "name": "openedAt",
+   "range": "xsd:dateTime"
+  },
+  {
+   "comment": "CRITICAL, HIGH, MEDIUM or LOW (checked by the SHACL shape rsh:IncidentSeverity).",
+   "domain": "Incident",
+   "iri": "https://revora.dev/ontology#severity",
+   "label": "severity",
+   "name": "severity",
+   "range": "xsd:string"
+  },
+  {
+   "comment": "The incident's lifecycle status; RESOLVED and CLOSED count as resolved.",
+   "domain": "Incident",
+   "iri": "https://revora.dev/ontology#status",
+   "label": "status",
+   "name": "status",
+   "range": "xsd:string"
+  }
+ ],
  "findings": [],
  "instance_counts_provenance": {
-  "generated_at": "2026-12-11T05:16:40+00:00",
+  "generated_at": "2026-12-16T20:26:27+00:00",
   "notes": [
    "LOCAL DEVELOPMENT FIXTURE: synthetic data, not read from Snowflake."
   ],
@@ -176,10 +210,21 @@
    "REVORA_DB.CORE.INCIDENTS",
    "REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS"
   ],
+  "query_ids": [],
   "source": "fixture",
   "truncated": false
  },
  "properties": [
+  {
+   "domain": "TechnologyAsset",
+   "inverse_of": "affects",
+   "iri": "https://revora.dev/ontology#affectedBy",
+   "label": "affected by",
+   "name": "affectedBy",
+   "range": "OperationalEvent",
+   "relationship_codes": [],
+   "transitive": false
+  },
   {
    "domain": "OperationalEvent",
    "inverse_of": null,
@@ -214,6 +259,7 @@
    "range": "OrganizationUnit",
    "relationship_codes": [
     "BELONGS_TO",
+    "OWNEDBY",
     "OWNED_BY"
    ],
    "transitive": false
@@ -249,5 +295,5 @@
  "roots": [
   "BusinessEntity"
  ],
- "triple_count": 69
+ "triple_count": 125
 }

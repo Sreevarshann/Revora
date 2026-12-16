@@ -17,7 +17,7 @@ import scenarios from "@/test/recorded/shacl_scenarios.json";
 import triples from "@/test/recorded/triples_atlas.json";
 import { mockFetch, renderWithQuery, textBody } from "@/test/utils";
 
-import { classTree, isAbstract, propertiesFor, shapeBlocks, turtleBlock } from "../ontology/lab";
+import { attributesFor, classTree, isAbstract, propertiesFor, shapeBlocks, turtleBlock } from "../ontology/lab";
 import { OntologyLab } from "../ontology/OntologyLab";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => "/ontology" }));
@@ -44,6 +44,17 @@ describe("Ontology Lab helpers", () => {
     const owned = props.find((p) => p.property.name === "ownedBy" && p.direction === "out");
     expect(owned).toMatchObject({ declaredOn: "TechnologyAsset", inherited: true });
     expect(props.find((p) => p.property.name === "affects")).toMatchObject({ direction: "in", declaredOn: "TechnologyAsset" });
+  });
+
+  it("lists datatype properties with the class they are inherited from", () => {
+    const incident = attributesFor(cls("Incident"), onto.datatype_properties ?? []);
+    expect(incident.map((a) => [a.attr.name, a.declaredOn, a.inherited])).toEqual([
+      ["openedAt", "Incident", false],
+      ["severity", "Incident", false],
+      ["status", "Incident", false],
+      ["entityId", "BusinessEntity", true],
+    ]);
+    expect(attributesFor(cls("Department"), onto.datatype_properties ?? []).map((a) => a.attr.range)).toEqual(["xsd:string"]);
   });
 
   it("extracts a Turtle statement and a shape with its node shape", () => {

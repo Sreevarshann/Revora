@@ -23,6 +23,7 @@ from ..schemas import (
     InferenceOut,
     InferencesOut,
     OntologyClassOut,
+    OntologyDatatypePropertyOut,
     OntologyOut,
     OntologyPropertyOut,
     RelationshipTypeOut,
@@ -91,6 +92,7 @@ def ontology(
     return OntologyOut(
         classes=_classes(c, counts),
         properties=[OntologyPropertyOut(**p.__dict__) for p in o.properties.values()],
+        datatype_properties=[OntologyDatatypePropertyOut(**a.__dict__) for a in o.datatype_properties.values()],
         roots=o.roots(),
         triple_count=o.triple_count,
         findings=findings(o.findings),

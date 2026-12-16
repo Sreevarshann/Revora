@@ -12,7 +12,7 @@ const phone = (name: string) => name === "phone";
 
 test("A. a first-time visitor understands what this is and that the data is synthetic", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Enterprise semantic intelligence, demonstrated");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Enterprise Ontology & Semantic Intelligence");
   await expect(page.getByRole("status").filter({ hasText: "Fixture data" }).first()).toBeVisible();
   await expect(page.getByText("Fixture data · not Snowflake").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Right now" })).toBeVisible();

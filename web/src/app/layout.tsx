@@ -12,16 +12,16 @@ const ui = Geist({ subsets: ["latin"], variable: "--font-ui", display: "swap" })
 const display = Sora({ subsets: ["latin"], variable: "--font-display-face", weight: ["500", "600", "700"], display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-code", display: "swap" });
 
-const DESCRIPTION = "Enterprise semantic intelligence: ontology graph, Apache Ossie models and Snowflake semantic views.";
+const DESCRIPTION = "Enterprise ontology and semantic intelligence: RDF/OWL/SHACL knowledge graph, Apache Ossie models and governed Snowflake Semantic Views.";
 
 export const metadata: Metadata = {
   // Absolute URLs for the social preview; on Vercel without REVORA_SITE_URL, Next.js falls back to the deployment URL.
   ...(process.env.REVORA_SITE_URL ? { metadataBase: new URL(process.env.REVORA_SITE_URL) } : {}),
-  title: { default: "Revora", template: "%s · Revora" },
+  title: { default: "Revora — Enterprise Ontology & Semantic Intelligence", template: "%s · Revora" },
   description: DESCRIPTION,
   applicationName: "Revora",
-  openGraph: { type: "website", siteName: "Revora", title: "Revora — Enterprise Semantic Intelligence", description: DESCRIPTION },
-  twitter: { card: "summary_large_image", title: "Revora — Enterprise Semantic Intelligence", description: DESCRIPTION },
+  openGraph: { type: "website", siteName: "Revora", title: "Revora — Enterprise Ontology & Semantic Intelligence", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "Revora — Enterprise Ontology & Semantic Intelligence", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

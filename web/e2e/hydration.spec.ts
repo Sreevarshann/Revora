@@ -8,7 +8,7 @@ import { SIGNIN_SITE, sessionCookie } from "./helpers";
  * server's defaults: a saved graph mode, the Expert level and a Mac (whose shortcut label the
  * server cannot know). Any React hydration error, other console error or uncaught exception fails.
  */
-const ROUTES = ["/", "/ontology", "/explorer", "/intelligence", "/bridge", "/semantic-views", "/studio", "/studio/compare", "/studio/roundtrip", "/governance", "/system", "/signin"];
+const ROUTES = ["/", "/ontology", "/explorer", "/intelligence", "/bridge", "/semantic-views", "/studio", "/studio/compare", "/studio/roundtrip", "/studio/interop", "/governance", "/system", "/signin"];
 
 function watch(page: Page) {
   const problems: string[] = [];

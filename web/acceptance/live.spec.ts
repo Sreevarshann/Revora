@@ -9,7 +9,7 @@ const EXPECTED = {
   total_incidents: 5, unresolved_incidents: 4, resolved_incidents: 1, critical_incidents: 2,
   high_incidents: 1, medium_incidents: 1, low_incidents: 1, unresolved_critical_incidents: 2,
 };
-const ROUTES = ["/", "/ontology", "/explorer", "/intelligence", "/bridge", "/semantic-views", "/studio", "/studio/compare", "/studio/roundtrip", "/governance", "/system", "/signin"];
+const ROUTES = ["/", "/ontology", "/explorer", "/intelligence", "/bridge", "/semantic-views", "/studio", "/studio/compare", "/studio/roundtrip", "/studio/interop", "/governance", "/system", "/signin"];
 const LIVE_PANEL_ROUTES = ["/", "/ontology", "/explorer", "/intelligence", "/semantic-views", "/governance", "/system"];
 
 function watch(page: Page) {

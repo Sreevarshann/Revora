@@ -107,6 +107,14 @@ export const AREAS: AreaDef[] = [
         description: "The Git model, Snowflake's semantic view and Snowflake's export of it, compared side by side.",
         why: "Proves a definition is not lost or altered when it moves between systems.",
       },
+      {
+        href: "/studio/interop",
+        label: "Interoperability",
+        title: "Why metrics survive the trip into Snowflake",
+        expertTitle: "Metric interoperability",
+        description: "The Ossie 0.1.1 metric limitation found in testing, the model-level fix, and the Snowflake execution evidence for the models tested.",
+        why: "A definition is only shared if it means the same thing after it moves; this shows where that holds and where it does not.",
+      },
     ],
   },
   {

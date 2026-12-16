@@ -23,6 +23,29 @@ function watch(page: Page) {
   return problems;
 }
 
+/**
+ * Load a route, backing off when the API's per-client rate limit answers 429. Sweeps reload many
+ * pages back to back, faster than a person, and the limiter is a security control the tests must
+ * not weaken. A page that is still rate-limited after the retries keeps its problems and fails.
+ */
+async function gotoWithinRateLimit(page: Page, route: string, problems: string[]) {
+  for (let attempt = 1; ; attempt++) {
+    const before = problems.length;
+    let retryAfter = 0;
+    const on429 = (r: { status(): number; headers(): Record<string, string> }) => {
+      if (r.status() === 429) retryAfter = Math.max(retryAfter, Number(r.headers()["retry-after"] ?? 5));
+    };
+    page.on("response", on429);
+    await page.goto(route);
+    await expect(page.locator("h1")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    page.off("response", on429);
+    if (!retryAfter || attempt === 4) return;
+    problems.splice(before);
+    await page.waitForTimeout(Math.min(retryAfter, 30) * 1000);
+  }
+}
+
 const firstVisit = async (page: Page) => page.addInitScript(() => localStorage.setItem("revora.tour", "done"));
 
 test.describe("API on live Snowflake", () => {
@@ -165,14 +188,14 @@ test("guided tour: a first-time visitor can walk all seven steps", async ({ page
 
 for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["tablet", { width: 768, height: 1024 }]] as const) {
   test(`${name}: every page fits without horizontal overflow, light and dark`, async ({ page }) => {
+    test.setTimeout(600_000); // room for rate-limit back-off across 2 themes × every route
     await firstVisit(page);
     await page.setViewportSize(viewport);
     const problems = watch(page);
     for (const theme of ["light", "dark"]) {
       await page.addInitScript((t) => localStorage.setItem("revora-theme", t), theme);
       for (const route of ROUTES) {
-        await page.goto(route);
-        await expect(page.locator("h1")).toBeVisible();
+        await gotoWithinRateLimit(page, route, problems);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `${route} ${theme}`).toBeLessThanOrEqual(0);

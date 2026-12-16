@@ -27,3 +27,5 @@ export const focused = (page: Page) => page.locator("*:focus");
 
 /** The web stack with sign-in enabled (placeholder Supabase settings); see playwright.config.ts. */
 export const SIGNIN_SITE = "http://127.0.0.1:3103";
+/** The local stand-in for Supabase Auth behind SIGNIN_SITE (e2e/fake-gotrue.mjs). */
+export const FAKE_GOTRUE_PORT = 8199;

@@ -20,7 +20,7 @@ function expiry(expiresAt: number | null): string | null {
 }
 
 /** Who the backend says you are. Roles come from the verified token, never from the browser. */
-export function Account({ email }: { email: string | null }) {
+export function Account({ email, signOutRefused = false }: { email: string | null; signOutRefused?: boolean }) {
   const who = useWhoAmI();
   const held = new Set(who.data?.roles ?? []);
   const known = new Set(ROLES.map((r) => r.id));
@@ -31,6 +31,11 @@ export function Account({ email }: { email: string | null }) {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <Tile title="Identity" icon={<UserRound size={15} />} accent>
           <div aria-live="polite" className="space-y-3">
+            {signOutRefused && (
+              <p role="alert" className="text-[13px] text-danger">
+                Sign-out was refused because the request did not come from this site, so you are still signed in. Use the Sign out button on this page.
+              </p>
+            )}
             {email && <p className="text-[14px] text-body">Signed in as <span className="font-medium text-ink">{email}</span></p>}
             {who.isLoading && <LoadingBlock rows={2} />}
             {who.error && <ErrorState error={who.error} compact />}

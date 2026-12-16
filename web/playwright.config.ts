@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { SIGNIN_SITE } from "./e2e/helpers";
+import { FAKE_GOTRUE_PORT, SIGNIN_SITE } from "./e2e/helpers";
 
 /*
  * End-to-end tests (Mission 4). Everything here runs against the labelled synthetic FIXTURE
@@ -70,7 +70,8 @@ export default defineConfig({
   ],
   webServer: [api(8100), api(8101, "REVORA_DATA_SOURCE=fixture REVORA_DEV_ROLE=semantic_model_editor"),
     api(8102, "REVORA_DATA_SOURCE=snowflake"), web(3100, 8100), web(3101, 8101), web(3102, 8102),
-    // Sign-in enabled with placeholder Supabase settings, for the form's CSRF check (signin.spec.ts).
-    // The test address fails validation before any Supabase call, so nothing leaves the machine.
-    web(3103, 8100, `SUPABASE_URL=https://supabase.invalid SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e REVORA_SITE_URL=${SIGNIN_SITE}`)],
+    // Sign-in enabled against a local stand-in for Supabase Auth (e2e/fake-gotrue.mjs), for the
+    // sign-in CSRF check and the sign-out lifecycle (signin.spec.ts). Nothing leaves the machine.
+    { command: `node e2e/fake-gotrue.mjs ${FAKE_GOTRUE_PORT}`, url: `http://127.0.0.1:${FAKE_GOTRUE_PORT}/__state`, reuseExistingServer: !CI, timeout: 10_000 },
+    web(3103, 8100, `SUPABASE_URL=http://127.0.0.1:${FAKE_GOTRUE_PORT} SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e REVORA_SITE_URL=${SIGNIN_SITE}`)],
 });

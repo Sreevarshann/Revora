@@ -41,7 +41,7 @@ def build(onto, edges):
 # ------------------------------------------------------------------ axioms
 def test_project_ontology_axioms(onto):
     assert onto.valid, onto.findings
-    assert onto.version == "0.2.0" and onto.version_iri == "https://revora.dev/ontology/0.2.0"
+    assert onto.version == "0.3.0" and onto.version_iri == "https://revora.dev/ontology/0.3.0"
     assert ("Application", "Incident") in onto.disjoint and ("OperationalEvent", "TechnologyAsset") in onto.disjoint
     assert onto.disjoint_with("Department", "Application")
     assert onto.disjoint_with("Incident", "TechnologyAsset")  # via OperationalEvent
@@ -180,3 +180,57 @@ def test_inferences_reject_unknown_entity_and_rule(client: TestClient):
     assert client.get("/api/v1/ontology/inferences", params={"entity": "Nope:1"}).status_code == 404
     assert client.get("/api/v1/ontology/inferences", params={"rule": "owl-dl"}).status_code == 404
     assert client.get("/api/v1/ontology/inferences", params={"limit": 501}).status_code == 422
+
+
+def test_datatype_properties_are_declared_with_domain_and_xsd_range(onto):
+    attrs = onto.datatype_properties
+    assert {k: (a.domain, a.range) for k, a in attrs.items()} == {
+        "entityId": ("BusinessEntity", "xsd:string"),
+        "severity": ("Incident", "xsd:string"),
+        "status": ("Incident", "xsd:string"),
+        "openedAt": ("Incident", "xsd:dateTime"),
+    }
+    assert not set(attrs) & set(onto.properties)
+    assert onto.findings == []
+
+
+@pytest.mark.parametrize(
+    ("ttl", "code"),
+    [
+        ("rev:x a owl:DatatypeProperty ; rdfs:domain rev:Nope .", "O011"),
+        ("rev:x a owl:DatatypeProperty, owl:ObjectProperty ; rdfs:domain rev:A ; rdfs:range rev:B .", "O019"),
+    ],
+)
+def test_datatype_property_checks(ttl, code):
+    assert code in {f.code for f in parse_ontology(PREFIX + ttl).findings}
+
+
+def test_datatype_properties_add_no_inferred_facts(onto):
+    """The reasoner's rules apply to object properties only, so the 0.3.0 attribute
+    declarations change nothing it derives."""
+    without = parse_ontology(
+        onto.rdf.serialize(format="turtle").replace("owl:DatatypeProperty", "owl:AnnotationProperty")
+        if onto.rdf is not None
+        else ""
+    )
+    assert without.datatype_properties == {}
+    g = EntityGraph(onto)
+    g.add_node("Incident", {"INCIDENT_ID": "I1", "TITLE": "t"}, "INCIDENT_ID", "T")
+    g.add_node("Application", {"APPLICATION_ID": "A1", "NAME": "a"}, "APPLICATION_ID", "T")
+    g.add_edge("Incident:I1", "Application:A1", "AFFECTS", Evidence("relationship_table", "ER"))
+    g2 = EntityGraph(without)
+    g2.add_node("Incident", {"INCIDENT_ID": "I1", "TITLE": "t"}, "INCIDENT_ID", "T")
+    g2.add_node("Application", {"APPLICATION_ID": "A1", "NAME": "a"}, "APPLICATION_ID", "T")
+    g2.add_edge("Incident:I1", "Application:A1", "AFFECTS", Evidence("relationship_table", "ER"))
+    a, b = reason(onto, g), reason(without, g2)
+    assert a.inferred and set(a.inferred) == set(b.inferred)
+
+
+def test_ontology_endpoint_lists_datatype_properties(client: TestClient):
+    body = client.get("/api/v1/ontology").json()
+    assert {a["name"]: a["range"] for a in body["datatype_properties"]} == {
+        "entityId": "xsd:string",
+        "openedAt": "xsd:dateTime",
+        "severity": "xsd:string",
+        "status": "xsd:string",
+    }

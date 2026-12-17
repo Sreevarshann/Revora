@@ -181,11 +181,13 @@ describe("trust centre", () => {
     await waitFor(() => expect(within(verdicts).getByText("All 8 governed metrics agree")).toBeInTheDocument());
     expect(within(verdicts).getByRole("link", { name: /Metrics/ })).toHaveAttribute("href", "#reconciliation");
     await waitFor(() => expect(within(verdicts).getByText(/2 of 3 checks pass, 1 warning/)).toBeInTheDocument());
-    expect(within(verdicts).getByText("50 facts inferred, no contradictions")).toBeInTheDocument();
+    // The reasoning verdict comes from a separate query: wait for it rather than assume it landed
+    // with the quality one (a race under full-suite load).
+    expect(await within(verdicts).findByText("50 facts inferred, no contradictions")).toBeInTheDocument();
 
     const rec = document.getElementById("reconciliation")!;
     expect(rec).toHaveAttribute("data-tour", "reconciliation");
-    expect(within(rec).getAllByText("agree")).toHaveLength(8);
+    expect(await within(rec).findAllByText("agree")).toHaveLength(8);
     expect(within(rec).queryByText("01native-qid")).not.toBeInTheDocument(); // collapsed in Guided mode
     await userEvent.click(within(rec).getByRole("button", { name: /Show the queries and definitions/ }));
     expect(within(rec).getByText("01core-qid")).toBeInTheDocument();
@@ -210,7 +212,7 @@ describe("trust centre", () => {
 
     const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(res.violations.map((v) => v.id)).toEqual([]);
-  });
+  }, 20_000); // axe over the whole Trust centre is slow under a loaded CPU
 
   it("never asks the native semantic view on fixture data, and says so", async () => {
     const { calls } = mockFetch(routes({ "incidents/summary": summary }));

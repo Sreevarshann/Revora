@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from rdflib import OWL, RDF, RDFS, Graph, Literal, Namespace, URIRef
+from rdflib import OWL, RDF, RDFS, XSD, Graph, Literal, Namespace, URIRef
 from rdflib.collection import Collection
 
 REV = Namespace("https://revora.dev/ontology#")
@@ -43,6 +43,18 @@ class OntologyProperty:
 
 
 @dataclass
+class OntologyDatatypeProperty:
+    """An owl:DatatypeProperty: a literal-valued attribute such as rev:severity."""
+
+    iri: str
+    name: str
+    label: str
+    comment: str | None
+    domain: str | None
+    range: str | None  # prefixed XSD datatype, e.g. "xsd:string"
+
+
+@dataclass
 class Finding:
     code: str
     severity: str  # error | warning
@@ -60,6 +72,7 @@ class Ontology:
     disjoint: list[tuple[str, str]] = field(default_factory=list)  # unordered pairs, sorted
     version: str | None = None
     version_iri: str | None = None
+    datatype_properties: dict[str, OntologyDatatypeProperty] = field(default_factory=dict)
 
     def disjoint_with(self, a: str, b: str) -> bool:
         """True if a and b (or any of their asserted superclasses) are declared disjoint."""
@@ -175,6 +188,20 @@ def parse_ontology(text: str, *, fmt: str = "turtle") -> Ontology:
             inferred_only=any(str(o).lower() == "true" for o in g.objects(s, REV.inferredOnly)),
             inverse_codes=sorted(str(o).strip().upper() for o in g.objects(s, REV.inverseRelationshipCode)),
         )
+    attrs: dict[str, OntologyDatatypeProperty] = {}
+    for s in sorted(set(g.subjects(RDF.type, OWL.DatatypeProperty)), key=str):
+        if not isinstance(s, URIRef):
+            continue
+        dom = next((o for o in g.objects(s, RDFS.domain) if isinstance(o, URIRef)), None)
+        rng = next((o for o in g.objects(s, RDFS.range) if isinstance(o, URIRef)), None)
+        attrs[_local(s)] = OntologyDatatypeProperty(
+            iri=str(s),
+            name=_local(s),
+            label=_text(g, s, RDFS.label) or _local(s),
+            comment=_text(g, s, RDFS.comment),
+            domain=_local(dom) if dom else None,
+            range=f"xsd:{_local(rng)}" if rng and str(rng).startswith(str(XSD)) else (str(rng) if rng else None),
+        )
     pairs: set[tuple[str, str]] = set()
     for a, b in g.subject_objects(OWL.disjointWith):
         if isinstance(a, URIRef) and isinstance(b, URIRef):
@@ -196,6 +223,7 @@ def parse_ontology(text: str, *, fmt: str = "turtle") -> Ontology:
         disjoint=sorted(pairs),
         version=version,
         version_iri=viri,
+        datatype_properties=attrs,
     )
     onto.findings = validate(onto)
     return onto
@@ -259,6 +287,11 @@ def validate(onto: Ontology) -> list[Finding]:
                     )
                 )
             seen_codes[code] = prop.name
+    for attr in onto.datatype_properties.values():
+        if attr.domain is not None and attr.domain not in onto.classes:
+            out.append(Finding("O011", "error", f"property {attr.name} domain {attr.domain} is not a class", attr.name))
+        if attr.name in onto.properties:
+            out.append(Finding("O019", "error", f"{attr.name} is both an object and a datatype property", attr.name))
     for prop in onto.properties.values():
         inv = onto.properties.get(prop.inverse_of or "")
         if inv and (inv.domain, inv.range) != (prop.range, prop.domain):

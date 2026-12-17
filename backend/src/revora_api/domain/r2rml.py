@@ -1,5 +1,13 @@
-"""W3C R2RML mapping (ontology/mappings.r2rml.ttl): parsing, consistency checks, and a small
-evaluator used by tests and the model bridge.
+"""W3C R2RML mappings: parsing, consistency checks, and a small evaluator used by tests and the
+model bridge.
+
+There are two mappings because the two data sources really differ:
+- `ontology/mappings.r2rml.ttl` describes the live Snowflake schema (INCIDENT_TITLE, and the
+  relationship view's SOURCE_CLASS / SOURCE_ID / RELATIONSHIP / TARGET_CLASS / TARGET_ID, where a
+  `supports` row is the inverse of `runsOn`);
+- `ontology/mappings.fixture.r2rml.ttl` describes the labelled local fixture (TITLE and the
+  older SOURCE_ENTITY_* names).
+The backend serves the one that matches its data source.
 
 The mapping is checked against three other sources of truth:
 - the ontology: classes, properties, and domain/range via the IRI templates;
@@ -24,7 +32,13 @@ from urllib.parse import quote
 from rdflib import RDF, RDFS, XSD, Graph, Literal, Namespace, URIRef
 from rdflib.term import Node as RdfNode
 
-from ..contracts import ENTITY_TABLES, RELATIONSHIP_CANDIDATES, RELATIONSHIPS_TABLE, TYPE_ALIASES
+from ..contracts import (
+    ENTITY_TABLES,
+    RELATIONSHIP_CANDIDATES,
+    RELATIONSHIP_VERIFIED_COLUMNS,
+    RELATIONSHIPS_TABLE,
+    TYPE_ALIASES,
+)
 from .graph import GraphFinding
 from .ontology import Ontology
 from .shacl import DATA, REV, _timestamp
@@ -171,6 +185,8 @@ def column_status(table_fqn: str | None, column: str) -> str:
                 return "verified"
             return "candidate" if col in (*t.id_columns, *t.label_columns) else "unknown"
     if bare == RELATIONSHIPS_TABLE:
+        if col in RELATIONSHIP_VERIFIED_COLUMNS:
+            return "verified"
         return "candidate" if any(col in c for c in RELATIONSHIP_CANDIDATES.values()) else "unknown"
     return "unknown"
 
@@ -245,15 +261,27 @@ def validate_mapping(maps: list[TriplesMapSpec], onto: Ontology) -> MappingRepor
                 onto.properties[p] for p in (_local(URIRef(o.predicate)) for o in m.objects) if p in onto.properties
             ]
             target_cls = next((c for o in m.objects if (c := template_class(o.template))), None)
+            # A map whose subject comes from the row's *target* id reads the inverse direction:
+            # `X supports Y` asserts `Y runsOn X`, so it must filter on the property's inverse codes
+            # and swap the source and target types.
+            subject_cols = set(_template_columns(m.subject_template))
+            inverse = bool(subject_cols & set(RELATIONSHIP_CANDIDATES["target_id"]))
+            prop = props[0] if props else None
+            codes = (prop.inverse_codes if inverse else prop.relationship_codes) if prop else []
+            src_cls, tgt_cls = (target_cls, subj_cls) if inverse else (subj_cls, target_cls)
             want = {
-                "RELATIONSHIP_TYPE": sorted(props[0].relationship_codes) if props else [],
-                "SOURCE_ENTITY_TYPE": _aliases(subj_cls or ""),
-                "TARGET_ENTITY_TYPE": _aliases(target_cls or ""),
+                "relationship": sorted(codes),
+                "source_type": _aliases(src_cls or ""),
+                "target_type": _aliases(tgt_cls or ""),
             }
-            for col, expected in want.items():
-                got = sorted(filters.get(col, []))
+            for role, expected in want.items():
+                cols = [c for c in filters if c in RELATIONSHIP_CANDIDATES[role]]
+                if len(cols) != 1:
+                    err("R006", f"expected one {role} filter, found {cols or 'none'}", m.name)
+                    continue
+                got = sorted(filters[cols[0]])
                 if got != expected:
-                    err("R006", f"{col} filter {got} should be {expected}", m.name)
+                    err("R006", f"{cols[0]} filter {got} should be {expected}", m.name)
 
         for col in dict.fromkeys(c.upper() for c in used_cols):
             status = column_status(table, col)

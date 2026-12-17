@@ -114,7 +114,8 @@ class Settings(BaseSettings):
     repo_root: Path = REPO_ROOT
     ontology_path: Path = REPO_ROOT / "ontology" / "revora.ttl"
     shapes_path: Path = REPO_ROOT / "ontology" / "shapes.ttl"
-    mappings_path: Path = REPO_ROOT / "ontology" / "mappings.r2rml.ttl"
+    mappings_path: Path = REPO_ROOT / "ontology" / "mappings.r2rml.ttl"  # live Snowflake schema
+    fixture_mappings_path: Path = REPO_ROOT / "ontology" / "mappings.fixture.r2rml.ttl"  # labelled fixture
     semantic_dir: Path = REPO_ROOT / "semantic"
     captures_dir: Path = REPO_ROOT / "snowflake" / "captures"
     ossie_schema_path: Path = REPO_ROOT / "vendor" / "ossie-0.1.1" / "osi-schema.json"
@@ -188,6 +189,11 @@ class Settings(BaseSettings):
                 "Supabase proposal storage needs REVORA_AUTH_MODE=oidc (row-level security uses the caller's token)"
             )
         return self
+
+    @property
+    def active_mappings_path(self) -> Path:
+        """The R2RML mapping for the schema this backend actually reads."""
+        return self.fixture_mappings_path if self.data_source is DataSource.FIXTURE else self.mappings_path
 
     def snowflake_missing(self) -> list[str]:
         """Names of the settings still needed to reach Snowflake (empty when complete)."""

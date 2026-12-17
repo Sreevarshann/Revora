@@ -94,7 +94,7 @@ describe("overview", () => {
   it("tells the live story on fixture data, labels it, and has no axe violations", async () => {
     mockFetch({ ...base, "incidents/summary": summary, "incidents/summary/native": notConfigured });
     const { container } = renderWithQuery(<Overview />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Enterprise semantic intelligence, demonstrated");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Enterprise Ontology & Semantic Intelligence");
     expect(await screen.findByText((_, el) => el?.tagName === "P" && /^4 incidents are open, 2 critical\. 2 resolved of 6 recorded\.$/.test(el.textContent ?? ""))).toBeInTheDocument();
     expect(screen.getAllByText(/Fixture data · not Snowflake/).length).toBeGreaterThan(0);
     const rightNow = screen.getByRole("region", { name: "Right now" });

@@ -2603,6 +2603,65 @@
     "title": "OntologyClassOut",
     "type": "object"
    },
+   "OntologyDatatypePropertyOut": {
+    "properties": {
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     },
+     "domain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain"
+     },
+     "iri": {
+      "title": "Iri",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "range": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Range"
+     }
+    },
+    "required": [
+     "name",
+     "iri",
+     "label",
+     "comment",
+     "domain",
+     "range"
+    ],
+    "title": "OntologyDatatypePropertyOut",
+    "type": "object"
+   },
    "OntologyOut": {
     "properties": {
      "classes": {
@@ -2610,6 +2669,14 @@
        "$ref": "#/components/schemas/OntologyClassOut"
       },
       "title": "Classes",
+      "type": "array"
+     },
+     "datatype_properties": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/OntologyDatatypePropertyOut"
+      },
+      "title": "Datatype Properties",
       "type": "array"
      },
      "findings": {

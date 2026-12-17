@@ -1743,10 +1743,30 @@ export interface components {
             /** Total Instances */
             total_instances: number | null;
         };
+        /** OntologyDatatypePropertyOut */
+        OntologyDatatypePropertyOut: {
+            /** Comment */
+            comment: string | null;
+            /** Domain */
+            domain: string | null;
+            /** Iri */
+            iri: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Range */
+            range: string | null;
+        };
         /** OntologyOut */
         OntologyOut: {
             /** Classes */
             classes: components["schemas"]["OntologyClassOut"][];
+            /**
+             * Datatype Properties
+             * @default []
+             */
+            datatype_properties: components["schemas"]["OntologyDatatypePropertyOut"][];
             /** Findings */
             findings: components["schemas"]["Finding"][];
             instance_counts_provenance: components["schemas"]["Provenance"] | null;

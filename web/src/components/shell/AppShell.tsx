@@ -254,7 +254,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <footer className="border-t border-hairline">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 text-[12px] text-muted">
           <span className="flex items-center gap-1.5">
-            <RevoraMark size={14} /> Revora · enterprise semantic intelligence
+            <RevoraMark size={14} /> Revora · enterprise ontology & semantic intelligence
           </span>
           <span>Synthetic IT-operations data · read-only workspace</span>
         </div>

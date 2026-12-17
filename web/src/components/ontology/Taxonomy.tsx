@@ -4,7 +4,7 @@ import { ArrowRight, GitFork, Layers, Link2, Repeat } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 
-import { useOntology, useRelationshipTypes, useSource } from "@/lib/api/hooks";
+import { useGraph, useOntology, useRelationshipTypes, useSource } from "@/lib/api/hooks";
 import type { OntologyClass, OntologyOut, OntologyProperty } from "@/lib/api/types";
 
 import { ClassBadge } from "../explorer/ClassBadge";
@@ -15,7 +15,7 @@ import { Chip, LoadingBlock, Mono } from "../ui/primitives";
 import { ErrorState, ProvenanceBar } from "../ui/states";
 
 import { Chapter, TryIt } from "./Chapter";
-import { classTree, isAbstract, propertiesFor, turtleBlock, type ClassNode } from "./lab";
+import { attributesFor, classTree, isAbstract, propertiesFor, turtleBlock, type ClassNode } from "./lab";
 
 function ClassMark({ cls, size = 26 }: { cls: OntologyClass; size?: number }) {
   if (!isAbstract(cls)) return <ClassBadge cls={cls.name} size={size} />;
@@ -58,8 +58,10 @@ function TreeItem({ node, selected, onSelect }: { node: ClassNode; selected: str
   );
 }
 
-function ClassDetail({ onto, cls, ttl }: { onto: OntologyOut; cls: OntologyClass; ttl?: string }) {
+function ClassDetail({ onto, cls, ttl, instances }: { onto: OntologyOut; cls: OntologyClass; ttl?: string; instances?: { id: string; label: string; entity_id: string; class_name: string }[] }) {
   const { fade, reduce } = useMotionPresets();
+  const attrs = attributesFor(cls, onto.datatype_properties ?? []);
+  const members = (instances ?? []).filter((n) => n.class_name === cls.name || cls.descendants.includes(n.class_name));
   const labels = new Map(onto.classes.map((c) => [c.name, c.label]));
   const name = (n: string) => labels.get(n) ?? n;
   const props = propertiesFor(cls, onto.properties);
@@ -104,6 +106,46 @@ function ClassDetail({ onto, cls, ttl }: { onto: OntologyOut; cls: OntologyClass
       </dl>
 
       <div>
+        <SubHeading>Instances: the real records of this class</SubHeading>
+        {instances === undefined ? (
+          <p className="mt-1.5 text-[13px] text-muted">Reading the records…</p>
+        ) : members.length === 0 ? (
+          <p className="mt-1.5 text-[13px] text-muted">No records. {abstract ? "An abstract class's instances are its subclasses' instances." : ""}</p>
+        ) : (
+          <>
+            <ul aria-label={`Instances of ${cls.label}`} className="mt-2 flex flex-wrap gap-1.5">
+              {members.slice(0, 8).map((n) => (
+                <li key={n.id} className="rounded-full bg-panel px-2.5 py-0.5 text-[12.5px] text-body shadow-[var(--shadow-1)]">
+                  {n.label} <span className="font-mono text-[11px] text-muted">{n.entity_id}</span>
+                  {n.class_name !== cls.name && <span className="text-[11px] text-muted"> · {name(n.class_name)}</span>}
+                </li>
+              ))}
+              {members.length > 8 && <li className="px-1 text-[12.5px] text-muted">and {members.length - 8} more</li>}
+            </ul>
+            <p className="mt-1.5 text-[12px] text-muted">The class is the definition; each chip is one instance (an individual) read live from Snowflake.</p>
+          </>
+        )}
+      </div>
+
+      <div>
+        <SubHeading>Attributes (datatype properties)</SubHeading>
+        {attrs.length === 0 ? (
+          <p className="mt-1.5 text-[13px] text-muted">None are declared on this class or above it.</p>
+        ) : (
+          <ul className="mt-2 space-y-1.5">
+            {attrs.map((a) => (
+              <li key={a.attr.name} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+                <span className="text-body">
+                  <span className="font-medium text-ink">{a.attr.label}</span> holds a value of type <Mono>{a.attr.range ?? "?"}</Mono>
+                </span>
+                {a.inherited ? <Chip>inherited from {name(a.declaredOn)}</Chip> : <Chip tone="accent">declared here</Chip>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div>
         <SubHeading>Relationships this class can take part in</SubHeading>
         {props.length === 0 ? (
           <p className="mt-1.5 text-[13px] text-muted">None are declared on this class or above it.</p>
@@ -142,6 +184,7 @@ function ClassDetail({ onto, cls, ttl }: { onto: OntologyOut; cls: OntologyClass
 export function ClassesChapter() {
   const q = useOntology();
   const ttl = useSource("turtle").data;
+  const graph = useGraph();
   const [selected, setSelected] = useState("Application");
   const onto = q.data;
   const cls = onto?.classes.find((c) => c.name === selected) ?? onto?.classes[0];
@@ -182,7 +225,7 @@ export function ClassesChapter() {
                 <span aria-hidden className="inline-block size-3.5 rounded-[4px] border-[1.5px] border-dashed border-hairline-strong" /> dashed = abstract class
               </p>
             </div>
-            <ClassDetail onto={onto} cls={cls} ttl={ttl} />
+            <ClassDetail onto={onto} cls={cls} ttl={ttl} instances={graph.data?.nodes} />
           </div>
         )}
         {onto && <ProvenanceBar provenance={onto.instance_counts_provenance} compact className="mt-3" />}
@@ -252,14 +295,16 @@ export function PropertiesChapter() {
         <>
           A property is a typed link between two kinds of thing. Its <Term id="domain-range">domain and range</Term> say what it may start from and point to:
           an incident <em>affects</em> a technology asset, never a department. Some properties come in pairs (<em>owns</em> and <em>owned by</em>), and some
-          chain along (<em>depends on</em> is transitive). Each card shows how often the link really occurs in the Snowflake data.
+          chain along (<em>depends on</em> is transitive). Each card shows how often the link really occurs in the Snowflake data. Other properties
+          hold a plain value instead of a link, such as an incident&apos;s severity: these are attributes.
         </>
       }
       expert={
         <>
           <Mono>owl:ObjectProperty</Mono> declarations with <Mono>rdfs:domain</Mono>, <Mono>rdfs:range</Mono>, <Mono>owl:inverseOf</Mono> and{" "}
           <Mono>owl:TransitiveProperty</Mono>. Live counts come from <Mono>ONTOLOGY.ENTITY_RELATIONSHIPS</Mono> codes mapped through{" "}
-          <Mono>rev:relationshipCode</Mono>, with each edge checked against the domain and range.
+          <Mono>rev:relationshipCode</Mono>, with each edge checked against the domain and range. Literal attributes are{" "}
+          <Mono>owl:DatatypeProperty</Mono> declarations with an XSD range; the reasoner&apos;s rules use object properties only.
         </>
       }
     >
@@ -292,6 +337,23 @@ export function PropertiesChapter() {
                 </p>
               )}
             </Evidence>
+          </div>
+        )}
+        {onto && (onto.datatype_properties ?? []).length > 0 && (
+          <div>
+            <SubHeading>Attributes: properties that hold a value</SubHeading>
+            <ul aria-label="Datatype properties" className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              {(onto.datatype_properties ?? []).map((a) => (
+                <li key={a.name} className="min-w-0 rounded-[14px] border border-hairline bg-recessed p-3 text-[12.5px] text-body">
+                  <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span>{labels.get(a.domain ?? "") ?? a.domain}</span>
+                    <span className="rounded-full bg-panel px-2 py-0.5 font-medium text-ink shadow-[var(--shadow-1)]">{a.label}</span>
+                    <Mono>{a.range}</Mono>
+                  </span>
+                  {a.comment && <span className="mt-1.5 block text-[12px] text-muted">{a.comment}</span>}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
         {rel.data && <ProvenanceBar provenance={rel.data.provenance} compact />}

@@ -111,7 +111,7 @@ def create_app(
             max_results=settings.shacl_max_results,
             deadline_seconds=settings.shacl_deadline_seconds,
         ),
-        mapping=MappingService(settings.mappings_path, onto),
+        mapping=MappingService(settings.active_mappings_path, onto),
         reasoner=ReasonerService(
             onto, max_facts=settings.max_inferred_facts, deadline_seconds=settings.reasoner_deadline_seconds
         ),

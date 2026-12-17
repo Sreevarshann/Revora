@@ -1,10 +1,11 @@
 """Data contract for the Snowflake objects Revora reads.
 
-Only CORE.INCIDENTS (5 columns) and the GOVERNANCE tables created by Revora's own
-batches are verified. For the other tables the column names are resolved at runtime
-from candidate lists against the columns Snowflake actually returns. The chosen
-mapping is reported by GET /api/v1/system/contract and is unverified until a human
-confirms it against INFORMATION_SCHEMA (batch 003, query A5).
+Verified columns: CORE.INCIDENTS (batch 003 V01) and, since 2026-12-16, the id, label and
+relationship columns that Revora and the live R2RML mapping read, confirmed against Snowflake's
+INFORMATION_SCHEMA through GET /api/v1/system/contract on the live service identity (the opt-in
+`test_snowflake_live.py::test_live_mapping_columns_exist` repeats the check). Column names are
+still resolved at runtime from candidate lists, so the labelled fixture (which uses older names
+such as TITLE and SOURCE_ENTITY_ID) keeps working; those fixture names stay candidates.
 
 Every identifier here is a constant. No identifier is ever taken from a request.
 """
@@ -44,13 +45,21 @@ class EntityTable:
 ENTITY_TABLES: dict[str, EntityTable] = {
     t.class_name: t
     for t in (
-        EntityTable("Department", "CORE", "DEPARTMENTS", ("DEPARTMENT_ID", "ID"), ("DEPARTMENT_NAME", "NAME")),
+        EntityTable(
+            "Department",
+            "CORE",
+            "DEPARTMENTS",
+            ("DEPARTMENT_ID", "ID"),
+            ("DEPARTMENT_NAME", "NAME"),
+            verified_columns=("DEPARTMENT_ID", "DEPARTMENT_NAME"),
+        ),
         EntityTable(
             "Application",
             "CORE",
             "APPLICATIONS",
             ("APPLICATION_ID", "APP_ID", "ID"),
             ("APPLICATION_NAME", "APP_NAME", "NAME"),
+            verified_columns=("APPLICATION_ID", "APPLICATION_NAME"),
         ),
         EntityTable(
             "CloudResource",
@@ -58,14 +67,15 @@ ENTITY_TABLES: dict[str, EntityTable] = {
             "CLOUD_RESOURCES",
             ("RESOURCE_ID", "CLOUD_RESOURCE_ID", "ID"),
             ("RESOURCE_NAME", "NAME"),
+            verified_columns=("RESOURCE_ID", "RESOURCE_NAME"),
         ),
         EntityTable(
             "Incident",
             "CORE",
             "INCIDENTS",
             ("INCIDENT_ID",),
-            ("INCIDENT_TITLE", "TITLE", "INCIDENT_ID"),  # INCIDENT_TITLE seen live (contract)
-            verified_columns=("INCIDENT_ID", "APPLICATION_ID", "SEVERITY", "STATUS", "OPENED_AT"),
+            ("INCIDENT_TITLE", "TITLE", "INCIDENT_ID"),  # TITLE: the fixture's older name
+            verified_columns=("INCIDENT_ID", "INCIDENT_TITLE", "APPLICATION_ID", "SEVERITY", "STATUS", "OPENED_AT"),
         ),
     )
 }
@@ -91,6 +101,8 @@ INCIDENT_STATUSES = (
 )
 
 RELATIONSHIPS_SCHEMA, RELATIONSHIPS_TABLE = "ONTOLOGY", "ENTITY_RELATIONSHIPS"
+# The live view's columns (INFORMATION_SCHEMA, 2026-12-16); the fixture uses the *_ENTITY_* names.
+RELATIONSHIP_VERIFIED_COLUMNS = ("SOURCE_CLASS", "SOURCE_ID", "RELATIONSHIP", "TARGET_CLASS", "TARGET_ID")
 RELATIONSHIP_CANDIDATES: dict[str, tuple[str, ...]] = {
     "source_type": (
         "SOURCE_ENTITY_TYPE",

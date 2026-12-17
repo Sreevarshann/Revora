@@ -119,9 +119,19 @@ class OntologyPropertyOut(BaseModel):
     relationship_codes: list[str]
 
 
+class OntologyDatatypePropertyOut(BaseModel):
+    name: str
+    iri: str
+    label: str
+    comment: str | None
+    domain: str | None
+    range: str | None
+
+
 class OntologyOut(BaseModel):
     classes: list[OntologyClassOut]
     properties: list[OntologyPropertyOut]
+    datatype_properties: list[OntologyDatatypePropertyOut] = []
     roots: list[str]
     triple_count: int
     findings: list[Finding]

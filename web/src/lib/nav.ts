@@ -38,10 +38,10 @@ export const AREAS: AreaDef[] = [
       {
         href: "/",
         label: "Overview",
-        title: "Enterprise semantic intelligence, demonstrated",
+        title: "Enterprise Ontology & Semantic Intelligence",
         expertTitle: "Overview",
         description: "How an enterprise ontology, Apache Ossie semantic models and Snowflake Semantic Views work together, shown live on a synthetic IT-operations dataset.",
-        why: "One shared meaning for business data is what lets every system, report and AI agent give the same answer.",
+        why: "One shared, formally defined meaning for business data is what lets every system, report and analyst give the same answer.",
       },
     ],
   },

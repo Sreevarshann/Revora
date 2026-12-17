@@ -1,21 +1,40 @@
 # Revora — Project State
 
-_Last updated: 2026-12-16 · **Final product refocus complete locally.** Revora runs with one command (`make dev`) against live Snowflake and demonstrates three areas: Ontology Lab, Apache Ossie Studio (with the interoperability explainer) and the Snowflake journey. Render and Vercel are **optional and out of scope**; their configuration is kept, not deleted._
+_Last updated: 2026-12-16 · **Final completion.** Revora is a local technical demonstration of enterprise ontology (RDF, OWL, SHACL, R2RML), Apache Ossie and Snowflake Semantic Views. It runs with one command (`make dev`) against live Snowflake and Supabase. Render and Vercel are optional future infrastructure and out of scope._
 
-## Final product refocus (2026-12-16)
+## Final status (2026-12-16)
+Categories: **Implemented** (code exists) · **Locally tested** (automated tests pass) · **Live verified** (checked this week against live Snowflake or Supabase) · **Captured historical evidence** (a recorded run, not repeated) · **Optional** · **Unavailable** · **Pending external approval** (needs your action).
+
+| Capability | Status | Evidence |
+|---|---|---|
+| One-command startup `make dev` (live) and `make demo` (fixture); clean Ctrl-C shutdown frees ports 3000 and 8000 | Live verified | Started from free ports; readiness reported `REVORA_API_READER` on `REVORA_DEV_WH`; ports free after stop |
+| Identity "Revora — Enterprise Ontology & Semantic Intelligence" and the interactive architecture view on the Overview (flows, where each part runs, what it does not do, source files in Expert mode) | Implemented, locally tested | `architecture.test.tsx` (3 tests incl. axe and a check that every named source file exists) |
+| Ontology 0.3.0: 8 classes incl. abstract classes, object properties with domain, range, inverse and transitivity, 4 datatype properties, class instances and inherited attributes in the Lab | Live verified | `test_reasoner.py`; Lab browser-checked on live data; 125 schema triples |
+| OWL reasoning: bounded OWL 2 RL subset, asserted vs inferred with proofs | Live verified | `/api/v1/ontology/inferences`; not OWL 2 DL |
+| SHACL: live data conforms (20 focus nodes); experiments run on an isolated copy and add exactly the expected violation | Live verified | `/ontology/shacl`, `/ontology/shacl/experiment`, live acceptance |
+| R2RML: live mapping `ontology/mappings.r2rml.ttl` (10 maps, every column verified, 0 candidate or unknown) and fixture mapping `mappings.fixture.r2rml.ttl`; the live mapping over live rows equals the backend RDF view | Live verified | `test_r2rml.py`; live tests `test_live_mapping_columns_exist`, `test_live_mapping_over_live_rows_equals_the_backend_rdf_view` |
+| Live incident labels use `INCIDENT_TITLE` | Live verified | Live acceptance API test |
+| Ossie Studio: inspect, schema and Revora validation, compare and drift, proposals and reviews | Implemented, locally tested | Validate and compare need a signed-in analyst (anonymous visitors get 403 and a sign-in prompt, by design) |
+| Ossie interoperability: model-level metrics survive export → import; table-scoped metrics become `custom_extensions` and are not recreated as native metrics | Captured historical evidence | Batch 002 11/11, Mission 9 13/13 (`GOVERNANCE.OSSIE_RT_TEST_LOG`), shown in `/studio/interop`; proven for what was tested, not universally |
+| Semantic View `SEMANTICS.SERVICE_HEALTH_V2`: 8 native metrics 5/4/1/2/1/1/1/2, each reconciled with CORE (8/8) | Live verified (values); captured historical evidence (creation) | `/api/v1/incidents/summary/native`, query IDs in the UI |
+| Snowflake counts 4/5/6/5, 16 relationships, 20 entities | Live verified | Live suite 10/10 |
+| Auth hardening from PRs #35–#37 (same-origin sign-in and sign-out, Referrer-Policy, local-scope sign-out, hydration gating) | Implemented, locally tested | On `main` |
+| Supabase: 4 tables, RLS on all, 8 policies, access-token hook, administrator assigned; anonymous reads see 0 rows; anonymous writes 403; forged token 401 | Live verified (denial paths) | API probes 2026-12-16 |
+| Supabase persistence with a real signed-in session (proposal, preference, survive refresh and restart) | **Pending external approval**: one sign-in by you | Magic link cannot be completed by the assistant |
+| Proposal review | Pending external approval (optional): a second account, since authors cannot review their own proposals | — |
+| `snowflake/admin/011` PUBLIC hardening (Cortex, ML, AI functions) | Live verified done | No PUBLIC grant matches CORTEX, LEARNING or AI FUNCTIONS. The remaining PUBLIC grants (AI gateway, compute pools, Copilot, ML user, sample data) are optional hardening |
+| `snowflake/admin/012` removal of the temporary inspection key and role and of the unused `REVORA_API_SVC` keys | **Pending external approval**: run in Snowsight; then local recon and production key files and their Keychain items are deleted | `tests/test_snowflake_admin_scripts.py` pins its scope; the development identity is untouched |
+| `REVORA_API_SVC` | Disabled by you; must stay disabled | — |
+| Render and Vercel hosting | Optional | `docs/DEPLOYMENT.md` |
+| AI models, Cortex, Snowflake Business Ontology | Unavailable by decision | Never faked in the UI |
+
+Test results (2026-12-16): backend 766 passed, 11 skipped (opt-in live tests), ruff and mypy clean, OpenAPI drift none; live backend suite 10 passed; web unit 191 passed (26 files; the governance test that flaked under load now waits for the verdict and passed under CPU stress); e2e 108 passed, 11 skipped by project scope; live acceptance 31 tests (28 UI plus 3 new API checks; 12 screenshot tests run only with `make screenshots`).
+
+## Final product refocus (2026-12-16, superseded by the table above)
 | Area | State | Evidence |
 |---|---|---|
-| Single-command local startup (`make dev` live, `make demo` fixture) | Done | PR #38; live acceptance passed 25/25 then; clean shutdown on Ctrl-C |
-| Ontology Lab `/ontology`: taxonomy and abstract classes, properties, RDF triples, OWL reasoning with proofs, SHACL experiments, traversal and impact | Done, live data | New endpoints `/ontology/triples`, `/ontology/shacl/scenarios`, `/ontology/shacl/experiment` (9 backend tests; each scenario adds exactly its expected violation and the live report is unchanged); 5 web tests incl. axe; browser-checked on live Snowflake |
-| Ossie Studio interoperability `/studio/interop`: table-scoped vs model-level journey, execution evidence from `GOVERNANCE.OSSIE_RT_TEST_LOG`, Git vs Snowflake export YAML, scope | Done, live data | 3 web tests; e2e axe light and dark |
-| Snowflake journey `/snowflake`: source tables → contract → mapping → Ossie → Semantic View → governed value → reconciliation → query evidence | Done, live data | 4 web tests; browser-checked, native value equals CORE, query IDs shown |
-| Navigation reorganised into Overview, Ontology, Ossie Studio and Snowflake; tour, journey strip and Overview pillars rewritten | Done | Shell, onboarding and overview tests; e2e journeys |
-| Docs: README, demo guide, 12 real screenshots (`docs/screenshots/app`, `make screenshots`) | Done | This change |
-| Supabase admin, preferences and proposal persistence re-verified with a real session | **Pending a sign-in by you** (reviews need a second account, since authors cannot review their own proposals) | Anonymous and denial paths verified earlier (`docs/SUPABASE_AUTH.md`) |
-| Snowflake cleanup: `snowflake/admin/011` PUBLIC hardening and removal of the temporary recon key | **Pending your Snowsight run** (approved earlier); then delete the local recon key files and Keychain entry | — |
-
-Known limitations: live incident labels fell back to the incident id because Snowflake names the column `INCIDENT_TITLE`; fixed 2026-12-16 by adding it to the contract's label candidates (regression test in `test_ontology_graph.py`). The R2RML mapping still names the fixture column `TITLE` (reported as a candidate); one governance unit test was flaky once under full-suite load and passed on rerun.
-
+| Single-command local startup | Done | PR #38 |
+| Ontology Lab, Ossie interoperability, Snowflake journey, navigation | Done, live data | PR #38, #39 |
 
 ## Verified cloud state (live read-only inspection, 2026-12-14)
 Full report with query IDs: `docs/SNOWFLAKE_RECONCILIATION.md`. Labels used from now on: **locally implemented**, **locally tested**, **deployed to Snowflake**, **verified in Snowflake**.

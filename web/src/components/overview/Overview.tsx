@@ -4,6 +4,7 @@ import { BookOpen, Network, Radar } from "lucide-react";
 
 import { NextSteps, Reveal } from "../ui/canvas";
 import { PageContainer, PageHeader } from "../ui/primitives";
+import { ArchitectureTile } from "./ArchitectureTile";
 import { DefinitionsTile } from "./DefinitionsTile";
 import { Hero } from "./Hero";
 import { JourneyStrip } from "./JourneyStrip";
@@ -12,7 +13,7 @@ import { PostureTile } from "./PostureTile";
 import { RelationshipTile } from "./RelationshipTile";
 import { TrustTile } from "./TrustTile";
 
-export const OVERVIEW_TITLE = "Enterprise semantic intelligence, demonstrated";
+export const OVERVIEW_TITLE = "Enterprise Ontology & Semantic Intelligence";
 
 /**
  * Discover: "What does Revora demonstrate?" The first screen a visitor sees: the three
@@ -24,7 +25,7 @@ export function Overview() {
     <PageContainer>
       <PageHeader
         title={OVERVIEW_TITLE}
-        description="Revora shows how an enterprise ontology, Apache Ossie semantic models and Snowflake Semantic Views give business data one shared, governed meaning. The example is a synthetic IT-operations estate, read live from Snowflake."
+        description="Revora demonstrates connected enterprise knowledge end to end: a formal ontology (RDF, OWL, SHACL) models the business, Apache Ossie defines its metrics portably, and Snowflake Semantic Views execute and govern them, with evidence behind every answer. The example is a synthetic IT-operations estate, read live from Snowflake."
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Reveal className="lg:col-span-12">
@@ -49,6 +50,9 @@ export function Overview() {
         </Reveal>
         <Reveal index={5} className="min-w-0 lg:col-span-12">
           <JourneyStrip />
+        </Reveal>
+        <Reveal index={6} className="min-w-0 lg:col-span-12">
+          <ArchitectureTile />
         </Reveal>
       </div>
       <NextSteps

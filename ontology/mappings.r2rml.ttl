@@ -4,19 +4,24 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 
-# W3C R2RML mapping from REVORA_DB tables to the Revora ontology.
+# W3C R2RML mapping from the LIVE Snowflake tables in REVORA_DB to the Revora ontology.
+#
+# Every column below exists in Snowflake: checked against INFORMATION_SCHEMA through the live
+# service identity on 2026-12-16 (GET /api/v1/system/contract), and re-checked by the opt-in
+# test backend/tests/test_snowflake_live.py::test_live_mapping_columns_exist. The labelled
+# local fixture uses older column names and has its own mapping, mappings.fixture.r2rml.ttl.
 #
 # Subject IRIs are https://revora.dev/data/<Class>/<id>, the same IRIs the backend uses for
-# SHACL validation (backend/src/revora_api/domain/shacl.py). A test applies this mapping to
-# the fixture rows and checks that it yields exactly the backend's RDF view.
+# SHACL validation. A test applies this mapping to rows in the live schema and checks that it
+# yields exactly the backend's RDF view of the same rows (backend/tests/test_r2rml.py).
 #
-# Column status: only CORE.INCIDENTS columns are verified in Snowflake (batch 003, V01).
-# Every other column name here is a contract candidate (backend/src/revora_api/contracts.py)
-# and is reported as such by /api/v1/ontology/bridge until it is verified.
-#
-# Relationship maps filter ONTOLOGY.ENTITY_RELATIONSHIPS by code and entity type. The code
-# lists must equal the property's rev:relationshipCode values and the type lists must equal
-# the backend's accepted spellings; the backend checks both (finding R006).
+# ONTOLOGY.ENTITY_RELATIONSHIPS (a view) has SOURCE_CLASS, SOURCE_ID, RELATIONSHIP, TARGET_CLASS
+# and TARGET_ID, with camelCase codes: `Application ownedBy Department`, `Incident affects
+# Application`, and `CloudResource supports Application`. `supports` is the inverse code of
+# rev:runsOn (rev:inverseRelationshipCode), so its map takes the subject from TARGET_ID.
+# Filters compare UPPER(...) against the property's codes and the backend's accepted type
+# spellings; the backend checks both (finding R006). Maps whose codes have no live rows today
+# (owns, dependsOn, runs_on) are kept so the mapping covers the whole ontology.
 
 # --- Entity tables -----------------------------------------------------------
 rmap:Departments a rr:TriplesMap ;
@@ -45,7 +50,7 @@ rmap:Incidents a rr:TriplesMap ;
     rr:logicalTable [ rr:tableName "REVORA_DB.CORE.INCIDENTS" ] ;
     rr:subjectMap [ rr:template "https://revora.dev/data/Incident/{INCIDENT_ID}" ; rr:class rev:Incident ] ;
     rr:predicateObjectMap [ rr:predicate rev:entityId ; rr:objectMap [ rr:column "INCIDENT_ID" ] ] ,
-                          [ rr:predicate rdfs:label ; rr:objectMap [ rr:column "TITLE" ] ] ,
+                          [ rr:predicate rdfs:label ; rr:objectMap [ rr:column "INCIDENT_TITLE" ] ] ,
                           [ rr:predicate rev:severity ; rr:objectMap [ rr:column "SEVERITY" ] ] ,
                           [ rr:predicate rev:status ; rr:objectMap [ rr:column "STATUS" ] ] ,
                           [ rr:predicate rev:openedAt ; rr:objectMap [ rr:column "OPENED_AT" ; rr:datatype xsd:dateTime ] ] ,
@@ -57,64 +62,77 @@ rmap:Incidents a rr:TriplesMap ;
 rmap:OwnedBy a rr:TriplesMap ;
     rdfs:label "ownedBy (Application -> Department)" ;
     rr:logicalTable [ rr:sqlVersion rr:SQL2008 ; rr:sqlQuery """
-SELECT SOURCE_ENTITY_ID, TARGET_ENTITY_ID
+SELECT SOURCE_ID, TARGET_ID
 FROM REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS
-WHERE UPPER(RELATIONSHIP_TYPE) IN ('BELONGS_TO', 'OWNEDBY', 'OWNED_BY')
-  AND UPPER(SOURCE_ENTITY_TYPE) IN ('APPLICATION', 'APPLICATIONS', 'APP')
-  AND UPPER(TARGET_ENTITY_TYPE) IN ('DEPARTMENT', 'DEPARTMENTS', 'DEPT')
+WHERE UPPER(RELATIONSHIP) IN ('BELONGS_TO', 'OWNEDBY', 'OWNED_BY')
+  AND UPPER(SOURCE_CLASS) IN ('APPLICATION', 'APPLICATIONS', 'APP')
+  AND UPPER(TARGET_CLASS) IN ('DEPARTMENT', 'DEPARTMENTS', 'DEPT')
 """ ] ;
-    rr:subjectMap [ rr:template "https://revora.dev/data/Application/{SOURCE_ENTITY_ID}" ] ;
+    rr:subjectMap [ rr:template "https://revora.dev/data/Application/{SOURCE_ID}" ] ;
     rr:predicateObjectMap [ rr:predicate rev:ownedBy ;
-                            rr:objectMap [ rr:template "https://revora.dev/data/Department/{TARGET_ENTITY_ID}" ] ] .
+                            rr:objectMap [ rr:template "https://revora.dev/data/Department/{TARGET_ID}" ] ] .
 
 rmap:Owns a rr:TriplesMap ;
     rdfs:label "owns (Department -> Application)" ;
     rr:logicalTable [ rr:sqlVersion rr:SQL2008 ; rr:sqlQuery """
-SELECT SOURCE_ENTITY_ID, TARGET_ENTITY_ID
+SELECT SOURCE_ID, TARGET_ID
 FROM REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS
-WHERE UPPER(RELATIONSHIP_TYPE) IN ('OWNS')
-  AND UPPER(SOURCE_ENTITY_TYPE) IN ('DEPARTMENT', 'DEPARTMENTS', 'DEPT')
-  AND UPPER(TARGET_ENTITY_TYPE) IN ('APPLICATION', 'APPLICATIONS', 'APP')
+WHERE UPPER(RELATIONSHIP) IN ('OWNS')
+  AND UPPER(SOURCE_CLASS) IN ('DEPARTMENT', 'DEPARTMENTS', 'DEPT')
+  AND UPPER(TARGET_CLASS) IN ('APPLICATION', 'APPLICATIONS', 'APP')
 """ ] ;
-    rr:subjectMap [ rr:template "https://revora.dev/data/Department/{SOURCE_ENTITY_ID}" ] ;
+    rr:subjectMap [ rr:template "https://revora.dev/data/Department/{SOURCE_ID}" ] ;
     rr:predicateObjectMap [ rr:predicate rev:owns ;
-                            rr:objectMap [ rr:template "https://revora.dev/data/Application/{TARGET_ENTITY_ID}" ] ] .
+                            rr:objectMap [ rr:template "https://revora.dev/data/Application/{TARGET_ID}" ] ] .
 
 rmap:RunsOn a rr:TriplesMap ;
     rdfs:label "runsOn (Application -> CloudResource)" ;
     rr:logicalTable [ rr:sqlVersion rr:SQL2008 ; rr:sqlQuery """
-SELECT SOURCE_ENTITY_ID, TARGET_ENTITY_ID
+SELECT SOURCE_ID, TARGET_ID
 FROM REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS
-WHERE UPPER(RELATIONSHIP_TYPE) IN ('HOSTED_ON', 'RUNS_ON', 'USES')
-  AND UPPER(SOURCE_ENTITY_TYPE) IN ('APPLICATION', 'APPLICATIONS', 'APP')
-  AND UPPER(TARGET_ENTITY_TYPE) IN ('CLOUD_RESOURCE', 'CLOUDRESOURCE', 'CLOUD_RESOURCES', 'RESOURCE')
+WHERE UPPER(RELATIONSHIP) IN ('HOSTED_ON', 'RUNS_ON', 'USES')
+  AND UPPER(SOURCE_CLASS) IN ('APPLICATION', 'APPLICATIONS', 'APP')
+  AND UPPER(TARGET_CLASS) IN ('CLOUD_RESOURCE', 'CLOUDRESOURCE', 'CLOUD_RESOURCES', 'RESOURCE')
 """ ] ;
-    rr:subjectMap [ rr:template "https://revora.dev/data/Application/{SOURCE_ENTITY_ID}" ] ;
+    rr:subjectMap [ rr:template "https://revora.dev/data/Application/{SOURCE_ID}" ] ;
     rr:predicateObjectMap [ rr:predicate rev:runsOn ;
-                            rr:objectMap [ rr:template "https://revora.dev/data/CloudResource/{TARGET_ENTITY_ID}" ] ] .
+                            rr:objectMap [ rr:template "https://revora.dev/data/CloudResource/{TARGET_ID}" ] ] .
+
+rmap:RunsOnFromSupports a rr:TriplesMap ;
+    rdfs:label "runsOn (Application -> CloudResource), from inverse `supports` rows" ;
+    rr:logicalTable [ rr:sqlVersion rr:SQL2008 ; rr:sqlQuery """
+SELECT SOURCE_ID, TARGET_ID
+FROM REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS
+WHERE UPPER(RELATIONSHIP) IN ('SUPPORTS')
+  AND UPPER(SOURCE_CLASS) IN ('CLOUDRESOURCE', 'CLOUD_RESOURCE', 'CLOUD_RESOURCES', 'RESOURCE')
+  AND UPPER(TARGET_CLASS) IN ('APP', 'APPLICATION', 'APPLICATIONS')
+""" ] ;
+    rr:subjectMap [ rr:template "https://revora.dev/data/Application/{TARGET_ID}" ] ;
+    rr:predicateObjectMap [ rr:predicate rev:runsOn ;
+                            rr:objectMap [ rr:template "https://revora.dev/data/CloudResource/{SOURCE_ID}" ] ] .
 
 rmap:DependsOn a rr:TriplesMap ;
     rdfs:label "dependsOn (Application -> Application)" ;
     rr:logicalTable [ rr:sqlVersion rr:SQL2008 ; rr:sqlQuery """
-SELECT SOURCE_ENTITY_ID, TARGET_ENTITY_ID
+SELECT SOURCE_ID, TARGET_ID
 FROM REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS
-WHERE UPPER(RELATIONSHIP_TYPE) IN ('DEPENDS_ON')
-  AND UPPER(SOURCE_ENTITY_TYPE) IN ('APPLICATION', 'APPLICATIONS', 'APP')
-  AND UPPER(TARGET_ENTITY_TYPE) IN ('APPLICATION', 'APPLICATIONS', 'APP')
+WHERE UPPER(RELATIONSHIP) IN ('DEPENDS_ON')
+  AND UPPER(SOURCE_CLASS) IN ('APPLICATION', 'APPLICATIONS', 'APP')
+  AND UPPER(TARGET_CLASS) IN ('APPLICATION', 'APPLICATIONS', 'APP')
 """ ] ;
-    rr:subjectMap [ rr:template "https://revora.dev/data/Application/{SOURCE_ENTITY_ID}" ] ;
+    rr:subjectMap [ rr:template "https://revora.dev/data/Application/{SOURCE_ID}" ] ;
     rr:predicateObjectMap [ rr:predicate rev:dependsOn ;
-                            rr:objectMap [ rr:template "https://revora.dev/data/Application/{TARGET_ENTITY_ID}" ] ] .
+                            rr:objectMap [ rr:template "https://revora.dev/data/Application/{TARGET_ID}" ] ] .
 
 rmap:IncidentAffectsRel a rr:TriplesMap ;
     rdfs:label "affects (Incident -> Application)" ;
     rr:logicalTable [ rr:sqlVersion rr:SQL2008 ; rr:sqlQuery """
-SELECT SOURCE_ENTITY_ID, TARGET_ENTITY_ID
+SELECT SOURCE_ID, TARGET_ID
 FROM REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS
-WHERE UPPER(RELATIONSHIP_TYPE) IN ('AFFECTS', 'IMPACTS')
-  AND UPPER(SOURCE_ENTITY_TYPE) IN ('INCIDENT', 'INCIDENTS')
-  AND UPPER(TARGET_ENTITY_TYPE) IN ('APPLICATION', 'APPLICATIONS', 'APP')
+WHERE UPPER(RELATIONSHIP) IN ('AFFECTS', 'IMPACTS')
+  AND UPPER(SOURCE_CLASS) IN ('INCIDENT', 'INCIDENTS')
+  AND UPPER(TARGET_CLASS) IN ('APPLICATION', 'APPLICATIONS', 'APP')
 """ ] ;
-    rr:subjectMap [ rr:template "https://revora.dev/data/Incident/{SOURCE_ENTITY_ID}" ] ;
+    rr:subjectMap [ rr:template "https://revora.dev/data/Incident/{SOURCE_ID}" ] ;
     rr:predicateObjectMap [ rr:predicate rev:affects ;
-                            rr:objectMap [ rr:template "https://revora.dev/data/Application/{TARGET_ENTITY_ID}" ] ] .
+                            rr:objectMap [ rr:template "https://revora.dev/data/Application/{TARGET_ID}" ] ] .

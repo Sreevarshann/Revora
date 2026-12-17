@@ -3,7 +3,7 @@
  * (the ontology, its Turtle source and the SHACL shapes); nothing is hard-coded about the
  * IT-operations scenario except the order chapters are taught in.
  */
-import type { OntologyClass, OntologyProperty } from "@/lib/api/types";
+import type { OntologyClass, OntologyDatatypeProperty, OntologyProperty } from "@/lib/api/types";
 
 export interface ClassNode {
   cls: OntologyClass;
@@ -25,6 +25,21 @@ export function classTree(classes: OntologyClass[], roots: string[]): ClassNode[
     return { cls, depth, children };
   };
   return roots.map((r) => build(r, 0, new Set())).filter((n): n is ClassNode => n !== null);
+}
+
+export interface ClassAttribute {
+  attr: OntologyDatatypeProperty;
+  declaredOn: string;
+  inherited: boolean;
+}
+
+/** Datatype properties (attributes) whose domain is the class or one of its ancestors, own ones first. */
+export function attributesFor(cls: OntologyClass, attrs: OntologyDatatypeProperty[]): ClassAttribute[] {
+  const lineage = [cls.name, ...cls.ancestors];
+  return attrs
+    .filter((a) => a.domain && lineage.includes(a.domain))
+    .map((a) => ({ attr: a, declaredOn: a.domain!, inherited: a.domain !== cls.name }))
+    .sort((a, b) => lineage.indexOf(a.declaredOn) - lineage.indexOf(b.declaredOn) || a.attr.label.localeCompare(b.attr.label));
 }
 
 /**

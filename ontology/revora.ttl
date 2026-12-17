@@ -15,9 +15,9 @@
 
 <https://revora.dev/ontology> a owl:Ontology ;
     rdfs:label "Revora IT Operations Ontology" ;
-    owl:versionInfo "0.2.0" ;
-    owl:versionIRI <https://revora.dev/ontology/0.2.0> ;
-    owl:priorVersion <https://revora.dev/ontology/0.1.0> ;
+    owl:versionInfo "0.3.0" ;
+    owl:versionIRI <https://revora.dev/ontology/0.3.0> ;
+    owl:priorVersion <https://revora.dev/ontology/0.2.0> ;
     dcterms:title "Revora IT Operations Ontology" ;
     dcterms:description "Departments own technology assets; applications run on cloud resources and depend on other assets; incidents affect assets. Synthetic portfolio data only." ;
     dcterms:license "All rights reserved (no license chosen yet)" .
@@ -121,3 +121,32 @@ rev:dependsOn a owl:ObjectProperty, owl:TransitiveProperty ;
     rdfs:domain rev:TechnologyAsset ;
     rdfs:range rev:TechnologyAsset ;
     rev:relationshipCode "DEPENDS_ON" .
+
+# --- Datatype properties (attributes) ----------------------------------------
+# Literal-valued attributes carried by the RDF graph (backend/src/revora_api/domain/shacl.py)
+# and produced by the R2RML mapping. Declared since 0.3.0 so the model states every predicate
+# it uses. The bounded reasoner applies its rules to object properties only, so these
+# declarations add no inferred facts.
+rev:entityId a owl:DatatypeProperty ;
+    rdfs:label "entity id" ;
+    rdfs:comment "The record's identifier in its Snowflake source table." ;
+    rdfs:domain rev:BusinessEntity ;
+    rdfs:range xsd:string .
+
+rev:severity a owl:DatatypeProperty ;
+    rdfs:label "severity" ;
+    rdfs:comment "CRITICAL, HIGH, MEDIUM or LOW (checked by the SHACL shape rsh:IncidentSeverity)." ;
+    rdfs:domain rev:Incident ;
+    rdfs:range xsd:string .
+
+rev:status a owl:DatatypeProperty ;
+    rdfs:label "status" ;
+    rdfs:comment "The incident's lifecycle status; RESOLVED and CLOSED count as resolved." ;
+    rdfs:domain rev:Incident ;
+    rdfs:range xsd:string .
+
+rev:openedAt a owl:DatatypeProperty ;
+    rdfs:label "opened at" ;
+    rdfs:comment "When the incident was opened." ;
+    rdfs:domain rev:Incident ;
+    rdfs:range xsd:dateTime .

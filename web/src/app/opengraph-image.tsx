@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { cssTokens } from "@/lib/brand/tokens";
 
-export const alt = "Revora: enterprise semantic intelligence";
+export const alt = "Revora: enterprise ontology and semantic intelligence";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -34,7 +34,7 @@ export default function OpengraphImage() {
           <div style={{ fontSize: 88, fontWeight: 700, letterSpacing: "-0.03em" }}>Revora</div>
         </div>
         <div style={{ marginTop: 40, fontSize: 40, lineHeight: 1.3, color: light["text-body"], maxWidth: 980 }}>
-          Enterprise semantic intelligence: an RDF/OWL ontology, Apache Ossie models and governed Snowflake Semantic Views, with evidence for every answer.
+          Enterprise ontology and semantic intelligence: an RDF/OWL ontology, Apache Ossie models and governed Snowflake Semantic Views, with evidence for every answer.
         </div>
         <div style={{ marginTop: 36, display: "flex", gap: 16, fontSize: 26, color: light.accent }}>
           <span>Ontology</span><span>·</span><span>Apache Ossie</span><span>·</span><span>Snowflake</span><span>·</span><span>Synthetic data</span>

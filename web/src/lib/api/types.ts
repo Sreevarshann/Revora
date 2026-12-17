@@ -10,6 +10,7 @@ export type EntityDetail = S["EntityDetailOut"];
 export type PathOut = S["PathOut"];
 export type PathStep = S["PathStep"];
 export type OntologyOut = S["OntologyOut"];
+export type OntologyDatatypeProperty = S["OntologyDatatypePropertyOut"];
 export type OntologyClass = S["OntologyClassOut"];
 export type OntologyProperty = S["OntologyPropertyOut"];
 export type RelationshipTypes = S["RelationshipTypesOut"];

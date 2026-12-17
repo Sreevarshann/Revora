@@ -363,3 +363,29 @@ def test_no_key_material_is_committed():
     assert "<PASTE_PROD_PUBLIC_KEY_BODY>" in ADMIN and "<PASTE_DEV_PUBLIC_KEY_BODY>" in ADMIN
     assert not re.search(r"MII[A-Za-z0-9+/]{20,}", ADMIN + SHEET)
     assert "PRIVATE KEY" not in (ADMIN + SHEET).upper()
+
+
+CLEANUP = (ROOT / "snowflake/admin/012_credential_cleanup.sql").read_text(encoding="utf-8")
+
+
+def test_cleanup_changes_only_the_recon_key_its_role_and_the_production_keys():
+    code = _code(CLEANUP)
+    statements = [s.strip() for s in re.findall(r"^\s*((?:ALTER|DROP|REVOKE|GRANT|CREATE)\b[^;]*;)", code, re.M | re.I)]
+    assert statements == [
+        "DROP ROLE IF EXISTS REVORA_RECON_RO;",
+        "ALTER USER REVORA_API_SVC UNSET RSA_PUBLIC_KEY;",
+        "ALTER USER REVORA_API_SVC UNSET RSA_PUBLIC_KEY_2;",
+    ]
+    for dml in ("DELETE", "UPDATE", "INSERT", "TRUNCATE", "MERGE"):
+        assert not re.search(rf"\b{dml}\b", code, re.I)
+    # The only dynamic statement removes the named inspection key from the caller, nothing else.
+    assert "REMOVE KEY PAIR REVORA_RECON_KEY'" in code
+    assert code.count("EXECUTE IMMEDIATE :stmt") == 1
+
+
+def test_cleanup_never_touches_the_active_development_identity():
+    code = _code(CLEANUP)
+    dev_lines = [ln.strip() for ln in code.splitlines() if "REVORA_API_DEV_SVC" in ln]
+    assert dev_lines == ["DESC USER REVORA_API_DEV_SVC;"]
+    for untouched in ("REVORA_API_READER", "REVORA_DEV_WH", "RESOURCE MONITOR", "ROLE PUBLIC", "DISABLE"):
+        assert untouched not in code.upper()

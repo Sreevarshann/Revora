@@ -10,13 +10,13 @@
      "column": "DEPARTMENT_ID",
      "datatype": null,
      "predicate": "rev:entityId",
-     "status": "candidate"
+     "status": "verified"
     },
     {
      "column": "DEPARTMENT_NAME",
      "datatype": null,
      "predicate": "rdfs:label",
-     "status": "candidate"
+     "status": "verified"
     }
    ],
    "class_name": "Department",
@@ -56,13 +56,13 @@
      "column": "APPLICATION_ID",
      "datatype": null,
      "predicate": "rev:entityId",
-     "status": "candidate"
+     "status": "verified"
     },
     {
      "column": "APPLICATION_NAME",
      "datatype": null,
      "predicate": "rdfs:label",
-     "status": "candidate"
+     "status": "verified"
     }
    ],
    "class_name": "Application",
@@ -90,6 +90,7 @@
     {
      "codes": [
       "BELONGS_TO",
+      "OWNEDBY",
       "OWNED_BY"
      ],
      "column_status": [
@@ -139,13 +140,13 @@
      "column": "RESOURCE_ID",
      "datatype": null,
      "predicate": "rev:entityId",
-     "status": "candidate"
+     "status": "verified"
     },
     {
      "column": "RESOURCE_NAME",
      "datatype": null,
      "predicate": "rdfs:label",
-     "status": "candidate"
+     "status": "verified"
     }
    ],
    "class_name": "CloudResource",
@@ -292,13 +293,13 @@
   }
  ],
  "columns": {
-  "candidate": 12,
+  "candidate": 6,
   "unknown": 0,
-  "verified": 5
+  "verified": 11
  },
  "conforms": true,
  "findings": [],
- "mapping_source": "ontology/mappings.r2rml.ttl",
- "method": "ontology/mappings.r2rml.ttl (W3C R2RML) is parsed and checked against the ontology (classes, properties, domain and range through IRI templates), the data contract (each column verified, candidate or unknown) and the relationship vocabulary (SQL code filters must equal rev:relationshipCode). Ossie datasets are joined by source table; a field links to a predicate when its expression is a bare mapped column. Read from Git only.",
+ "mapping_source": "ontology/mappings.fixture.r2rml.ttl",
+ "method": "The W3C R2RML mapping for the active data source (ontology/mappings.r2rml.ttl for Snowflake, ontology/mappings.fixture.r2rml.ttl for the labelled fixture) is parsed and checked against the ontology (classes, properties, domain and range through IRI templates), the data contract (each column verified, candidate or unknown) and the relationship vocabulary (SQL code filters must equal rev:relationshipCode). Ossie datasets are joined by source table; a field links to a predicate when its expression is a bare mapped column. Read from Git only.",
  "triples_maps": 9
 }

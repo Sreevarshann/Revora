@@ -25,6 +25,9 @@ async function shot(page: Page, name: string, opts: { scrollTo?: string; click?:
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   if (opts.click) await page.locator(opts.click).first().click();
   if (opts.wait) await expect(page.getByText(opts.wait).first()).toBeVisible({ timeout: 60_000 });
+  // Wait for live data to arrive: no pending requests and no loading placeholders left.
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("main .rv-skeleton")).toHaveCount(0, { timeout: 30_000 }).catch(() => undefined);
   if (opts.scrollTo) await page.locator(opts.scrollTo).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
   await page.waitForTimeout(1500); // let entrance animations settle
   await page.screenshot({ path: `${OUT}/${name}.jpg`, type: "jpeg", quality: 82 });

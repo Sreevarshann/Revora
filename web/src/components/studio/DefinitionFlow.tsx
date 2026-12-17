@@ -18,7 +18,7 @@ function Connector({ index }: { index: number }) {
   return (
     <motion.span
       aria-hidden
-      className="rv-grad-bg absolute -top-4 left-[26px] block h-4 w-[2px] origin-top rounded-full lg:-left-6 lg:top-[26px] lg:h-[2px] lg:w-6 lg:origin-left"
+      className="absolute -top-4 left-[26px] block h-4 w-[2px] origin-top rounded-full lg:-left-6 lg:top-[26px] lg:h-[2px] lg:w-6 lg:origin-left bg-hairline-strong"
       initial={reduce ? false : { scaleX: 0, scaleY: 0, opacity: 0 }}
       animate={{ scaleX: 1, scaleY: 1, opacity: 1 }}
       transition={reduce ? { duration: 0 } : { duration: 0.45, delay: 0.1 + index * 0.22, ease: [0.16, 1, 0.3, 1] }}

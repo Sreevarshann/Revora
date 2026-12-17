@@ -38,11 +38,11 @@ function ViewCard({ v, active, onSelect, index }: { v: View; active: boolean; on
         onClick={onSelect}
         aria-pressed={active}
         className={cx(
-          "relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[18px] border bg-panel p-4 text-left transition-[border-color,box-shadow,transform] duration-200",
+          "relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[14px] border bg-panel p-4 text-left transition-[border-color,box-shadow,transform] duration-200",
           active ? "border-accent-fill shadow-[var(--shadow-2)]" : "border-hairline shadow-[var(--shadow-1)] hover:-translate-y-px hover:border-hairline-strong hover:shadow-[var(--shadow-2)]",
         )}
       >
-        {active && <span aria-hidden className="rv-grad-bg absolute inset-x-0 top-0 h-[3px]" />}
+        {active && <span aria-hidden className="absolute inset-x-0 top-0 h-[2px] bg-accent-fill" />}
         <span className="flex min-w-0 items-start justify-between gap-2">
           <span className="min-w-0 break-words font-display text-[14.5px] font-semibold tracking-[-0.01em] text-ink">{v.name}</span>
           {v.protected && <Chip tone="warning"><Lock size={11} aria-hidden /> protected</Chip>}

@@ -107,7 +107,7 @@ export function ProvenanceBar({ provenance, className, compact }: { provenance?:
       {fixture ? (
         <Chip tone="warning" title="Synthetic local fixture: not read from Snowflake">Fixture data · not Snowflake</Chip>
       ) : (
-        <Chip tone="verified">Live · Snowflake</Chip>
+        <Chip tone="accent">Live · Snowflake</Chip>
       )}
       {compact && provenance.objects.length > 1 ? (
         <span className="cursor-help underline decoration-dotted underline-offset-2" title={provenance.objects.join("\n")}>

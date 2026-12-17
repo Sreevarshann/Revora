@@ -129,14 +129,14 @@ function Journey({ data }: { data: RoundTrip }) {
                 className={cx(
                   "absolute rounded-full",
                   "-top-3 left-6 h-3 w-[2px] origin-top lg:-left-6 lg:top-9 lg:h-[2px] lg:w-6 lg:origin-left",
-                  s.state === "fail" ? "bg-danger-fill" : "rv-grad-bg",
+                  s.state === "fail" ? "bg-danger-fill" : "bg-hairline-strong",
                 )}
                 initial={reduce ? false : { scaleX: 0, scaleY: 0 }}
                 animate={{ scaleX: 1, scaleY: 1 }}
                 transition={reduce ? { duration: 0 } : { duration: 0.4, delay: i * 0.28 - 0.1, ease: [0.16, 1, 0.3, 1] }}
               />
             )}
-            <div className={cx("flex h-full flex-col rounded-[18px] border bg-panel p-4 shadow-[var(--shadow-1)]", s.state === "fail" ? "border-danger" : "border-hairline")}>
+            <div className={cx("flex h-full flex-col rounded-[14px] border bg-panel p-4 shadow-[var(--shadow-1)]", s.state === "fail" ? "border-danger" : "border-hairline")}>
               <div className="flex items-center gap-2.5">
                 <span aria-hidden className={cx("grid size-9 shrink-0 place-items-center rounded-[12px]", s.state === "pass" ? "bg-verified-soft text-verified" : s.state === "fail" ? "bg-danger-soft text-danger" : "bg-recessed text-muted")}>
                   {j.icon}

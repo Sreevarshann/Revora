@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheck, CircleDashed, TriangleAlert } from "lucide-react";
+import { Circle, CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 
@@ -24,7 +24,7 @@ const TONE_SOFT: Record<VerdictTone, string> = {
 const TONE_WORD: Record<VerdictTone, string> = { ok: "Passes", warn: "Warning", bad: "Problem", neutral: "Not checked" };
 
 export function ToneIcon({ tone, size = 16, className }: { tone: VerdictTone; size?: number; className?: string }) {
-  const Icon = tone === "ok" ? CircleCheck : tone === "warn" ? TriangleAlert : tone === "bad" ? CircleAlert : CircleDashed;
+  const Icon = tone === "ok" ? CircleCheck : tone === "warn" ? TriangleAlert : tone === "bad" ? CircleAlert : Circle;
   return <Icon size={size} aria-hidden className={cx("shrink-0", TONE_TEXT[tone], className)} />;
 }
 

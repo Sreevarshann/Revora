@@ -32,7 +32,7 @@ function LibraryCard({ m, active, onSelect, index }: { m: ModelEntry; active: bo
           active ? "border-accent-fill bg-panel shadow-[var(--shadow-2)]" : "border-hairline bg-panel shadow-[var(--shadow-1)] hover:-translate-y-px hover:border-hairline-strong hover:shadow-[var(--shadow-2)]",
         )}
       >
-        {active && <motion.span layoutId="studio-library-active" transition={spring} aria-hidden className="rv-grad-bg absolute inset-y-0 left-0 w-[3px]" />}
+        {active && <motion.span layoutId="studio-library-active" transition={spring} aria-hidden className="absolute inset-y-0 left-0 w-[2px] bg-accent-fill" />}
         <span className="flex min-w-0 items-start justify-between gap-2">
           <span className="min-w-0 truncate font-display text-[14px] font-semibold tracking-[-0.01em] text-ink">{modelTitle(m)}</span>
           <ValidationChip v={m.validation} />
@@ -67,7 +67,7 @@ export function Studio() {
             <Link href="/studio/roundtrip" className="inline-flex h-11 items-center gap-1.5 rounded-full border border-hairline bg-panel px-4 text-[13px] font-medium text-ink shadow-[var(--shadow-1)] hover:border-hairline-strong sm:h-9">
               <FlaskConical size={14} aria-hidden /> Round-trip
             </Link>
-            <Link href="/studio/compare" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-bg shadow-[var(--shadow-1)] hover:brightness-125 sm:h-9">
+            <Link href="/studio/compare" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-cta px-4 text-[13px] font-medium text-on-cta shadow-[var(--shadow-1)] hover:bg-cta-hover sm:h-9">
               <GitCompareArrows size={14} aria-hidden /> Compare models
             </Link>
           </>

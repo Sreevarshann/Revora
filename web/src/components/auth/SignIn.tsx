@@ -25,8 +25,7 @@ export function SignIn({ configured }: { configured: boolean }) {
   return (
     <PageContainer className="max-w-[560px]!">
       <PageHeader />
-      <section aria-labelledby="signin-card" className="relative overflow-hidden rounded-[24px] border border-hairline bg-panel p-6 shadow-[var(--shadow-3)] sm:p-8">
-        <span aria-hidden className="rv-grad-bg absolute inset-x-0 top-0 h-[3px]" />
+      <section aria-labelledby="signin-card" className="relative overflow-hidden rounded-[16px] border border-hairline bg-panel p-6 shadow-[var(--shadow-1)] sm:p-8">
         <RevoraMark size={40} />
         <h2 id="signin-card" className="mt-5 font-display text-[20px] font-semibold tracking-[-0.015em] text-ink">Email sign-in link</h2>
         <p className="mt-1.5 text-[14px] leading-relaxed text-body">
@@ -67,7 +66,7 @@ export function SignIn({ configured }: { configured: boolean }) {
               {error && <p role="alert" className="text-[13px] text-danger">{MESSAGES[error] ?? "Sign-in failed. Try again."}</p>}
               <button
                 type="submit"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-bg shadow-[var(--shadow-1)] transition-[filter,transform] hover:brightness-125 active:scale-[0.99]"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-cta px-5 text-[14px] font-medium text-on-cta transition-[background-color,transform] hover:bg-cta-hover active:scale-[0.99]"
               >
                 <Mail size={16} aria-hidden /> Email me a sign-in link
               </button>

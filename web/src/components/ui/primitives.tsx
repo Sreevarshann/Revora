@@ -3,7 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useExperience } from "@/lib/experience";
 import { pageFor } from "@/lib/nav";
@@ -67,15 +67,39 @@ export function PageHeader({ eyebrow, title, description, actions, why, crumbs }
         {eyebrow && <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{eyebrow}</p>}
         <h1 className="font-display text-[26px] font-semibold leading-[1.15] tracking-[-0.025em] text-ink sm:text-[30px]">{heading}</h1>
         {(description ?? page?.description) && <p className="mt-2 text-[14.5px] leading-relaxed text-body">{description ?? page?.description}</p>}
-        {whyText && !expert && (
-          <p className="mt-1.5 text-[13px] text-muted">
-            <span className="font-medium text-ink">Why it matters: </span>
-            {whyText}
-          </p>
-        )}
+        {whyText && !expert && <WhyLine>{whyText}</WhyLine>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
+  );
+}
+
+/** "Why it matters", kept to two lines; a toggle appears only when the text is actually cut off. */
+function WhyLine({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [clipped, setClipped] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setClipped(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [children]);
+  return (
+    <div className="mt-1.5">
+      <p ref={ref} className={cx("text-[13px] leading-relaxed text-muted", !open && "line-clamp-2")}>
+        <span className="font-medium text-ink">Why it matters: </span>
+        {children}
+      </p>
+      {(clipped || open) && (
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-0.5 rounded text-[12.5px] font-medium text-accent hover:underline">
+          {open ? "Show less" : "Learn more"}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -92,7 +116,7 @@ export function Panel({ title, meta, children, className, bodyClassName }: {
   bodyClassName?: string;
 }) {
   return (
-    <section className={cx("min-w-0 overflow-hidden rounded-[18px] border border-hairline bg-panel shadow-[var(--shadow-2)]", className)}>
+    <section className={cx("min-w-0 overflow-hidden rounded-[14px] border border-hairline bg-panel shadow-[var(--shadow-1)]", className)}>
       {(title || meta) && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-hairline px-5 py-3">
           {title && <h2 className="font-display text-[14.5px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>}
@@ -160,7 +184,7 @@ export function LoadingBlock({ label = "Loading", rows = 3 }: { label?: string; 
 
 export function EmptyState({ title, children, icon }: { title: string; children?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-hairline-strong bg-recessed/40 px-6 py-10 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-hairline-strong bg-recessed/40 px-6 py-10 text-center">
       {icon && <div className="grid size-10 place-items-center rounded-full bg-panel text-muted shadow-[var(--shadow-1)]">{icon}</div>}
       <p className="text-[14px] font-medium text-ink">{title}</p>
       {children && <div className="max-w-md text-[13px] text-muted">{children}</div>}
@@ -191,7 +215,7 @@ export function Button({ children, onClick, variant = "secondary", disabled, typ
       aria-pressed={ariaPressed}
       className={cx(
         "inline-flex h-[var(--control-h)] items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-[background,box-shadow,filter,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50",
-        variant === "primary" && "bg-ink text-bg shadow-[var(--shadow-1)] hover:brightness-125",
+        variant === "primary" && "bg-cta text-on-cta shadow-[var(--shadow-1)] hover:bg-cta-hover",
         variant === "secondary" && "border border-hairline bg-panel text-ink shadow-[var(--shadow-1)] hover:border-hairline-strong hover:bg-recessed",
         variant === "ghost" && "text-body hover:bg-recessed hover:text-ink",
         className,

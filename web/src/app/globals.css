@@ -14,82 +14,99 @@
    ------------------------------------------------------------------ */
 :root {
   /* ------------------------------------------------------------------
-     Revora · Canvas design system (docs/DESIGN_SYSTEM.md), 2026-12.
-     Soft white canvas, white tiles, near-black ink and one signature
-     gradient (indigo → magenta → amber) used sparingly for emphasis.
-     Accents come in two strengths:
+     Revora · monochrome design system (2026-12-16).
+     Whitespace and type carry the design; colour is a signal. One accent,
+     electric blue, for interaction and live data only: active navigation,
+     links, focus rings and the live-data indicator. Primary calls to action
+     are black on white (inverted in dark mode) through --cta / --on-cta.
+     Status hues (verified, warning, danger) appear only as small marks and
+     chips, never as large fills, and never as colour alone.
        --*-fill  marks, strokes, bars, focus rings (non-text, >= 3:1)
        --*       text ink of the same hue (>= 4.5:1 on panel and recessed)
-     Status is never colour alone: every mark has a label, icon or shape.
+     The gradient tokens are kept as "none" so nothing that still names them
+     breaks, and --indigo / --magenta resolve to the accent.
      ------------------------------------------------------------------ */
-  --bg: #f6f6f9;
-  --bg-recessed: #f0f0f5;
+  /* Base surfaces */
+  --bg: #f9f9f9;
+  --bg-recessed: #f2f2f2;
   --panel: #ffffff;
-  --glass: rgb(255 255 255 / 0.72);
-  --hairline: #e6e6ee;
-  --hairline-strong: #d3d3df;
-  --text: #0c0c14;
-  --text-body: #34343f;
-  --text-muted: #63637a;
+  --glass: rgb(255 255 255 / 0.85);
+  --hairline: #e8e8e8;
+  --hairline-strong: #d4d4d4;
+
+  /* Typography */
+  --text: #0a0a0a;
+  --text-body: #3a3a3a;
+  --text-muted: #6b6b6b;
   /* Decorative only (separators, disabled glyphs); never for text a user must read. */
-  --text-faint: #a5a5b6;
+  --text-faint: #b0b0b0;
 
-  /* Signature hues */
-  --indigo: #5146ff;
-  --magenta: #e5409a;
-  --amber: #f5a524;
-  --grad: linear-gradient(100deg, var(--indigo) 0%, var(--magenta) 55%, var(--amber) 100%);
-  --grad-soft: linear-gradient(100deg, rgb(81 70 255 / 0.12), rgb(229 64 154 / 0.1) 55%, rgb(245 165 36 / 0.12));
+  /* Primary call to action: black on white, inverted in dark mode */
+  --cta: #0a0a0a;
+  --cta-hover: #262626;
+  --on-cta: #ffffff;
 
-  --accent: #4136e8;
-  --accent-fill: #5146ff;
-  --accent-soft: #ecebff;
+  /* Single accent: electric blue */
+  --accent: #0052cc;
+  --accent-fill: #0066ff;
+  --accent-soft: #eff4ff;
   --on-accent: #ffffff;
-  --magenta-ink: #b5257a;
-  --magenta-soft: #fde8f3;
-  --verified: #0b7a52;
-  --verified-fill: #12a56e;
-  --verified-soft: #e3f6ee;
-  --warning: #8a5600;
-  --warning-fill: #f5a524;
-  --warning-soft: #fdf3e1;
-  --danger: #c0262a;
-  --danger-fill: #e5383b;
-  --danger-soft: #fdeaea;
-  --focus: #5146ff;
-  --path: #5146ff;
-  --path-soft: #ecebff;
-  --info: #4136e8;
-  --info-soft: #ecebff;
-  --overlay: rgb(12 12 20 / 0.36);
 
-  /* Graph canvas */
-  --canvas-0: #fafafc;
+  /* Gradient retired */
+  --grad: none;
+  --grad-soft: none;
+  --indigo: #0066ff;
+  --magenta: #0066ff;
+  --amber: #f59e0b;
+
+  /* Status: kept, but subtle */
+  --verified: #0a7a52;
+  --verified-fill: #10b981;
+  --verified-soft: #f0fdf4;
+  --warning: #92400e;
+  --warning-fill: #f59e0b;
+  --warning-soft: #fffbeb;
+  --danger: #991b1b;
+  --danger-fill: #ef4444;
+  --danger-soft: #fef2f2;
+  --focus: #0066ff;
+  --path: #0066ff;
+  --path-soft: #eff4ff;
+  --info: #0052cc;
+  --info-soft: #eff4ff;
+  --overlay: rgb(0 0 0 / 0.3);
+
+  /* Neutralised so nothing turns pink */
+  --magenta-ink: #0052cc;
+  --magenta-soft: #eff4ff;
+
+  /* Graph canvas: monochrome */
+  --canvas-0: #fafafa;
   --canvas-1: #ffffff;
-  --canvas-2: #e6e6ee;
-  --canvas-edge: #c9c9d8;
-  --canvas-text: #0c0c14;
-  --canvas-muted: #63637a;
-  --canvas-accent: #5146ff;
-  --canvas-verified: #12a56e;
-  --canvas-path: #5146ff;
-  --canvas-grid: #e9e9f1;
-  --canvas-mask: rgb(240 240 245 / 0.72);
-  --canvas-selected-fill: #ecebff;
-  --canvas-path-fill: #e4e2ff;
+  --canvas-2: #e8e8e8;
+  --canvas-edge: #c8c8c8;
+  --canvas-text: #0a0a0a;
+  --canvas-muted: #6b6b6b;
+  --canvas-accent: #0066ff;
+  --canvas-verified: #10b981;
+  --canvas-path: #0066ff;
+  --canvas-grid: #f0f0f0;
+  --canvas-mask: rgb(249 249 249 / 0.8);
+  --canvas-selected-fill: #eff4ff;
+  --canvas-path-fill: #dbeafe;
 
   /* Ontology class marks (shape carries the class too) */
-  --class-department: #5146ff;
-  --class-application: #0c0c14;
-  --class-resource: #12a56e;
-  --class-incident: #e5383b;
-  --class-other: #a5a5b6;
+  --class-department: #0066ff;
+  --class-application: #0a0a0a;
+  --class-resource: #10b981;
+  --class-incident: #ef4444;
+  --class-other: #b0b0b0;
 
   /* Elevation */
-  --shadow-1: 0 1px 2px rgb(23 23 64 / 0.06);
-  --shadow-2: 0 1px 2px rgb(23 23 64 / 0.06), 0 10px 28px -14px rgb(23 23 64 / 0.2);
-  --shadow-3: 0 2px 6px rgb(23 23 64 / 0.08), 0 32px 64px -24px rgb(23 23 64 / 0.28);
-  --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.8);
+  --shadow-1: 0 1px 3px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-2: 0 4px 6px rgb(0 0 0 / 0.05), 0 10px 15px rgb(0 0 0 / 0.08);
+  --shadow-3: 0 10px 25px rgb(0 0 0 / 0.1), 0 20px 40px rgb(0 0 0 / 0.08);
+  --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 1);
 
   /* Motion */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -118,67 +135,75 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #0a0a12;
-  --bg-recessed: #12121c;
-  --panel: #14141f;
-  --glass: rgb(20 20 31 / 0.72);
-  --hairline: #25253a;
-  --hairline-strong: #34344d;
-  --text: #f4f4fa;
-  --text-body: #cfcfdc;
-  --text-muted: #9d9db4;
-  --text-faint: #5c5c74;
+  --bg: #0d0d0f;
+  --bg-recessed: #141416;
+  --panel: #1a1a1c;
+  --glass: rgb(26 26 28 / 0.85);
+  --hairline: #2a2a2c;
+  --hairline-strong: #3a3a3c;
+  --text: #f0f0f0;
+  --text-body: #c0c0c0;
+  /* #808080 measured 4.4:1 on the dark header and less on --accent-soft; #969696 keeps WCAG AA (>= 4.5:1) on both. */
+  --text-muted: #969696;
+  --text-faint: #484848;
 
-  --indigo: #7b73ff;
-  --magenta: #f45eae;
-  --amber: #ffb547;
-  --grad-soft: linear-gradient(100deg, rgb(123 115 255 / 0.18), rgb(244 94 174 / 0.14) 55%, rgb(255 181 71 / 0.14));
+  --cta: #f0f0f0;
+  --cta-hover: #ffffff;
+  --on-cta: #0a0a0a;
 
-  --accent: #a39dff;
-  --accent-fill: #7b73ff;
-  --accent-soft: #1e1c3d;
-  --on-accent: #0a0a12;
-  --magenta-ink: #ff8cc6;
-  --magenta-soft: #361a2b;
-  --verified: #4fd6a0;
-  --verified-fill: #1fbf83;
-  --verified-soft: #0f2a20;
-  --warning: #ffc56b;
-  --warning-fill: #f5a524;
-  --warning-soft: #2e2312;
-  --danger: #ff8a8c;
-  --danger-fill: #f0484b;
-  --danger-soft: #341618;
-  --focus: #a39dff;
-  --path: #a39dff;
-  --path-soft: #1e1c3d;
-  --info: #a39dff;
-  --info-soft: #1e1c3d;
+  --accent: #60a5fa;
+  --accent-fill: #3b82f6;
+  --accent-soft: #1e2a3a;
+  --on-accent: #ffffff;
+
+  --grad: none;
+  --grad-soft: none;
+  --indigo: #3b82f6;
+  --magenta: #3b82f6;
+  --amber: #fbbf24;
+
+  --verified: #34d399;
+  --verified-fill: #10b981;
+  --verified-soft: #0a1f16;
+  --warning: #fbbf24;
+  --warning-fill: #f59e0b;
+  --warning-soft: #1f1a0a;
+  --danger: #f87171;
+  --danger-fill: #ef4444;
+  --danger-soft: #1f0a0a;
+  --focus: #3b82f6;
+  --path: #3b82f6;
+  --path-soft: #1e2a3a;
+  --info: #60a5fa;
+  --info-soft: #1e2a3a;
   --overlay: rgb(0 0 0 / 0.6);
 
-  --canvas-0: #0c0c15;
-  --canvas-1: #171724;
-  --canvas-2: #27273b;
-  --canvas-edge: #45455f;
-  --canvas-text: #eeeef6;
-  --canvas-muted: #9d9db4;
-  --canvas-accent: #a39dff;
-  --canvas-verified: #4fd6a0;
-  --canvas-path: #a39dff;
-  --canvas-grid: #1a1a28;
-  --canvas-mask: rgb(12 12 21 / 0.72);
-  --canvas-selected-fill: #222046;
-  --canvas-path-fill: #1d1b3d;
+  --magenta-ink: #60a5fa;
+  --magenta-soft: #1e2a3a;
 
-  --class-department: #8f88ff;
-  --class-application: #eeeef6;
-  --class-resource: #4fd6a0;
-  --class-incident: #ff7b7e;
-  --class-other: #9d9db4;
+  --canvas-0: #0d0d0f;
+  --canvas-1: #1a1a1c;
+  --canvas-2: #2a2a2c;
+  --canvas-edge: #3a3a3c;
+  --canvas-text: #f0f0f0;
+  --canvas-muted: #969696;
+  --canvas-accent: #3b82f6;
+  --canvas-verified: #10b981;
+  --canvas-path: #3b82f6;
+  --canvas-grid: #161618;
+  --canvas-mask: rgb(13 13 15 / 0.8);
+  --canvas-selected-fill: #1e2a3a;
+  --canvas-path-fill: #1a2535;
 
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -14px rgb(0 0 0 / 0.7);
-  --shadow-3: 0 2px 8px rgb(0 0 0 / 0.45), 0 32px 64px -20px rgb(0 0 0 / 0.8);
+  --class-department: #3b82f6;
+  --class-application: #f0f0f0;
+  --class-resource: #10b981;
+  --class-incident: #ef4444;
+  --class-other: #484848;
+
+  --shadow-1: 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 4px 6px rgb(0 0 0 / 0.4), 0 10px 15px rgb(0 0 0 / 0.3);
+  --shadow-3: 0 10px 25px rgb(0 0 0 / 0.5), 0 20px 40px rgb(0 0 0 / 0.4);
   --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.04);
   color-scheme: dark;
 }
@@ -196,6 +221,9 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-fill: var(--accent-fill);
   --color-on-accent: var(--on-accent);
+  --color-cta: var(--cta);
+  --color-cta-hover: var(--cta-hover);
+  --color-on-cta: var(--on-cta);
   --color-verified-fill: var(--verified-fill);
   --color-warning-fill: var(--warning-fill);
   --color-danger-fill: var(--danger-fill);
@@ -233,7 +261,7 @@
   --font-display: var(--font-display-face), var(--font-ui), ui-sans-serif, sans-serif;
   --font-mono: var(--font-code), ui-monospace, SFMono-Regular, monospace;
   --radius-control: 10px;
-  --radius-panel: 18px;
+  --radius-panel: 14px;
   --radius-sheet: 24px;
 }
 
@@ -247,34 +275,19 @@ body {
   background: var(--bg);
   color: var(--text-body);
 }
-/* A soft, fixed wash of the signature hues behind every page. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(60rem 28rem at 12% -8%, rgb(81 70 255 / 0.07), transparent 60%),
-    radial-gradient(48rem 24rem at 92% -4%, rgb(229 64 154 / 0.06), transparent 60%);
-}
-:root[data-theme="dark"] body::before {
-  background:
-    radial-gradient(60rem 28rem at 12% -8%, rgb(123 115 255 / 0.12), transparent 60%),
-    radial-gradient(48rem 24rem at 92% -4%, rgb(244 94 174 / 0.08), transparent 60%);
-}
 .rv-grad-text {
-  background: var(--grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent);
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  -webkit-text-fill-color: unset;
 }
-.rv-grad-bg { background: var(--grad); }
-.rv-grad-soft { background: var(--grad-soft); }
+.rv-grad-bg { background: var(--accent-soft); }
+.rv-grad-soft { background: var(--accent-soft); }
 .rv-glass {
   background: var(--glass);
-  -webkit-backdrop-filter: saturate(1.6) blur(18px);
-  backdrop-filter: saturate(1.6) blur(18px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 body {
@@ -353,10 +366,7 @@ td {
 /* React Flow on the dark canvas */
 /* Explore stage: the relationship map (components/explorer). Tokens only. */
 .rv-canvas {
-  background:
-    radial-gradient(ellipse 70% 55% at 12% 0%, color-mix(in oklab, var(--indigo) 7%, transparent), transparent 70%),
-    radial-gradient(ellipse 60% 50% at 100% 100%, color-mix(in oklab, var(--magenta) 5%, transparent), transparent 70%),
-    var(--canvas-0);
+  background: var(--canvas-0);
 }
 .rv-canvas .react-flow__edge-path {
   stroke: var(--canvas-edge);
@@ -381,12 +391,13 @@ td {
 .rv-canvas .react-flow__edge.rv-edge-alert .react-flow__edge-path {
   stroke: var(--danger-fill);
 }
+/* Inferred edges: neutral and dashed (the dash, not a hue, says "inferred"); blue when active. */
 .rv-canvas .react-flow__edge.rv-edge-inferred .react-flow__edge-path {
-  stroke: color-mix(in oklab, var(--magenta) 72%, var(--canvas-edge));
+  stroke: var(--canvas-muted);
   stroke-dasharray: 5 4;
 }
 .rv-canvas .react-flow__edge.rv-edge-inferred.rv-edge-active .react-flow__edge-path {
-  stroke: var(--magenta);
+  stroke: var(--canvas-accent);
   stroke-width: 2.2;
 }
 .rv-canvas .react-flow__edge.rv-edge-violation .react-flow__edge-path {
@@ -436,11 +447,11 @@ td {
 .rv-canvas .rv-elabel[data-tone="impact"] { color: var(--danger); border-color: color-mix(in oklab, var(--danger-fill) 55%, transparent); }
 .rv-canvas .rv-elabel[data-tone="dim"] { opacity: 0.25; }
 .rv-canvas .rv-elabel[data-kind="inferred"] {
-  color: var(--magenta-ink);
+  color: var(--canvas-muted);
   font-style: italic;
   border-style: dashed;
-  border-color: color-mix(in oklab, var(--magenta) 55%, transparent);
-  background: color-mix(in oklab, var(--magenta-soft) 70%, var(--canvas-1));
+  border-color: var(--canvas-edge);
+  background: var(--canvas-1);
 }
 .rv-canvas .rv-elabel-tag {
   margin-left: 5px;

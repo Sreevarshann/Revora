@@ -33,8 +33,7 @@ export function Hero() {
   const s = m ? statusParts(m) : null;
 
   return (
-    <div className="relative overflow-hidden rounded-[20px] border border-hairline bg-panel shadow-[var(--shadow-2)]">
-      <span aria-hidden className="rv-grad-bg absolute inset-x-0 top-0 h-[3px]" />
+    <div className="relative overflow-hidden rounded-[14px] border border-hairline bg-panel shadow-[var(--shadow-2)]">
       <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
@@ -79,11 +78,11 @@ export function Hero() {
         </div>
         <div className="flex flex-wrap gap-2 lg:flex-col lg:items-stretch">
           {worst ? (
-            <Link href={investigateHref(worst.incident_id)} className={cx(ctaBase, "bg-ink text-bg shadow-[var(--shadow-1)] hover:brightness-125")}>
+            <Link href={investigateHref(worst.incident_id)} className={cx(ctaBase, "bg-cta text-on-cta shadow-[var(--shadow-1)] hover:bg-cta-hover")}>
               Investigate the most severe incident <ArrowRight size={15} aria-hidden />
             </Link>
           ) : (
-            <Link href="/intelligence" className={cx(ctaBase, "bg-ink text-bg shadow-[var(--shadow-1)] hover:brightness-125")}>
+            <Link href="/intelligence" className={cx(ctaBase, "bg-cta text-on-cta shadow-[var(--shadow-1)] hover:bg-cta-hover")}>
               Open the investigation <ArrowRight size={15} aria-hidden />
             </Link>
           )}

@@ -69,17 +69,23 @@ function VerdictRow() {
           <Reveal as="li" index={i} key={it.href} className="min-w-0">
             <a
               href={it.href}
-              className="group flex h-full min-h-11 items-start gap-3 rounded-[16px] border border-hairline bg-panel px-3.5 py-3 shadow-[var(--shadow-1)] transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-px hover:border-hairline-strong hover:shadow-[var(--shadow-2)]"
+              className="group flex h-full min-h-11 items-start gap-3 rounded-[12px] border border-hairline bg-panel p-4 transition-colors duration-200 hover:border-hairline-strong"
             >
+              {/* The icon follows the data: a verdict's tone once it arrives, a failure mark on
+                  error, and a neutral placeholder (not a spinner) while it loads. */}
               <span className="mt-0.5">
-                <ToneIcon tone={it.failed ? "bad" : it.verdict?.tone ?? "neutral"} size={18} />
+                {it.failed || it.verdict ? (
+                  <ToneIcon tone={it.failed ? "bad" : it.verdict!.tone} size={18} />
+                ) : (
+                  <Skeleton className="size-[18px] rounded-full" />
+                )}
               </span>
               <span className="min-w-0 flex-1" aria-live="polite">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{it.label}</span>
+                <span className="block text-[11px] font-semibold uppercase tracking-widest text-muted">{it.label}</span>
                 {it.verdict ? (
-                  <span className="mt-0.5 block text-[13.5px] font-medium leading-snug text-ink">{it.verdict.text}</span>
+                  <span className="mt-1 block text-[15px] font-semibold leading-snug text-ink">{it.verdict.text}</span>
                 ) : it.failed ? (
-                  <span className="mt-0.5 block text-[13.5px] font-medium leading-snug text-ink">Could not be checked: see below</span>
+                  <span className="mt-1 block text-[15px] font-semibold leading-snug text-ink">Could not be checked: see below</span>
                 ) : (
                   <>
                     <span className="sr-only">Checking…</span>

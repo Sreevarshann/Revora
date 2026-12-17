@@ -94,7 +94,7 @@ function NodeCard({
           dim && "opacity-45",
         )}
       >
-        {subject && <span aria-hidden className="rv-grad-bg absolute inset-x-3 top-0 h-[2px] rounded-full" />}
+        {subject && <span aria-hidden className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-accent-fill" />}
         <Glyph n={n} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium leading-tight text-ink">{n.label}</span>

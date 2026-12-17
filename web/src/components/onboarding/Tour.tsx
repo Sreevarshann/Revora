@@ -253,6 +253,9 @@ export function Tour() {
   }, [active]);
 
 
+  // Never over the sign-in page: the visitor is there to do one thing.
+  if (pathname === "/signin" || pathname.startsWith("/signin/")) return null;
+
   // First visit: a small, dismissible invitation instead of an interrupting tutorial.
   if (!active) {
     if (seen || dismissedInvite) return null;
@@ -264,13 +267,13 @@ export function Tour() {
         transition={{ ...spring, delay: reduce ? 0 : 0.6 }}
         className="fixed bottom-[max(16px,var(--safe-bottom))] right-4 z-40 flex max-w-[calc(100vw-32px)] items-center gap-3 rounded-full border border-hairline bg-panel py-1.5 pl-2 pr-1.5 shadow-[var(--shadow-3)]"
       >
-        <span aria-hidden className="rv-grad-bg grid size-8 shrink-0 place-items-center rounded-full" style={{ color: "white" }}>
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-recessed text-ink">
           <Compass size={16} />
         </span>
         <span className="min-w-0 text-[13px] text-body">
           <span className="font-medium text-ink">New to Revora?</span> <span className="hidden sm:inline">Take a two-minute guided tour.</span>
         </span>
-        <button type="button" onClick={() => go(0)} className="h-8 shrink-0 rounded-full bg-ink px-3.5 text-[12.5px] font-medium text-bg hover:brightness-125">
+        <button type="button" onClick={() => go(0)} className="h-8 shrink-0 rounded-full bg-cta px-3.5 text-[12.5px] font-medium text-on-cta hover:bg-cta-hover">
           Start tour
         </button>
         <button
@@ -312,9 +315,8 @@ export function Tour() {
         initial={reduce ? false : { opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={spring}
-        className="fixed inset-x-3 bottom-[max(12px,var(--safe-bottom))] z-50 rounded-[22px] border border-hairline bg-panel p-5 shadow-[var(--shadow-3)] sm:inset-x-auto sm:right-5 sm:w-[400px]"
+        className="fixed inset-x-3 bottom-[max(12px,var(--safe-bottom))] z-50 rounded-[14px] border border-hairline bg-panel p-5 shadow-[var(--shadow-3)] sm:inset-x-auto sm:right-5 sm:w-[400px]"
       >
-        <span aria-hidden className="rv-grad-bg absolute inset-x-6 top-0 h-[3px] rounded-b-full" />
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
             Guided tour · {current!.stage}
@@ -335,7 +337,7 @@ export function Tour() {
           <ol aria-label={`Step ${step + 1} of ${steps.length}`} className="flex flex-1 items-center gap-1">
             {steps.map((s, i) => (
               <li key={s.stage} aria-current={i === step ? "step" : undefined} className="flex-1">
-                <span className={cx("block h-1 rounded-full transition-colors", i <= step ? "rv-grad-bg" : "bg-hairline")} />
+                <span className={cx("block h-1 rounded-full transition-colors", i <= step ? "bg-accent-fill" : "bg-hairline")} />
               </li>
             ))}
           </ol>
@@ -356,7 +358,7 @@ export function Tour() {
               <RotateCcw size={14} aria-hidden /> Restart
             </button>
           )}
-          <button type="button" onClick={() => go(step + 1)} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-bg hover:brightness-125">
+          <button type="button" onClick={() => go(step + 1)} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-cta px-4 text-[13px] font-medium text-on-cta hover:bg-cta-hover">
             {step === 0 ? "Start" : step === steps.length - 1 ? "Finish" : "Next"} <ArrowRight size={14} aria-hidden />
           </button>
         </div>

@@ -42,7 +42,7 @@ function Pillar({ index, href, icon, name, what, facts, cta }: {
         className="group flex h-full flex-col gap-3 rounded-[16px] border border-hairline bg-panel p-4 shadow-[var(--shadow-1)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-hairline-strong hover:shadow-[var(--shadow-2)]"
       >
         <span className="flex items-center gap-2.5">
-          <span aria-hidden className="rv-grad-bg grid size-9 shrink-0 place-items-center rounded-[11px] text-on-accent">
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-hairline bg-recessed text-ink">
             {icon}
           </span>
           <span className="min-w-0">
@@ -76,8 +76,7 @@ export function PillarsTile() {
   const rtPass = rt ? rt.tests.filter((t) => t.status === "PASS").length : undefined;
   const { reduce } = useMotionPresets();
   return (
-    <section aria-labelledby="pillars-h" className="relative overflow-hidden rounded-[20px] border border-hairline bg-panel px-5 py-6 shadow-[var(--shadow-2)] sm:px-7">
-      <span aria-hidden className="rv-grad-bg absolute inset-x-0 top-0 h-[3px]" />
+    <section aria-labelledby="pillars-h" className="relative overflow-hidden rounded-[14px] border border-hairline bg-panel px-5 py-6 shadow-[var(--shadow-2)] sm:px-7">
       <div className="max-w-3xl">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">What Revora demonstrates</p>
         <h2 id="pillars-h" className="mt-1 font-display text-[20px] font-semibold tracking-[-0.02em] text-ink">
@@ -91,8 +90,8 @@ export function PillarsTile() {
       <ol className="relative mt-5 grid gap-3 lg:grid-cols-3">
         <motion.span
           aria-hidden
-          className="rv-grad-bg absolute left-[16%] right-[16%] top-[34px] hidden h-[2px] rounded-full lg:block"
-          style={{ originX: 0, opacity: 0.5 }}
+          className="absolute left-[16%] right-[16%] top-[34px] hidden h-px bg-hairline-strong lg:block"
+          style={{ originX: 0 }}
           initial={reduce ? false : { scaleX: 0 }}
           animate={{ scaleX: 1 }}
           transition={reduce ? { duration: 0 } : { duration: 1.1, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}

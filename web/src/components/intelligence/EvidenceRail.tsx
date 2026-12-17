@@ -45,7 +45,7 @@ export function EvidenceRail({ paths, mapEdges, calculation, metric, gaps = [], 
   const sources = evidenceSources([...steps.map((s) => s.step), ...mapEdges]);
   const qids = provenance.query_ids ?? [];
   return (
-    <aside aria-label="Evidence" className="min-w-0 space-y-3 rounded-[20px] border border-hairline bg-panel p-4 shadow-[var(--shadow-2)] sm:p-5">
+    <aside aria-label="Evidence" className="min-w-0 space-y-3 rounded-[14px] border border-hairline bg-panel p-4 shadow-[var(--shadow-2)] sm:p-5">
       <div className="flex items-center gap-2">
         <span aria-hidden className="grid size-7 place-items-center rounded-[9px] bg-recessed text-ink"><Microscope size={15} /></span>
         <h2 className="font-display text-[15px] font-semibold tracking-[-0.01em] text-ink">Evidence</h2>

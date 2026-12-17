@@ -69,7 +69,7 @@ export function Tile({
   as?: ElementType;
   id?: string;
   labelledBy?: string;
-  /** Draws the signature gradient as a hairline along the top edge. */
+  /** Marks a featured tile with a single accent hairline along the top edge. */
   accent?: boolean;
 }) {
   const auto = useId();
@@ -79,11 +79,11 @@ export function Tile({
       id={id}
       aria-labelledby={headingId}
       className={cx(
-        "relative flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-hairline bg-panel shadow-[var(--shadow-2)]",
+        "relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-hairline bg-panel shadow-[var(--shadow-1)]",
         className,
       )}
     >
-      {accent && <span aria-hidden className="rv-grad-bg absolute inset-x-0 top-0 h-[3px]" />}
+      {accent && <span aria-hidden className="absolute inset-x-0 top-0 h-[2px] bg-accent-fill" />}
       {(title || actions || eyebrow) && (
         <header className="flex min-w-0 items-start gap-3 px-5 pt-4">
           {icon && (
@@ -387,18 +387,21 @@ export function AnimatedNumber({ value, className }: { value: number; className?
 
 /* ── Segmented control ─────────────────────────────────────────────────── */
 
-export function Segmented<T extends string>({ value, onChange, options, label, className, size = "md" }: {
+export function Segmented<T extends string>({ value, onChange, options, label, className, size = "md", variant = "track" }: {
   value: T;
   onChange: (v: T) => void;
   options: { value: T; label: ReactNode; title?: string }[];
   label: string;
   className?: string;
   size?: "sm" | "md";
+  /** "track": options inside one recessed track. "pills": separate outlined pills, the chosen one solid ink. */
+  variant?: "track" | "pills";
 }) {
   const { spring } = useMotionPresets();
   const group = useId();
+  const pills = variant === "pills";
   return (
-    <div role="radiogroup" aria-label={label} className={cx("inline-flex items-center rounded-full border border-hairline bg-recessed p-0.5", className)}>
+    <div role="radiogroup" aria-label={label} className={cx(pills ? "flex items-center gap-1.5" : "inline-flex items-center rounded-full border border-hairline bg-recessed p-0.5", className)}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -414,10 +417,16 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
             className={cx(
               "relative z-10 inline-flex items-center gap-1.5 rounded-full font-medium transition-colors",
               size === "sm" ? "h-7 px-2.5 text-[12px]" : "h-8 px-3 text-[13px]",
-              on ? "text-ink" : "text-muted hover:text-ink",
+              pills
+                ? on
+                  ? "border border-cta bg-cta text-on-cta"
+                  : "border border-hairline text-muted hover:border-hairline-strong hover:text-ink"
+                : on
+                  ? "text-ink"
+                  : "text-muted hover:text-ink",
             )}
           >
-            {on && <motion.span layoutId={`${group}-seg`} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-full border border-hairline bg-panel shadow-[var(--shadow-1)]" />}
+            {on && !pills && <motion.span layoutId={`${group}-seg`} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-full border border-hairline bg-panel shadow-[var(--shadow-1)]" />}
             {o.label}
           </button>
         );
@@ -435,11 +444,11 @@ export function severityFill(sev: string | null | undefined): string {
     case "HIGH":
       return "var(--warning-fill)";
     case "MEDIUM":
-      return "var(--magenta)";
+      return "var(--text-muted)";
     case "LOW":
-      return "var(--indigo)";
-    default:
       return "var(--text-faint)";
+    default:
+      return "var(--hairline-strong)";
   }
 }
 
@@ -450,9 +459,9 @@ export function severityInk(sev: string | null | undefined): string {
     case "HIGH":
       return "var(--warning)";
     case "MEDIUM":
-      return "var(--magenta-ink)";
+      return "var(--text-body)";
     case "LOW":
-      return "var(--accent)";
+      return "var(--text-muted)";
     default:
       return "var(--text-muted)";
   }

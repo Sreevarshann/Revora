@@ -1,6 +1,8 @@
 # Vercel deployment (Vercel Services, Hobby)
 
-Status: **prepared and verified locally; not yet deployed.** One Vercel project (`revora`) built
+Status: **deployed on 2026-12-16 at https://revora-ivory-seven.vercel.app** (project
+`srees-projects-a57138cd/revora`, Production, from `main`). The 20 checks below pass against the
+live site; signing in on the deployed site is still to be confirmed by the owner. One Vercel project (`revora`) built
 from `main` with Root Directory `./` and the **Services** preset. It needs no Render, no paid plan,
 no new database and no Snowflake object other than one service user (script 013).
 
@@ -192,9 +194,13 @@ sign-in returns to the production URL even when it starts on a preview deploymen
      reachable" errors. That is expected.
    - Note the assigned domain. It is `https://revora.vercel.app` if that name is free.
 3. **Snowflake identity:** run `tools/vercel_deploy_setup.sh key`, then script 013 in Snowsight.
-4. **Link the CLI:** run `npx vercel login`, then `npx vercel link` in the repository root, and pick
-   the `revora` project. This is your Vercel sign-in. The token stays in your user config, and the
-   local `.vercel/` folder is gitignored.
+4. **Link the CLI:** run `npx vercel@69.4.0 login`, then `npx vercel@69.4.0 link` in the
+   repository root, and pick the `revora` project. No global install or sudo is needed. CLI 69
+   links the Git repository and writes `.vercel/repo.json`, which lists projects by directory;
+   older CLIs write `.vercel/project.json`. The tool accepts both. It requires exactly one
+   project named `revora` with Root Directory `.`, and passes `--project` and `--scope`
+   explicitly on every write. The sign-in token stays in your user config, and `.vercel/` is
+   gitignored.
 5. **Variables:** run `tools/vercel_deploy_setup.sh env https://<site>`. It sets all 25 variables
    for Production, with values passed on stdin. Nothing is printed or committed.
 6. **Supabase:** set the redirect URLs as shown above.
@@ -253,6 +259,22 @@ Run with Vercel CLI 69.4.0 (`vercel build`), on a scratch copy of the working tr
 
 Check these after step 8. Authenticated preference and proposal writes were verified on
 2026-12-16 locally, against the same Supabase project and code paths.
+
+## Verified live (2026-12-16)
+
+After the variables were set and Production was redeployed:
+- The same 20 checks passed against `https://revora-ivory-seven.vercel.app`:
+  - live Snowflake through `REVORA_API_VERCEL_SVC`, with all eight Semantic View metrics;
+  - OWL, SHACL, R2RML, the Ossie library and round trip;
+  - the Supabase proposals read;
+  - 403 for anonymous writes, 401 for a forged token, 404 for `/docs` and dot segments;
+  - the security headers.
+- The backend is private. `/health`, `/api/v1/*`, `/docs` and `/openapi.json` on the public domain
+  return the Next.js 404 page; only `/api/revora/*` reaches FastAPI, through the binding.
+- HSTS is set by Vercel (`max-age=63072000; includeSubDomains; preload`).
+- Before the variables existed, the backend refused to start and the proxy returned a 500. That is
+  the fail-closed behaviour, and it also confirmed the binding was in place.
+- Production has 25 variables (3 Sensitive). Preview has none.
 
 ## Limitations
 

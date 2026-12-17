@@ -12,9 +12,9 @@ cloud resources and incidents. Every answer shows its evidence: graph edges, SHA
 Snowflake query ID, and the SHA-256 of the model that defined the metric.
 
 > **Status (2026-12-16).** Runs locally with one command against live Snowflake. Every page
-> serves real data from the trial account through a read-only service identity. A public
-> deployment on one Vercel project (Vercel Services: public Next.js, private FastAPI) is prepared
-> and verified locally: [docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md). Render is not
+> serves real data from the trial account through a read-only service identity. Also live at
+> **https://revora-ivory-seven.vercel.app**: one Vercel project with Vercel Services (public
+> Next.js, private FastAPI), see [docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md). Render is not
 > used. Evidence for every claim: [PROJECT_STATE.md](PROJECT_STATE.md).
 
 ![Overview](docs/screenshots/app/01-overview.jpg)

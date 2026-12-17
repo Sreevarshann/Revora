@@ -42,3 +42,6 @@ reports/local/
 
 # CI-generated SBOMs
 *.cdx.json
+
+# --- Vercel build output (backend/scripts/vercel_bundle.py) ---
+backend/bundle/

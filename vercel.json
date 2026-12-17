@@ -1,0 +1,35 @@
+{
+  "services": {
+    "web": {
+      "root": "web/",
+      "framework": "nextjs",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "backend",
+          "format": "url",
+          "env": "REVORA_API_URL"
+        }
+      ]
+    },
+    "backend": {
+      "root": "backend/",
+      "framework": "fastapi",
+      "entrypoint": "app:app",
+      "functions": {
+        "app.py": {
+          "maxDuration": 60,
+          "excludeFiles": "{tests/**,.venv/**,.data/**,.hypothesis/**,.pytest_cache/**,.mypy_cache/**,.ruff_cache/**,**/__pycache__/**,scripts/bench.py,Dockerfile,.env*,*.p8,*.pem}"
+        }
+      }
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
+  ]
+}

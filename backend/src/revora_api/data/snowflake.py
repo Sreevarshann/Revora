@@ -10,11 +10,14 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import logging
 import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from functools import lru_cache
 from typing import Any, Literal
 
 from ..contracts import (
@@ -142,22 +145,35 @@ def build_incident_query(table: str, flt: IncidentFilter, limit: int) -> tuple[s
     return sql, params
 
 
-def _load_private_key(settings: Settings) -> bytes:
+def _key_pem(settings: Settings) -> bytes:
+    """The PEM bytes of the private key, from the file path or from the environment value."""
+    inline = settings.snowflake_private_key
+    if inline is not None:
+        raw = inline.get_secret_value().strip()
+        if raw.startswith("-----BEGIN"):
+            return raw.replace("\\n", "\n").encode()
+        try:
+            return base64.b64decode(raw, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise DataSourceNotConfigured("Snowflake private key value is neither PEM nor base64 PEM.") from exc
+    path = settings.snowflake_private_key_path
+    if path is None:
+        raise DataSourceNotConfigured("Snowflake private key is not configured.")
+    try:
+        return path.expanduser().read_bytes()
+    except OSError as exc:
+        raise DataSourceNotConfigured("Snowflake private key file cannot be read.") from exc
+
+
+@lru_cache(maxsize=4)
+def _decrypt_key(pem: bytes, passphrase: str | None) -> bytes:
+    """Decrypts once per process: a warm serverless instance reuses the DER bytes instead of
+    paying the key-derivation cost on every connection."""
     from cryptography.exceptions import UnsupportedAlgorithm
     from cryptography.hazmat.primitives import serialization
 
-    path = settings.snowflake_private_key_path
-    if path is None:
-        raise DataSourceNotConfigured("Snowflake private key path is not configured.")
     try:
-        pem = path.expanduser().read_bytes()
-    except OSError as exc:
-        raise DataSourceNotConfigured("Snowflake private key file cannot be read.") from exc
-    passphrase = settings.snowflake_private_key_passphrase
-    try:
-        key = serialization.load_pem_private_key(
-            pem, password=passphrase.get_secret_value().encode() if passphrase else None
-        )
+        key = serialization.load_pem_private_key(pem, password=passphrase.encode() if passphrase else None)
     except (ValueError, TypeError, UnsupportedAlgorithm) as exc:
         # Wrong or missing passphrase, or not a PEM private key. A configuration fault, not an
         # outage, and never retried. The cryptography message is not passed on.
@@ -167,6 +183,11 @@ def _load_private_key(settings: Settings) -> bytes:
         format=serialization.PrivateFormat.PKCS8,
         encryption_algorithm=serialization.NoEncryption(),
     )
+
+
+def _load_private_key(settings: Settings) -> bytes:
+    passphrase = settings.snowflake_private_key_passphrase
+    return _decrypt_key(_key_pem(settings), passphrase.get_secret_value() if passphrase else None)
 
 
 def default_connect(settings: Settings) -> Any:

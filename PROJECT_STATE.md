@@ -1,6 +1,6 @@
 # Revora — Project State
 
-_Last updated: 2026-12-16 · **Final completion.** Revora is a local technical demonstration of enterprise ontology (RDF, OWL, SHACL, R2RML), Apache Ossie and Snowflake Semantic Views. It runs with one command (`make dev`) against live Snowflake and Supabase. Render and Vercel are optional future infrastructure and out of scope._
+_Last updated: 2026-12-16 · **Final completion.** Revora is a local technical demonstration of enterprise ontology (RDF, OWL, SHACL, R2RML), Apache Ossie and Snowflake Semantic Views. It runs with one command (`make dev`) against live Snowflake and Supabase. Public hosting is prepared as one Vercel Hobby project with Vercel Services (public Next.js, private FastAPI), verified locally with `vercel build`; see `docs/VERCEL_DEPLOYMENT.md`. Render is not used._
 
 ## Final status (2026-12-16)
 Categories: **Implemented** (code exists) · **Locally tested** (automated tests pass) · **Live verified** (checked this week against live Snowflake or Supabase) · **Captured historical evidence** (a recorded run, not repeated) · **Optional** · **Unavailable** · **Pending external approval** (needs your action).
@@ -25,7 +25,7 @@ Categories: **Implemented** (code exists) · **Locally tested** (automated tests
 | `snowflake/admin/011` PUBLIC hardening (Cortex, ML, AI functions) | Live verified done | No PUBLIC grant matches CORTEX, LEARNING or AI FUNCTIONS. The remaining PUBLIC grants (AI gateway, compute pools, Copilot, ML user, sample data) are optional hardening |
 | `snowflake/admin/012` removal of the temporary inspection key and role and of the unused `REVORA_API_SVC` keys | **Pending external approval**: run in Snowsight; then local recon and production key files and their Keychain items are deleted | `tests/test_snowflake_admin_scripts.py` pins its scope; the development identity is untouched |
 | `REVORA_API_SVC` | Disabled by you; must stay disabled | — |
-| Render and Vercel hosting | Optional | `docs/DEPLOYMENT.md` |
+| Vercel hosting (Services) | Prepared and verified locally (`vercel build`, production-mode bundle run, 20/20 checks); deployment pending your Vercel and Snowflake steps | `docs/VERCEL_DEPLOYMENT.md` |
 | AI models, Cortex, Snowflake Business Ontology | Unavailable by decision | Never faked in the UI |
 
 Test results (2026-12-16): backend 766 passed, 11 skipped (opt-in live tests), ruff and mypy clean, OpenAPI drift none; live backend suite 10 passed; web unit 191 passed (26 files; the governance test that flaked under load now waits for the verdict and passed under CPU stress); e2e 108 passed, 11 skipped by project scope; live acceptance 31 tests (28 UI plus 3 new API checks; 12 screenshot tests run only with `make screenshots`).
@@ -65,7 +65,7 @@ Full report with query IDs: `docs/SNOWFLAKE_RECONCILIATION.md`. Labels used from
 | Docker | 29.9.2 CLI ✅ · daemon not responding (Docker Desktop likely not running) |
 | psql | 16.11 ✅ |
 | Snowflake CLI (`snow`) / SnowSQL | ❌ not installed |
-| Vercel CLI | ❌ not installed |
+| Vercel CLI | not installed globally; run on demand with `npx vercel` (69.4.0 used for `vercel build`) |
 | Java | ❌ not installed (not needed) |
 | Python libs | pydantic ✅ · fastapi, rdflib, pyshacl, snowflake-connector ❌ (installed per-project in Phase 2) |
 | Snowflake config on disk | none (`~/.snowflake` absent) |
@@ -218,7 +218,7 @@ The fix is a privilege decision for you, not something to work around: either ru
 | Native Semantic View metrics endpoint (`/api/v1/incidents/summary/native`) | **Verified live** (local API on live Snowflake): equal to CORE, query IDs returned, cache works (§8 S10) |
 | Supabase sign-in, JWT verification (JWKS ≤ 600 s, no key memoisation), RLS migration, proposals, reviews (API and Studio UI), preferences (API and Account UI) | **Project live (free plan; migration, hook, ES256, URLs done by you).** Anonymous and denial paths verified against the real project (`docs/SUPABASE_AUTH.md`). A real signed-in session is pending your sign-in |
 | Trusted-proxy client addresses, SYSADMIN refusal, Render Blueprint, deployment config tests | Locally tested (`docs/DEPLOYMENT.md`) |
-| Render and Vercel | Prepared; **optional, out of scope since the 2026-12-16 refocus** (config kept) |
+| Vercel (Services) | Prepared and verified locally; deployment steps in `docs/VERCEL_DEPLOYMENT.md`. Render: not used (config kept) |
 | UI redesign: Concept C · Canvas (chosen 2026-12-15), integrated across every page | **Built locally; awaiting your final approval.** Canvas design system, five-area journey (Overview, Explore, Investigate, Semantic Studio, Governance), Guided/Expert levels, glossary explanations, optional guided tour, new Trust centre (`/governance`). Prototypes removed. Checked in the browser at desktop, tablet and phone widths, light and dark, on live Snowflake data (`docs/UI_REDESIGN.md`). Not merged; not deployed |
 | Temporary inspection key `REVORA_RECON_KEY` / `REVORA_RECON_RO` | Still present (expires 2026-12-21); removal SQL ready (action E) after A is verified |
 | `ACCOUNT_USAGE.SEMANTIC_VIEWS` listing of `SERVICE_HEALTH_V2` | **Verified** (Q47, Q48): listed with its 8 metrics |

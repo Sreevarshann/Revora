@@ -1,5 +1,9 @@
 # Deployment configuration
 
+> **Superseded for hosting (2026-12-16):** the public deployment is one Vercel project using
+> Vercel Services; see [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md). The Render material below is
+> kept for reference only.
+
 Status: **prepared, not deployed.** No Render, Vercel or Supabase resource has been created from
 this repository yet. The one-time account steps are listed in `docs/USER_ACTIONS.md`. A
 deployment counts as successful only after the production checks in

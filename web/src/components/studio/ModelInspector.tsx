@@ -341,7 +341,7 @@ export function ModelInspector({ id }: { id: string }) {
   const valid = vr.status === "pass";
   const nProps = props.data?.proposals.length;
   return (
-    <div className="space-y-4 rounded-[20px] border border-hairline bg-panel p-4 shadow-[var(--shadow-2)] sm:p-5">
+    <div className="space-y-4 rounded-[14px] border border-hairline bg-panel p-4 shadow-[var(--shadow-2)] sm:p-5">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="min-w-0 break-words font-display text-[22px] font-semibold tracking-[-0.02em] text-ink">{models.map((x) => x.name).join(", ") || m.location}</h2>
@@ -369,7 +369,7 @@ export function ModelInspector({ id }: { id: string }) {
               onKeyDown={(e) => rovingKeyDown(e, TABS, tab, setTab, "horizontal")}
               className={cx("relative min-h-11 shrink-0 whitespace-nowrap px-3 py-2 text-[13px] transition-colors lg:min-h-0", on ? "font-medium text-ink" : "text-muted hover:text-ink")}>
               {t}{t === "Valid?" && vr.findings.length ? ` (${vr.findings.length})` : ""}
-              {on && <motion.span layoutId={`model-tab-line-${id}`} transition={spring} aria-hidden className="rv-grad-bg absolute inset-x-2 -bottom-px h-[2px] rounded-full" />}
+              {on && <motion.span layoutId={`model-tab-line-${id}`} transition={spring} aria-hidden className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-accent-fill" />}
             </button>
           );
         })}

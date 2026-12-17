@@ -335,12 +335,12 @@ function Investigation({ id, graph, onPick }: { id: string; graph: GraphOut | un
   if (q.isLoading) {
     return (
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-4 rounded-[20px] border border-hairline bg-panel p-5 shadow-[var(--shadow-2)]">
+        <div className="space-y-4 rounded-[14px] border border-hairline bg-panel p-5 shadow-[var(--shadow-2)]">
           <Skeleton className="h-6 w-1/3" />
           <Skeleton className="h-64 w-full rounded-[14px]" />
           <LoadingBlock rows={2} label="Tracing the impact" />
         </div>
-        <Skeleton className="h-80 rounded-[20px]" />
+        <Skeleton className="h-80 rounded-[14px]" />
       </div>
     );
   }

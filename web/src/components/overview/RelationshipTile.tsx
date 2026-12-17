@@ -3,7 +3,7 @@
 import { ArrowRight, GitBranch } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useId, useMemo } from "react";
+import { useMemo } from "react";
 
 import { useGraph, useIncidents } from "@/lib/api/hooks";
 
@@ -33,7 +33,6 @@ export function RelationshipTile() {
   const graph = useGraph();
   const incidents = useIncidents();
   const { reduce } = useMotionPresets();
-  const gradId = `ov-lens-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
   const ix = useMemo(() => (graph.data ? indexGraph(graph.data) : null), [graph.data]);
   const cols = useMemo(() => (ix ? orderColumns(ix, LENS) : []), [ix]);
@@ -96,13 +95,6 @@ export function RelationshipTile() {
           <div ref={containerRef} aria-hidden className="relative mt-2 grid min-h-[220px] flex-1 grid-cols-3 gap-x-4 sm:gap-x-8 md:gap-x-12">
             {m && (
               <svg className="pointer-events-none absolute inset-0 overflow-visible" width={m.w} height={m.h} viewBox={`0 0 ${m.w} ${m.h}`}>
-                <defs>
-                  <linearGradient id={gradId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={m.w} y2="0">
-                    <stop offset="0%" style={{ stopColor: "var(--indigo)" }} />
-                    <stop offset="55%" style={{ stopColor: "var(--magenta)" }} />
-                    <stop offset="100%" style={{ stopColor: "var(--amber)" }} />
-                  </linearGradient>
-                </defs>
                 {links.map((l, i) => {
                   const a = m.at[l.from];
                   const b = m.at[l.to];
@@ -112,7 +104,7 @@ export function RelationshipTile() {
                       key={l.id}
                       d={curve(a, b)}
                       fill="none"
-                      stroke={`url(#${gradId})`}
+                      style={{ stroke: "var(--accent-fill)" }}
                       strokeOpacity={0.85}
                       strokeWidth={1.6}
                       strokeLinecap="round"

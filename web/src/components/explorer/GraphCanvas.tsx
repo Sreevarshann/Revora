@@ -183,7 +183,7 @@ function Inner(p: GraphCanvasProps & { wrapper: RefObject<HTMLDivElement | null>
     return pre.map((x): RelFlowEdge => {
       const { s, t, backwards } = drawn(x);
       const color = x.tone === "path" ? "var(--canvas-path)" : x.tone === "impact" ? "var(--danger-fill)"
-        : x.kind === "inferred" ? "var(--magenta)" : x.tone === "active" ? "var(--canvas-accent)" : "var(--canvas-edge)";
+        : x.kind === "inferred" ? "var(--canvas-muted)" : x.tone === "active" ? "var(--canvas-accent)" : "var(--canvas-edge)";
       const arrow = p.mode !== "simple" || x.tone !== "default" || x.kind === "inferred";
       const marker = arrow && x.tone !== "dim" ? { type: MarkerType.ArrowClosed, width: 14, height: 14, color } : undefined;
       return {

@@ -330,7 +330,7 @@ function Statement({ s, label, t, onSelectNode, inferred }: { s: { id: string; l
   return (
     <p className="text-[14px] leading-relaxed text-ink">
       <button type="button" className="font-medium text-accent hover:underline" onClick={() => onSelectNode(s.id)}>{s.label}</button>{" "}
-      <span className={inferred ? "italic text-magenta-ink" : "text-muted"}>{label}</span>{" "}
+      <span className={inferred ? "italic text-muted" : "text-muted"}>{label}</span>{" "}
       <button type="button" className="font-medium text-accent hover:underline" onClick={() => onSelectNode(t.id)}>{t.label}</button>
     </p>
   );
@@ -417,7 +417,7 @@ export function InferredEdgeInspector({ edge, nodes, rules, onSelectNode, onClos
     <div className="rv-enter" aria-label="Inferred relationship details">
       <div className="flex items-start justify-between gap-3 px-5 pb-4 pt-5">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-magenta-ink">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
             <Sparkles size={12} aria-hidden /> Inferred relationship
           </p>
           <h2 className="font-display text-[19px] font-semibold text-ink">{edge.label}</h2>

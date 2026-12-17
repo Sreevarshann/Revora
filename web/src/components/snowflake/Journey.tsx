@@ -98,12 +98,12 @@ function Stage({ n, icon, title, plain, technical, children, evidence, last }: {
       className="relative grid grid-cols-[36px_minmax(0,1fr)] gap-3 sm:gap-4"
     >
       <div className="relative flex justify-center">
-        <span className="rv-grad-bg relative z-10 grid size-9 place-items-center rounded-full text-on-accent shadow-[var(--shadow-1)]" aria-hidden>
+        <span className="relative z-10 grid size-9 place-items-center rounded-full bg-cta text-on-cta" aria-hidden>
           {icon}
         </span>
-        {!last && <span aria-hidden className="rv-grad-bg absolute bottom-[-16px] top-9 w-[2px] opacity-40" />}
+        {!last && <span aria-hidden className="absolute bottom-[-16px] top-9 w-px bg-hairline-strong" />}
       </div>
-      <section aria-labelledby={`stage-${n}`} className="mb-4 min-w-0 rounded-[18px] border border-hairline bg-panel p-4 shadow-[var(--shadow-1)]">
+      <section aria-labelledby={`stage-${n}`} className="mb-4 min-w-0 rounded-[14px] border border-hairline bg-panel p-4 shadow-[var(--shadow-1)]">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Stage {n}</p>
         <h2 id={`stage-${n}`} className="font-display text-[16px] font-semibold text-ink">
           {title}
@@ -162,11 +162,12 @@ export function Journey() {
       {model.isLoading && <LoadingBlock label="Reading the governed model" rows={2} />}
       {metrics.length > 0 && current && trace && (
         <>
-          <div className="mb-5 flex flex-col gap-2 rounded-[16px] border border-hairline bg-panel p-3 shadow-[var(--shadow-1)]">
+          <div className="mb-5 flex flex-col gap-2.5 rounded-[14px] border border-hairline bg-panel p-4">
             <p className="text-[12px] text-muted">Trace this governed metric</p>
             <Segmented
               label="Governed metric"
               size="sm"
+              variant="pills"
               value={current.name}
               onChange={setChosen}
               options={metrics.map((m) => ({ value: m.name, label: m.name.replace(/_/g, " "), title: m.description }))}

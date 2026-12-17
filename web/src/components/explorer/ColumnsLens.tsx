@@ -79,13 +79,6 @@ export function ColumnsLens({ nodes, edges, selected, onSelect, alerts, expert }
         <div ref={containerRef} className="relative grid min-w-[680px] grid-cols-3 gap-x-14" onKeyDown={onKeyDown}>
           {m && (
             <svg aria-hidden className="pointer-events-none absolute inset-0" width={m.w} height={m.h} viewBox={`0 0 ${m.w} ${m.h}`}>
-              <defs>
-                <linearGradient id="rv-lens-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={m.w} y2="0">
-                  <stop offset="0%" style={{ stopColor: "var(--indigo)" }} />
-                  <stop offset="55%" style={{ stopColor: "var(--magenta)" }} />
-                  <stop offset="100%" style={{ stopColor: "var(--amber)" }} />
-                </linearGradient>
-              </defs>
               {links.map((l) => {
                 const a = m.at[l.from];
                 const b = m.at[l.to];
@@ -102,7 +95,7 @@ export function ColumnsLens({ nodes, edges, selected, onSelect, alerts, expert }
                     key={`${l.id}-${selected}`}
                     d={curve(a, b)}
                     fill="none"
-                    stroke="url(#rv-lens-grad)"
+                    style={{ stroke: "var(--accent-fill)" }}
                     strokeWidth={2.75}
                     strokeLinecap="round"
                     initial={reduce ? false : { pathLength: 0, opacity: 0 }}

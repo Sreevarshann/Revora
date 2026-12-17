@@ -417,8 +417,8 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
             <button type="button" role="switch" aria-checked={showInferred} onClick={() => setShowInferred((s) => !s)}
               title="Draw relationships the ontology rules infer, as dashed lines with their proof"
               className={cx("inline-flex h-11 items-center gap-2 rounded-full border px-3 text-[12.5px] font-medium transition-colors sm:h-8",
-                showInferred ? "border-[color:var(--magenta)] bg-magenta-soft text-magenta-ink" : "border-hairline text-body hover:border-hairline-strong hover:text-ink")}>
-              <span aria-hidden className={cx("relative h-4 w-7 rounded-full transition-colors", showInferred ? "bg-[var(--magenta)]" : "bg-hairline-strong")}>
+                showInferred ? "border-accent-fill bg-accent-soft text-accent" : "border-hairline text-body hover:border-hairline-strong hover:text-ink")}>
+              <span aria-hidden className={cx("relative h-4 w-7 rounded-full transition-colors", showInferred ? "bg-accent-fill" : "bg-hairline-strong")}>
                 <span className={cx("absolute top-0.5 size-3 rounded-full bg-panel shadow-[var(--shadow-1)] transition-[left]", showInferred ? "left-3.5" : "left-0.5")} />
               </span>
               <Sparkles size={13} aria-hidden />
@@ -579,7 +579,6 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
 function StartHere({ classes, example, onPick }: { classes: { className: string; count: number }[]; example: ReturnType<typeof mapExample>; onPick: (id: string) => void }) {
   return (
     <div className="p-5">
-      <span aria-hidden className="rv-grad-bg mb-4 block h-1.5 w-12 rounded-full" />
       <h2 className="font-display text-[16px] font-semibold text-ink">Select any card to trace its connections</h2>
       <p className="mt-1.5 text-[13px] leading-relaxed text-body">
         Its plain-English summary, the questions you can ask about it, and the evidence for every link appear here.

@@ -14,7 +14,7 @@ export function DataSourceBadge() {
     label = "Fixture data";
     detail = "Synthetic local fixture: not Snowflake";
   } else if (data?.status === "ok") {
-    dot = "bg-verified-fill";
+    dot = "bg-accent-fill"; // live data: the one accent, like the "Live · Snowflake" chip
     label = "Snowflake · live";
     detail = `${data.snowflake?.role ?? ""} · ${data.snowflake?.warehouse ?? ""}`;
   } else if (error instanceof ApiError) {

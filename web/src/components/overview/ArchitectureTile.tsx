@@ -219,7 +219,7 @@ export function ArchitectureTile({ className }: { className?: string }) {
                           <motion.span
                             key={`${flow}-${id}`}
                             aria-hidden
-                            className="rv-grad-bg absolute inset-x-3 top-0 h-[2px] rounded-full"
+                            className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-accent-fill"
                             initial={{ scaleX: 0 }}
                             animate={{ scaleX: 1 }}
                             transition={{ delay: order * 0.12, duration: 0.35 }}

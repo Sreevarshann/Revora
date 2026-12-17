@@ -19,7 +19,7 @@ function LineSample({ dashed, tone = "edge" }: { dashed?: boolean; tone?: "edge"
   return (
     <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden className="shrink-0">
       <line x1="1" y1="4" x2="21" y2="4" strokeWidth="2" strokeLinecap="round" strokeDasharray={dashed ? "4 3" : undefined}
-        style={{ stroke: tone === "inferred" ? "var(--magenta)" : "var(--text-muted)" }} />
+        style={{ stroke: tone === "inferred" ? "var(--canvas-muted)" : "var(--text-muted)" }} />
     </svg>
   );
 }
@@ -90,7 +90,7 @@ export function MapLegend({ classes, hiddenClasses, onToggleClass, relationships
           </motion.div>
         )}
       </AnimatePresence>
-      <div className={cx("rv-glass flex max-w-full flex-col gap-1.5 rounded-[18px] border border-hairline p-1.5 shadow-[var(--shadow-2)]", compact && "max-w-[min(100%,560px)]")}>
+      <div className={cx("rv-glass flex max-w-full flex-col gap-1.5 rounded-[14px] border border-hairline p-1.5 shadow-[var(--shadow-2)]", compact && "max-w-[min(100%,560px)]")}>
         <div role="group" aria-label="Show or hide classes" className="flex gap-1.5 overflow-x-auto">
           {classes.map((c) => {
             const on = !hiddenClasses.includes(c.className);
@@ -137,7 +137,7 @@ export function MapLegend({ classes, hiddenClasses, onToggleClass, relationships
               );
             })}
             {inferredCount !== null && (
-              <span className={cx(chip, "h-7 border-dashed border-[color:var(--magenta)] text-[11.5px] italic text-magenta-ink")}>
+              <span className={cx(chip, "h-7 border-dashed border-hairline-strong text-[11.5px] italic text-muted")}>
                 <LineSample dashed tone="inferred" /> inferred <span className="tnum not-italic">{inferredCount}</span>
               </span>
             )}

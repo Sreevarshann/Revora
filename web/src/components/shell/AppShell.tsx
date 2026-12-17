@@ -116,14 +116,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                     aria-current={on ? "page" : undefined}
                     title={`${a.stage}: ${a.question}`}
                     className={cx(
-                      "relative inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors",
-                      on ? "text-ink" : "text-muted hover:text-ink",
+                      "relative inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] transition-colors",
+                      on ? "font-semibold text-ink" : "font-medium text-muted hover:text-ink",
                     )}
                   >
+                    {/* Active: a 2 px accent rule on the header's bottom edge, no background. */}
                     {on && (
-                      <motion.span layoutId="rv-area-pill" transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-full border border-hairline bg-panel shadow-[var(--shadow-1)]" />
+                      <motion.span layoutId="rv-area-rule" transition={spring} aria-hidden className="absolute inset-x-3 -bottom-[12px] h-[2px] rounded-full bg-accent-fill" />
                     )}
-                    <Icon size={15} strokeWidth={1.9} aria-hidden className={cx("hidden xl:block", on && "text-accent")} />
+                    <Icon size={15} strokeWidth={1.9} aria-hidden className="hidden xl:block" />
                     {a.label}
                   </Link>
                 );
@@ -159,10 +160,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     key={p.href}
                     href={p.href}
                     aria-current={on ? "page" : undefined}
-                    className={cx("relative shrink-0 px-3 pb-2.5 pt-1.5 text-[13px] font-medium transition-colors", on ? "text-ink" : "text-muted hover:text-ink")}
+                    className={cx("relative shrink-0 px-3 pb-2.5 pt-1.5 text-[13px] transition-colors", on ? "font-semibold text-ink" : "font-medium text-muted hover:text-ink")}
                   >
                     {p.label}
-                    {on && <motion.span layoutId={`rv-tab-${area.id}`} transition={spring} aria-hidden className="rv-grad-bg absolute inset-x-2 bottom-0 h-[2px] rounded-full" />}
+                    {on && <motion.span layoutId={`rv-tab-${area.id}`} transition={spring} aria-hidden className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent-fill" />}
                   </Link>
                 );
               })}

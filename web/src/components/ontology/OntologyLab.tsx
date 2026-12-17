@@ -44,7 +44,7 @@ export function OntologyLab() {
                 href={`#${c.id}`}
                 className="inline-flex items-center gap-2 rounded-full border border-hairline bg-panel py-1 pl-1 pr-3 text-[12.5px] text-body shadow-[var(--shadow-1)] hover:border-hairline-strong hover:text-ink"
               >
-                <span className="rv-grad-bg grid size-5 place-items-center rounded-full text-[11px] font-semibold text-on-accent">{i + 1}</span>
+                <span className="grid size-5 place-items-center rounded-full bg-cta text-[11px] font-semibold text-on-cta">{i + 1}</span>
                 {c.label}
               </a>
             </li>

@@ -6,7 +6,7 @@ import { Skeleton } from "../ui/primitives";
 import { cx } from "../ui/cx";
 
 /** The workspace card the map lives in; shared by the loading skeleton so nothing shifts. */
-export const FRAME = "relative overflow-hidden rounded-[20px] border border-hairline bg-panel shadow-[var(--shadow-2)]";
+export const FRAME = "relative overflow-hidden rounded-[14px] border border-hairline bg-panel shadow-[var(--shadow-2)]";
 export const FRAME_H = "h-[max(540px,calc(100dvh-150px))] lg:h-[clamp(620px,calc(100dvh-180px),980px)]";
 
 /** Placeholder for the Guided note and the workspace while the graph loads. */

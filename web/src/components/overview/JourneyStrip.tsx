@@ -9,18 +9,12 @@ import { AREAS } from "@/lib/nav";
 import { useMotionPresets } from "../ui/canvas";
 import { cx } from "../ui/cx";
 
-/** A colour on the signature gradient (indigo 0 → magenta 0.55 → amber 1), from tokens only. */
-function gradAt(t: number): string {
-  if (t <= 0.55) return `color-mix(in oklab, var(--indigo), var(--magenta) ${Math.round((t / 0.55) * 100)}%)`;
-  return `color-mix(in oklab, var(--magenta), var(--amber) ${Math.round(((t - 0.55) / 0.45) * 100)}%)`;
-}
-
 /** The product's story: the five journey stages from lib/nav.ts as one connected sequence. */
 export function JourneyStrip({ current = "overview" }: { current?: string }) {
   const { reduce } = useMotionPresets();
   const ease = [0.16, 1, 0.3, 1] as const;
   return (
-    <section aria-labelledby="how-revora-works" className="relative overflow-hidden rounded-[20px] border border-hairline bg-panel px-5 py-6 shadow-[var(--shadow-2)] sm:px-7">
+    <section aria-labelledby="how-revora-works" className="relative overflow-hidden rounded-[14px] border border-hairline bg-panel px-5 py-6 shadow-[var(--shadow-2)] sm:px-7">
       <div className="max-w-2xl">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">The journey</p>
         <h2 id="how-revora-works" className="mt-1 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">How Revora works</h2>
@@ -33,8 +27,8 @@ export function JourneyStrip({ current = "overview" }: { current?: string }) {
         {/* Connecting line: vertical on narrow screens, horizontal from first to last node on wide ones. */}
         <motion.span
           aria-hidden
-          className="rv-grad-bg absolute left-[18px] right-[calc(25%_-_0.75rem_-_18px)] top-[17px] hidden h-[2px] rounded-full lg:block"
-          style={{ originX: 0, opacity: 0.55 }}
+          className="absolute left-[18px] right-[calc(25%_-_0.75rem_-_18px)] top-[17px] hidden h-px bg-hairline-strong lg:block"
+          style={{ originX: 0 }}
           initial={reduce ? false : { scaleX: 0 }}
           animate={{ scaleX: 1 }}
           transition={reduce ? { duration: 0 } : { duration: 1.1, delay: 0.2, ease }}
@@ -54,8 +48,8 @@ export function JourneyStrip({ current = "overview" }: { current?: string }) {
               {i < AREAS.length - 1 && (
                 <motion.span
                   aria-hidden
-                  className="absolute -bottom-5 left-[17px] top-9 w-[2px] rounded-full lg:hidden"
-                  style={{ background: `linear-gradient(180deg, ${gradAt(i / (AREAS.length - 1))}, ${gradAt((i + 1) / (AREAS.length - 1))})`, originY: 0, opacity: 0.55 }}
+                  className="absolute -bottom-5 left-[17px] top-9 w-px bg-hairline-strong lg:hidden"
+                  style={{ originY: 0 }}
                   initial={reduce ? false : { scaleY: 0 }}
                   animate={{ scaleY: 1 }}
                   transition={reduce ? { duration: 0 } : { duration: 0.35, delay: 0.25 + i * 0.12, ease }}
@@ -65,7 +59,7 @@ export function JourneyStrip({ current = "overview" }: { current?: string }) {
                 aria-hidden
                 className={cx(
                   "relative z-10 grid size-9 shrink-0 place-items-center rounded-full font-display text-[13px] font-semibold",
-                  here ? "rv-grad-bg text-[color:var(--on-accent)] shadow-[var(--shadow-2)]" : "border border-hairline-strong bg-panel text-ink",
+                  here ? "bg-cta text-on-cta" : "border border-hairline-strong bg-panel text-ink",
                 )}
               >
                 {i + 1}

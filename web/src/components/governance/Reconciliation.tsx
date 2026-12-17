@@ -96,12 +96,12 @@ export function ReconciliationSection() {
                       <dl className="mt-2 grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] items-center gap-x-2 gap-y-1.5 text-[12px]">
                         <dt className="text-muted">Semantic view</dt>
                         <dd className="contents">
-                          <GrowBar value={r.native ?? 0} max={max} fill="var(--indigo)" delay={0.04 * i} />
+                          <GrowBar value={r.native ?? 0} max={max} fill="var(--accent-fill)" delay={0.04 * i} />
                           <span className="tnum text-right font-semibold text-ink">{r.native ?? "–"}</span>
                         </dd>
                         <dt className="text-muted">CORE SQL</dt>
                         <dd className="contents">
-                          <GrowBar value={r.core ?? 0} max={max} fill="var(--magenta)" delay={0.04 * i + 0.12} />
+                          <GrowBar value={r.core ?? 0} max={max} fill="var(--text-faint)" delay={0.04 * i + 0.12} />
                           <span className="tnum text-right font-semibold text-ink">{r.core ?? "–"}</span>
                         </dd>
                       </dl>

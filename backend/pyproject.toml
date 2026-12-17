@@ -65,3 +65,8 @@ strict = true
 ignore_missing_imports = true
 packages = ["revora_api"]
 mypy_path = "src"
+
+# Vercel Services (root vercel.json, service `backend`). The build step runs after dependency
+# installation and copies the repository artefacts the API reads into backend/bundle/.
+[tool.vercel.scripts]
+build = "python scripts/vercel_bundle.py"

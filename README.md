@@ -12,10 +12,10 @@ cloud resources and incidents. Every answer shows its evidence: graph edges, SHA
 Snowflake query ID, and the SHA-256 of the model that defined the metric.
 
 > **Status (2026-12-16).** Runs locally with one command against live Snowflake. Every page
-> serves real data from the trial account through a read-only service identity. Hosting on
-> Render and Vercel is optional and not part of the demo; its configuration remains in
-> [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Evidence for every claim:
-> [PROJECT_STATE.md](PROJECT_STATE.md).
+> serves real data from the trial account through a read-only service identity. A public
+> deployment on one Vercel project (Vercel Services: public Next.js, private FastAPI) is prepared
+> and verified locally: [docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md). Render is not
+> used. Evidence for every claim: [PROJECT_STATE.md](PROJECT_STATE.md).
 
 ![Overview](docs/screenshots/app/01-overview.jpg)
 
@@ -130,7 +130,7 @@ docs/                    demo guide, design notes, research with sources, runboo
 - [Snowflake live integration](docs/SNOWFLAKE_LIVE_INTEGRATION.md),
   [reconciliation](docs/SNOWFLAKE_RECONCILIATION.md), [cost](docs/COST.md).
 - [Supabase auth and persistence](docs/SUPABASE_AUTH.md), [security notes](docs/security/).
-- [Optional hosting](docs/DEPLOYMENT.md) (Render and Vercel, not required).
+- [Vercel deployment](docs/VERCEL_DEPLOYMENT.md) (one project, two services). Older Render notes: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Limitations
 

@@ -10,7 +10,8 @@ machine are read with copy commands and never appear in this file or in Git.
 |---|---|
 | A. Snowflake service identities | **Done and verified.** `REVORA_API_DEV_SVC` is the active local identity. `REVORA_API_SVC` (meant for Render) is **disabled by you**; do not re-enable it |
 | B. Supabase project, migration, hook, ES256 key, URLs, administrator | **Done by you and verified** (4 tables, RLS on all, 8 policies, hook function). Live persistence still needs one signed-in session (G) |
-| C, D. Render and Vercel | **Optional, out of scope.** Configuration kept for the future; nothing to do |
+| C. Render | **Not used.** Configuration kept for reference; nothing to do |
+| D. Vercel | **Superseded by [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md)** (Vercel Services, one project). Follow its deployment steps, not section D below |
 | E. Remove the temporary inspection key, and revoke the unused production key | **Pending: run `snowflake/admin/012_credential_cleanup.sql` (below)** |
 | F. PUBLIC-role hardening (`011`) | **Done.** A read-only check on 2026-12-16 found none of `USE AI FUNCTIONS`, `SNOWFLAKE.CORTEX_USER` or `SNOWFLAKE_LEARNING_ROLE` on PUBLIC |
 | G. One signed-in session for persistence | **Pending: sign in once (below)** |

@@ -4,6 +4,7 @@ refused outside development and test."""
 
 from __future__ import annotations
 
+import os
 import re
 from enum import StrEnum
 from functools import lru_cache
@@ -15,7 +16,26 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .auth.model import ROLE_NAMES, Role
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+
+def _repo_root() -> Path:
+    """Where the source-controlled artefacts (ontology/, semantic/, vendor/, tools/ossie_check.py,
+    snowflake/captures/) live. In a checkout that is the repository root. A serverless bundle has
+    only the backend directory, so its build step (scripts/vercel_bundle.py) copies the artefacts
+    into backend/bundle/ with the same layout, and model ids such as
+    `git:semantic/service_health_v2.ossie.yaml` stay identical. REVORA_REPO_ROOT overrides both;
+    a relative value is resolved against the working directory."""
+    marker = Path("ontology") / "revora.ttl"
+    here = Path(__file__).resolve()
+    override = os.environ.get("REVORA_REPO_ROOT")
+    if override:
+        return Path(override).resolve()
+    for candidate in (here.parents[3], here.parents[2] / "bundle", Path.cwd() / "bundle"):
+        if (candidate / marker).is_file():
+            return candidate
+    return here.parents[3]
+
+
+REPO_ROOT = _repo_root()
 IDENTIFIER = re.compile(r"^[A-Z_][A-Z0-9_$]*$")
 FORBIDDEN_ROLES = {"ACCOUNTADMIN", "SECURITYADMIN", "SYSADMIN", "ORGADMIN", "USERADMIN"}
 
@@ -46,6 +66,10 @@ class Settings(BaseSettings):
     snowflake_warehouse: str = "REVORA_DEV_WH"
     snowflake_database: str = "REVORA_DB"
     snowflake_private_key_path: Path | None = None
+    # Serverless hosts have no secret files: the same encrypted PKCS#8 key can instead be given as
+    # the value of REVORA_SNOWFLAKE_PRIVATE_KEY, either the PEM text (literal "\\n" allowed) or
+    # that PEM base64-encoded on one line. Exactly one of the path and the value may be set.
+    snowflake_private_key: SecretStr | None = None
     snowflake_private_key_passphrase: SecretStr | None = None
 
     # Authentication. "disabled" (development/test only) acts as one local principal with dev_role;
@@ -182,6 +206,8 @@ class Settings(BaseSettings):
                 raise ValueError("REVORA_PROXY_SHARED_SECRET must be at least 32 characters in production")
             if self.supabase_url is not None and not self.supabase_url.startswith("https://"):
                 raise ValueError("REVORA_SUPABASE_URL must be an https:// URL in production")
+        if self.snowflake_private_key is not None and self.snowflake_private_key_path is not None:
+            raise ValueError("set REVORA_SNOWFLAKE_PRIVATE_KEY or REVORA_SNOWFLAKE_PRIVATE_KEY_PATH, not both")
         if (self.supabase_url is None) != (self.supabase_publishable_key is None):
             raise ValueError("REVORA_SUPABASE_URL and REVORA_SUPABASE_PUBLISHABLE_KEY are set together")
         if self.supabase_url is not None and self.auth_mode != "oidc":
@@ -201,7 +227,7 @@ class Settings(BaseSettings):
             "REVORA_SNOWFLAKE_ACCOUNT": self.snowflake_account,
             "REVORA_SNOWFLAKE_USER": self.snowflake_user,
             "REVORA_SNOWFLAKE_ROLE": self.snowflake_role,
-            "REVORA_SNOWFLAKE_PRIVATE_KEY_PATH": self.snowflake_private_key_path,
+            "REVORA_SNOWFLAKE_PRIVATE_KEY_PATH": self.snowflake_private_key_path or self.snowflake_private_key,
         }
         return [k for k, v in needed.items() if not v]
 

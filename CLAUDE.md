@@ -4,7 +4,7 @@ Read `PROJECT_STATE.md` first. It holds the verified status and the open decisio
 
 ## Final scope (2026-12-16)
 - Revora is a local technical demonstration of enterprise ontology (RDF, OWL, SHACL, R2RML), Apache Ossie and Snowflake Semantic Views. It runs on the user's Mac (`make dev` live, `make demo` fixture) against live Snowflake and Supabase.
-- Render and Vercel are optional future infrastructure: keep their configuration, spend no time on them.
+- Public hosting is one Vercel Hobby project using Vercel Services (`vercel.json`, `docs/VERCEL_DEPLOYMENT.md`): public `web`, private `backend`. Render is not used; keep its configuration, spend no time on it.
 - No new hosting accounts, paid services, AI models, Cortex features or Snowflake objects. Never rerun Section D or any administrative import to create evidence.
 - Live query results and historical execution evidence are always labelled as such. Never hard-code verified values into the app, and never substitute fixture data for a failed live read.
 - Keep the Concept C Canvas design and the Guided/Expert modes; fix genuine defects rather than redesigning.

@@ -287,3 +287,15 @@ def test_vercel_entrypoint_fails_closed_without_production_settings(env, starts)
     assert (done.returncode == 0) is starts, done.stderr[-500:]
     if not starts:
         assert "REVORA_ENV=production" in done.stderr
+
+
+def test_setup_tool_accepts_both_link_formats_and_targets_the_project_explicitly():
+    """CLI 69 links a Git repository (.vercel/repo.json, projects listed by directory) instead of
+    writing .vercel/project.json; both must resolve, and every write names the project and team."""
+    tool = (ROOT / "tools/vercel_deploy_setup.sh").read_text()
+    assert '"project.json"' in tool and '"repo.json"' in tool
+    assert 'p.get("directory") in (".", "", "./")' in tool
+    assert '--project "$PROJECT_ID" --scope "$ORG_ID"' in tool
+    assert 'VERCEL="${VERCEL_CLI:-npx -y vercel@69.4.0}"' in tool  # pinned; no global install
+    # The key is checked with the backend's own loader before any variable is written.
+    assert tool.index("_load_private_key") < tool.index("put REVORA_ENV")

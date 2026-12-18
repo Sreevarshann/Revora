@@ -49,7 +49,7 @@ function useSection(): [SectionId, (id: SectionId) => void] {
     window.dispatchEvent(new Event(HASH_EVENT));
     // On narrow screens the cards fill the viewport, so bring the chosen section into view.
     if (window.matchMedia?.("(max-width: 1023px)").matches) {
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView?.({ block: "start" }));
     }
   };
   return [sel, set];

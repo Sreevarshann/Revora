@@ -227,6 +227,24 @@ describe("trust centre", () => {
     expect(res.violations.map((v) => v.id)).toEqual([]);
   }, 20_000); // axe over the whole Trust centre is slow under a loaded CPU
 
+  it("on a phone, choosing a verdict scrolls its section into view", async () => {
+    mockFetch(routes());
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      renderWithQuery(<Governance />);
+      const verdicts = screen.getByRole("navigation", { name: "Verdicts" });
+      await userEvent.click(within(verdicts).getByRole("link", { name: /Lineage/ }));
+      await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "start" }));
+      expect(scroll.mock.contexts[0]).toBe(document.getElementById("lineage"));
+    } finally {
+      Element.prototype.scrollIntoView = original;
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("never asks the native semantic view on fixture data, and says so", async () => {
     const { calls } = mockFetch(routes({ "incidents/summary": summary }));
     renderWithQuery(<Governance />);

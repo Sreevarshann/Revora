@@ -19,7 +19,7 @@ type Sel = { schema: string; name: string };
 
 function Count({ icon, n, label }: { icon: ReactNode; n: number; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12.5px] text-body">
+    <span className="inline-flex items-center gap-1.5 text-[13.5px] text-body">
       <span aria-hidden className="text-muted">{icon}</span>
       <span className="tnum font-semibold text-ink">{n}</span> {label}
     </span>
@@ -44,14 +44,14 @@ function ViewCard({ v, active, onSelect, index }: { v: View; active: boolean; on
       >
         {active && <span aria-hidden className="absolute inset-x-0 top-0 h-[2px] bg-accent-fill" />}
         <span className="flex min-w-0 items-start justify-between gap-2">
-          <span className="min-w-0 break-words font-display text-[14.5px] font-semibold tracking-[-0.01em] text-ink">{v.name}</span>
+          <span className="min-w-0 break-words font-display text-[15.5px] font-semibold tracking-[-0.01em] text-ink">{v.name}</span>
           {v.protected && <Chip tone="warning"><Lock size={11} aria-hidden /> protected</Chip>}
         </span>
-        <span className="mt-0.5 block truncate font-mono text-[11px] text-muted">{[v.database, v.schema_name].filter(Boolean).join(".")}</span>
-        {v.comment && <span className="mt-2 block flex-1 text-[13px] leading-relaxed text-body">{v.comment}</span>}
+        <span className="mt-0.5 block truncate font-mono text-[12px] text-muted">{[v.database, v.schema_name].filter(Boolean).join(".")}</span>
+        {v.comment && <span className="mt-2 block flex-1 text-[14px] leading-relaxed text-body">{v.comment}</span>}
         <span className="mt-3 flex min-h-5 flex-wrap gap-x-4 gap-y-1">
           {q.isLoading && <span aria-hidden className="rv-skeleton block h-4 w-40" />}
-          {q.error && <span className="text-[12px] text-muted">Contents unavailable</span>}
+          {q.error && <span className="text-[13px] text-muted">Contents unavailable</span>}
           {s && (
             <>
               <Count icon={<Table2 size={13} />} n={s.tables.length} label={s.tables.length === 1 ? "table" : "tables"} />
@@ -70,9 +70,9 @@ function DimensionRow({ d }: { d: ViewObject }) {
   return (
     <li className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 py-2">
       <span aria-hidden className="text-muted">{time ? <Calendar size={13} /> : <Hash size={13} />}</span>
-      <span className="font-mono text-[12.5px] text-ink">{d.name}</span>
-      <span className="text-[12px] text-muted">{time ? "time" : "category"}{d.parent ? ` · from ${humanise(d.parent)}` : ""}</span>
-      {d.props.COMMENT && <span className="basis-full pl-5 text-[12.5px] text-body">{d.props.COMMENT}</span>}
+      <span className="font-mono text-[13.5px] text-ink">{d.name}</span>
+      <span className="text-[13px] text-muted">{time ? "time" : "category"}{d.parent ? ` · from ${humanise(d.parent)}` : ""}</span>
+      {d.props.COMMENT && <span className="basis-full pl-5 text-[13.5px] text-body">{d.props.COMMENT}</span>}
     </li>
   );
 }
@@ -98,22 +98,22 @@ function Detail({ sel, onClose }: { sel: Sel; onClose: () => void }) {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-2">
           {d.view.protected && <Chip tone="warning"><Lock size={11} aria-hidden /> protected reference</Chip>}
-          {d.view.created_on && <span className="text-[12px] text-muted">Created {d.view.created_on}</span>}
+          {d.view.created_on && <span className="text-[13px] text-muted">Created {d.view.created_on}</span>}
         </div>
-        {(s.comment ?? d.view.comment) && <p className="max-w-3xl text-[13.5px] leading-relaxed text-body">{s.comment ?? d.view.comment}</p>}
+        {(s.comment ?? d.view.comment) && <p className="max-w-3xl text-[14.5px] leading-relaxed text-body">{s.comment ?? d.view.comment}</p>}
 
         <div>
           <SectionLabel className="mb-2">Metrics <span className="tnum font-medium normal-case tracking-normal text-body">{s.metrics.length}</span></SectionLabel>
-          {s.metrics.length === 0 ? <p className="text-[13px] text-muted">No metrics declared.</p> : (
+          {s.metrics.length === 0 ? <p className="text-[14px] text-muted">No metrics declared.</p> : (
             <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-2">
               {s.metrics.map((m, i) => (
                 <Reveal as="li" index={i} key={`${m.parent ?? ""}.${m.name}`} className="flex min-w-0 flex-col rounded-[16px] border border-hairline bg-panel p-3.5 shadow-[var(--shadow-1)]">
-                  <p className="font-display text-[14px] font-semibold text-ink">{humanise(m.name)}</p>
-                  <p className="break-all font-mono text-[11px] text-muted">{m.parent ? `${m.parent}.` : ""}{m.name}</p>
-                  <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-body">{m.props.COMMENT || <span className="text-muted">No description.</span>}</p>
+                  <p className="font-display text-[15px] font-semibold text-ink">{humanise(m.name)}</p>
+                  <p className="break-all font-mono text-[12px] text-muted">{m.parent ? `${m.parent}.` : ""}{m.name}</p>
+                  <p className="mt-1.5 flex-1 text-[14px] leading-relaxed text-body">{m.props.COMMENT || <span className="text-muted">No description.</span>}</p>
                   {m.props.EXPRESSION && (
                     <Evidence className="mt-3" title="How it's calculated" summary={m.props.DATA_TYPE}>
-                      <code className="block break-all font-mono text-[12px] leading-relaxed text-ink">{m.props.EXPRESSION}</code>
+                      <code className="block break-all font-mono text-[13px] leading-relaxed text-ink">{m.props.EXPRESSION}</code>
                     </Evidence>
                   )}
                 </Reveal>
@@ -128,9 +128,9 @@ function Detail({ sel, onClose }: { sel: Sel; onClose: () => void }) {
             <ul className="space-y-2">
               {s.tables.map((t) => (
                 <li key={t.name} className="rounded-[14px] border border-hairline bg-recessed/60 p-3">
-                  <p className="flex items-center gap-1.5 text-[13.5px] font-medium text-ink"><Table2 size={14} aria-hidden className="text-muted" />{humanise(t.name)}</p>
-                  {t.props.COMMENT && <p className="mt-0.5 text-[12.5px] text-body">{t.props.COMMENT}</p>}
-                  <p className="mt-1 break-all font-mono text-[11.5px] text-muted">
+                  <p className="flex items-center gap-1.5 text-[14.5px] font-medium text-ink"><Table2 size={14} aria-hidden className="text-muted" />{humanise(t.name)}</p>
+                  {t.props.COMMENT && <p className="mt-0.5 text-[13.5px] text-body">{t.props.COMMENT}</p>}
+                  <p className="mt-1 break-all font-mono text-[12.5px] text-muted">
                     {[t.props.BASE_TABLE_DATABASE_NAME, t.props.BASE_TABLE_SCHEMA_NAME, t.props.BASE_TABLE_NAME].filter(Boolean).join(".")}
                     {t.props.PRIMARY_KEY ? ` · key ${listValue(t.props.PRIMARY_KEY)}` : ""}
                   </p>
@@ -140,7 +140,7 @@ function Detail({ sel, onClose }: { sel: Sel; onClose: () => void }) {
             {s.relationships.length > 0 && (
               <ul className="mt-2 space-y-1.5">
                 {s.relationships.map((r) => (
-                  <li key={r.name} className="flex min-w-0 items-start gap-1.5 text-[12.5px] text-body">
+                  <li key={r.name} className="flex min-w-0 items-start gap-1.5 text-[13.5px] text-body">
                     <Link2 size={13} aria-hidden className="mt-0.5 shrink-0 text-muted" />
                     <span>
                       Each <span className="font-medium text-ink">{humanise(r.props.TABLE ?? r.parent)}</span> row points to one{" "}
@@ -154,17 +154,17 @@ function Detail({ sel, onClose }: { sel: Sel; onClose: () => void }) {
           </div>
           <div className="min-w-0">
             <SectionLabel className="mb-1">Dimensions <span className="tnum font-medium normal-case tracking-normal text-body">{s.dimensions.length}</span></SectionLabel>
-            <p className="text-[12px] text-muted">The ways you can slice a metric, such as by severity or status.</p>
+            <p className="text-[13px] text-muted">The ways you can slice a metric, such as by severity or status.</p>
             <ul className="divide-y divide-hairline">{s.dimensions.map((x) => <DimensionRow key={`${x.parent ?? ""}.${x.name}`} d={x} />)}</ul>
-            {s.facts.length > 0 && <p className="mt-2 text-[12px] text-muted">Plus {s.facts.length} fact{s.facts.length === 1 ? "" : "s"} (row-level values).</p>}
+            {s.facts.length > 0 && <p className="mt-2 text-[13px] text-muted">Plus {s.facts.length} fact{s.facts.length === 1 ? "" : "s"} (row-level values).</p>}
           </div>
         </div>
 
         <ProvenanceBar provenance={d.provenance} />
         <Evidence title="DESCRIBE SEMANTIC VIEW output" summary={`${d.objects.length} rows`}>
           <div className="max-h-[420px] overflow-auto">
-            <table className="w-full min-w-[640px] text-[12px]">
-              <thead className="sticky top-0 bg-recessed text-left text-[11px] uppercase tracking-[0.06em] text-muted">
+            <table className="w-full min-w-[640px] text-[13px]">
+              <thead className="sticky top-0 bg-recessed text-left text-[13px] font-medium text-muted">
                 <tr><th className="pb-1 pr-2">Kind</th><th className="pr-2">Object</th><th className="pr-2">Parent</th><th className="pr-2">Property</th><th>Value</th></tr>
               </thead>
               <tbody>
@@ -230,7 +230,7 @@ export function SemanticViews() {
                 </motion.div>
               ) : (
                 views.length > 0 && (
-                  <motion.p key="hint" initial={false} exit={{ opacity: 0 }} className="px-1 text-[13px] text-muted">
+                  <motion.p key="hint" initial={false} exit={{ opacity: 0 }} className="px-1 text-[14px] text-muted">
                     Select a view to see its tables, dimensions and metrics.
                   </motion.p>
                 )

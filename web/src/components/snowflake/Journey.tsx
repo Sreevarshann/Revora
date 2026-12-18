@@ -1,15 +1,16 @@
 "use client";
 
-import { CheckCircle2, CircleDashed, Database, FileCheck2, FileCode2, Fingerprint, Link2, Scale, Sigma, Snowflake, XCircle } from "lucide-react";
-import { motion } from "motion/react";
-import { useState, type ReactNode } from "react";
+import { ArrowRight, CheckCircle2, CircleDashed, Database, FileCheck2, FileCode2, Fingerprint, Link2, Scale, Sigma, Snowflake, XCircle } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 import { useBridge, useContract, useIncidentSummary, useModel, useNativeSummary, useSemanticView } from "@/lib/api/hooks";
 import type { Bridge, ContractReport, NativeMetrics, SemanticViewDetail } from "@/lib/api/types";
 
 import { CodeBlock } from "../governance/ui";
 import { StudioNextSteps } from "../studio/shared";
-import { ByMode, Evidence, GuidedNote, Segmented, Term, useMotionPresets } from "../ui/canvas";
+import { ByMode, Evidence, Segmented, Term, useMotionPresets } from "../ui/canvas";
+import { cx } from "../ui/cx";
 import { Chip, LoadingBlock, Mono, PageContainer, PageHeader } from "../ui/primitives";
 import { ErrorState, ProvenanceBar } from "../ui/states";
 
@@ -79,6 +80,20 @@ export function traceMetric(m: OssieMetric, bridge?: Bridge, contract?: Contract
   };
 }
 
+const STAGE_TITLES = [
+  "Source tables",
+  "Data contract",
+  "Ontology mapping",
+  "Semantic definition (Apache Ossie)",
+  "Native Snowflake Semantic View",
+  "Governed metric value",
+  "Reconciliation against CORE",
+  "Query evidence and provenance",
+];
+
+/** Which stage is open; one at a time, so the journey reads as a sequence, not a wall. */
+const StageCtx = createContext<{ open: number; setOpen: (n: number) => void }>({ open: 1, setOpen: () => {} });
+
 function Stage({ n, icon, title, plain, technical, children, evidence, last }: {
   n: number;
   icon: ReactNode;
@@ -89,32 +104,71 @@ function Stage({ n, icon, title, plain, technical, children, evidence, last }: {
   evidence?: ReactNode;
   last?: boolean;
 }) {
-  const { reduce } = useMotionPresets();
+  const { open, setOpen } = useContext(StageCtx);
+  const on = open === n;
+  const done = n < open;
+  const { fade, reduce } = useMotionPresets();
   return (
-    <motion.li
-      initial={reduce ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={reduce ? { duration: 0 } : { duration: 0.4, delay: 0.06 * n, ease: [0.16, 1, 0.3, 1] }}
-      className="relative grid grid-cols-[36px_minmax(0,1fr)] gap-3 sm:gap-4"
-    >
+    <li className="relative grid grid-cols-[36px_minmax(0,1fr)] gap-4">
       <div className="relative flex justify-center">
-        <span className="relative z-10 grid size-9 place-items-center rounded-full bg-cta text-on-cta" aria-hidden>
+        <span
+          aria-hidden
+          className={cx(
+            "relative z-10 mt-2 grid size-9 place-items-center rounded-full border transition-colors duration-200",
+            on ? "border-transparent bg-cta text-on-cta" : done ? "border-accent-fill bg-panel text-accent" : "border-hairline bg-panel text-muted",
+          )}
+        >
           {icon}
         </span>
-        {!last && <span aria-hidden className="absolute bottom-[-16px] top-9 w-px bg-hairline-strong" />}
+        {!last && <span aria-hidden className={cx("absolute bottom-0 top-11 w-px", done ? "bg-accent-fill" : "bg-hairline-strong")} />}
       </div>
-      <section aria-labelledby={`stage-${n}`} className="mb-4 min-w-0 rounded-[14px] border border-hairline bg-panel p-4 shadow-[var(--shadow-1)]">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Stage {n}</p>
-        <h2 id={`stage-${n}`} className="font-display text-[16px] font-semibold text-ink">
-          {title}
+      <section aria-labelledby={`stage-${n}`} className={cx("min-w-0", last ? "pb-0" : "pb-3")}>
+        <h2 id={`stage-${n}`} className="font-display">
+          <button
+            type="button"
+            aria-expanded={on}
+            aria-controls={`stage-${n}-body`}
+            onClick={() => setOpen(on ? 0 : n)}
+            className={cx(
+              "flex w-full items-baseline gap-3 rounded-[10px] px-3 py-3 text-left transition-colors duration-150 hover:bg-hover",
+              on && "bg-transparent hover:bg-transparent",
+            )}
+          >
+            <span className="tnum w-14 shrink-0 text-[13px] font-normal text-muted">Stage {n}</span>
+            <span className={cx("min-w-0 flex-1 text-[17px] font-semibold tracking-[-0.015em]", on ? "text-ink" : "text-body")}>{title}</span>
+          </button>
         </h2>
-        <p className="mt-1 max-w-3xl text-[13.5px] leading-relaxed text-body">
-          <ByMode guided={plain} expert={technical} />
-        </p>
-        <div className="mt-3">{children}</div>
-        {evidence && <div className="mt-3">{evidence}</div>}
+        <AnimatePresence initial={false}>
+          {on && (
+            <motion.div
+              id={`stage-${n}-body`}
+              initial={reduce ? false : { opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={fade}
+              className="overflow-hidden"
+            >
+              <div className="mb-3 ml-3 rounded-[16px] border border-hairline bg-panel p-5 sm:p-6">
+                <p className="max-w-3xl text-[15.5px] leading-relaxed text-body">
+                  <ByMode guided={plain} expert={technical} />
+                </p>
+                <div className="mt-4">{children}</div>
+                {evidence && <div className="mt-4">{evidence}</div>}
+                {!last && (
+                  <button
+                    type="button"
+                    onClick={() => setOpen(n + 1)}
+                    className="mt-5 inline-flex items-center gap-1.5 rounded-[8px] text-[14px] font-medium text-accent hover:underline"
+                  >
+                    Next: {STAGE_TITLES[n]} <ArrowRight size={14} aria-hidden />
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
-    </motion.li>
+    </li>
   );
 }
 
@@ -144,6 +198,7 @@ export function Journey() {
   const native = useNativeSummary(live);
   const metrics = ossieMetrics(model.data?.document);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [open, setOpen] = useState(1);
   const current = metrics.find((m) => m.name === chosen) ?? metrics.find((m) => m.name === "unresolved_critical_incidents") ?? metrics[0];
   const trace = current ? traceMetric(current, bridge.data, contract.data, view.data, native.data) : null;
   const allEqual = native.data?.reconciliation.equal;
@@ -152,18 +207,14 @@ export function Journey() {
   return (
     <PageContainer>
       <PageHeader />
-      <GuidedNote className="mb-4" title="How to read this page">
-        Pick one governed metric. Each stage below shows what happens to it on the way from raw Snowflake tables to a number you can trust, using the live
-        objects. Expand any stage for the exact SQL, YAML and query ids.
-      </GuidedNote>
       {errors.map((e, i) => (
         <ErrorState key={i} error={e} />
       ))}
       {model.isLoading && <LoadingBlock label="Reading the governed model" rows={2} />}
       {metrics.length > 0 && current && trace && (
         <>
-          <div className="mb-5 flex flex-col gap-2.5 rounded-[14px] border border-hairline bg-panel p-4">
-            <p className="text-[12px] text-muted">Trace this governed metric</p>
+          <div className="mb-8 flex flex-col gap-2.5">
+            <p className="text-[13.5px] font-medium text-muted">Trace a metric</p>
             <Segmented
               label="Governed metric"
               size="sm"
@@ -175,14 +226,15 @@ export function Journey() {
             />
           </div>
 
-          <ol aria-label="From source tables to a governed metric">
+          <StageCtx.Provider value={{ open, setOpen }}>
+          <ol aria-label="From source tables to a governed metric" className="max-w-[960px]">
             <Stage
               n={1}
               icon={<Database size={16} />}
               title="Source tables"
               plain="Everything starts as rows in Snowflake tables. Revora reads them through a restricted, read-only role."
               technical={<>CORE and ONTOLOGY tables in <Mono>REVORA_DB</Mono>, read by the backend&rsquo;s read-only service role; no other SQL is accepted from the browser.</>}
-              evidence={contract.data && <Evidence title="Tables the backend found" summary={`${contract.data.tables.filter((t) => t.present).length} of ${contract.data.tables.length} present`}><ul className="space-y-1 font-mono text-[12px]">{contract.data.tables.map((t) => <li key={t.table}>{t.present ? "✓" : "✗"} {t.table} ({t.columns.join(", ")})</li>)}</ul></Evidence>}
+              evidence={contract.data && <Evidence title="Tables the backend found" summary={`${contract.data.tables.filter((t) => t.present).length} of ${contract.data.tables.length} present`}><ul className="space-y-1 font-mono text-[13px]">{contract.data.tables.map((t) => <li key={t.table}>{t.present ? "✓" : "✗"} {t.table} ({t.columns.join(", ")})</li>)}</ul></Evidence>}
             >
               <div className="flex flex-wrap gap-1.5">
                 {[...new Set(trace.columns.map((c) => c.table).filter(Boolean))].map((t) => (
@@ -207,7 +259,7 @@ export function Journey() {
             >
               <ul className="space-y-1.5">
                 {trace.columns.map((c) => (
-                  <li key={c.field} className="flex flex-wrap items-center gap-2 text-[13px]">
+                  <li key={c.field} className="flex flex-wrap items-center gap-2 text-[14px]">
                     <Mono>{c.column ?? c.field}</Mono>
                     <VerifiedChip v={c.verified} />
                   </li>
@@ -221,11 +273,11 @@ export function Journey() {
               title="Ontology mapping"
               plain={<>Each column is mapped to the <Term id="ontology">ontology</Term>, so the number is about a business concept, not just a column.</>}
               technical={<>W3C R2RML (<Mono>{bridge.data?.mapping_source ?? "ontology/mappings.r2rml.ttl"}</Mono>): each column maps to a predicate of a class; Ossie fields join by source table and column.</>}
-              evidence={bridge.data && <Evidence title="Mapping coverage" summary={`${bridge.data.triples_maps} triples maps`}><p className="text-[12.5px]">{bridge.data.columns.verified} verified, {bridge.data.columns.candidate} candidate and {bridge.data.columns.unknown} unknown columns across the mapping. {bridge.data.method}</p></Evidence>}
+              evidence={bridge.data && <Evidence title="Mapping coverage" summary={`${bridge.data.triples_maps} triples maps`}><p className="text-[13.5px]">{bridge.data.columns.verified} verified, {bridge.data.columns.candidate} candidate and {bridge.data.columns.unknown} unknown columns across the mapping. {bridge.data.method}</p></Evidence>}
             >
               <ul className="space-y-1.5">
                 {trace.columns.map((c) => (
-                  <li key={c.field} className="flex flex-wrap items-center gap-1.5 text-[13px] text-body">
+                  <li key={c.field} className="flex flex-wrap items-center gap-1.5 text-[14px] text-body">
                     <Mono>{c.column ?? c.field}</Mono> <span aria-hidden>→</span> <Mono>{c.predicate ?? "unmapped"}</Mono>
                     {c.cls && <span className="text-muted">of {c.cls}</span>}
                   </li>
@@ -241,7 +293,7 @@ export function Journey() {
               technical={<>Model-level metric in <Mono>semantic/service_health_v2.ossie.yaml</Mono>, validated against the pinned Ossie 0.1.1 schema.</>}
             >
               <CodeBlock label="Ossie metric expression">{`${current.name}:\n  ${current.expression}`}</CodeBlock>
-              {current.description && <p className="mt-1.5 text-[12.5px] text-muted">{current.description}</p>}
+              {current.description && <p className="mt-1.5 text-[13.5px] text-muted">{current.description}</p>}
             </Stage>
 
             <Stage
@@ -256,7 +308,7 @@ export function Journey() {
               {view.data && (
                 <>
                   <CodeBlock label="Semantic view metric expression">{trace.viewExpression ?? "This metric is not in the semantic view."}</CodeBlock>
-                  <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+                  <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
                     {trace.viewExpression && trace.viewExpression.replace(/\s+/g, " ") === current.expression.replace(/\s+/g, " ") ? (
                       <Chip tone="verified">
                         <CheckCircle2 size={11} aria-hidden /> identical to the Ossie definition
@@ -277,13 +329,13 @@ export function Journey() {
               plain="Snowflake answers the metric directly from its semantic view."
               technical={<>Native query <Mono>SELECT … FROM SEMANTIC_VIEW(… METRICS …)</Mono> through the read-only role.</>}
             >
-              {!live && sum.data && <p className="text-[13px] text-muted">This backend is not connected to Snowflake, so there is no native answer to show.</p>}
+              {!live && sum.data && <p className="text-[14px] text-muted">This backend is not connected to Snowflake, so there is no native answer to show.</p>}
               {native.isLoading && <LoadingBlock label="Asking Snowflake" rows={1} />}
               {native.error && <ErrorState error={native.error} compact />}
               {trace.native !== null && (
                 <p className="flex items-baseline gap-2">
                   <span className="tnum font-display text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{trace.native}</span>
-                  <span className="text-[13px] text-muted">{current.name.replace(/_/g, " ")}, from the semantic view</span>
+                  <span className="text-[14px] text-muted">{current.name.replace(/_/g, " ")}, from the semantic view</span>
                 </p>
               )}
             </Stage>
@@ -296,7 +348,7 @@ export function Journey() {
               technical="Independent CORE SQL with the same business rule; per-metric equality and the server's difference list."
             >
               {native.data && trace.core !== null && (
-                <div className="flex flex-wrap items-center gap-3 text-[13.5px]">
+                <div className="flex flex-wrap items-center gap-3 text-[14.5px]">
                   <span>
                     Semantic view <span className="tnum font-semibold text-ink">{trace.native}</span>
                   </span>
@@ -328,7 +380,7 @@ export function Journey() {
               {native.data ? (
                 <div className="space-y-2">
                   <CodeBlock label="Native statement">{native.data.statement}</CodeBlock>
-                  <dl className="grid gap-2 text-[12.5px] sm:grid-cols-2">
+                  <dl className="grid gap-2 text-[13.5px] sm:grid-cols-2">
                     <div>
                       <dt className="text-muted">Semantic view query id</dt>
                       <dd className="break-all font-mono text-ink">{native.data.query_id ?? "—"}</dd>
@@ -341,13 +393,14 @@ export function Journey() {
                   <ProvenanceBar provenance={native.data.provenance} compact />
                 </div>
               ) : (
-                <p className="text-[13px] text-muted">{live ? "Waiting for Snowflake…" : "No Snowflake query was run on this backend."}</p>
+                <p className="text-[14px] text-muted">{live ? "Waiting for Snowflake…" : "No Snowflake query was run on this backend."}</p>
               )}
             </Stage>
           </ol>
+          </StageCtx.Provider>
         </>
       )}
-      <StudioNextSteps className="mt-6" />
+      <StudioNextSteps className="mt-12" />
     </PageContainer>
   );
 }

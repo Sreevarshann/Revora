@@ -1,6 +1,6 @@
 "use client";
 
-import { CornerDownLeft, Search, Sparkles } from "lucide-react";
+import { ArrowRight, CornerDownLeft, Search, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
@@ -11,6 +11,12 @@ import { ALL_PAGES } from "@/lib/nav";
 
 import { startTour } from "../onboarding/Tour";
 import { cx } from "../ui/cx";
+import { PAGE_ICONS } from "./icons";
+
+function RouteIcon({ href }: { href: string }) {
+  const Icon = PAGE_ICONS[href] ?? ArrowRight;
+  return <Icon size={15} />;
+}
 
 type Item =
   | { kind: "route"; key: string; label: string; hint: string; href: string }
@@ -40,7 +46,7 @@ const ACTIONS: { key: string; label: string; hint: string; run: () => void }[] =
 const noSubscribe = () => () => {};
 /** The platform's shortcut label. The server cannot know the visitor's platform (and Node's own
  *  `navigator` describes the server), so hydration renders the neutral label first. */
-function useShortcutLabel(): string {
+export function useShortcutLabel(): string {
   return useSyncExternalStore(noSubscribe, () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"), () => "Ctrl K");
 }
 
@@ -57,11 +63,11 @@ export function PaletteTrigger({ onOpen, compact = false }: { onOpen: () => void
   }
   return (
     <button type="button" onClick={onOpen} aria-keyshortcuts="Meta+K Control+K /"
-      className="flex h-8 items-center gap-2 rounded-full border border-hairline bg-panel px-3 text-[13px] text-muted shadow-[var(--shadow-1)] transition-colors hover:border-hairline-strong hover:text-ink">
+      className="flex h-8 items-center gap-2 rounded-full border border-hairline bg-panel px-3 text-[14px] text-muted shadow-[var(--shadow-1)] transition-colors hover:border-hairline-strong hover:text-ink">
       <Search size={14} aria-hidden />
       {/* The visible text is the accessible name; below 2xl it stays for screen readers only. */}
       <span className="sr-only text-left 2xl:not-sr-only">Search or jump to…</span>
-      <kbd aria-hidden className="rounded-md border border-hairline bg-recessed px-1.5 font-mono text-[11px] text-muted">{shortcut}</kbd>
+      <kbd aria-hidden className="rounded-md border border-hairline bg-recessed px-1.5 font-mono text-[12px] text-muted">{shortcut}</kbd>
     </button>
   );
 }
@@ -102,11 +108,13 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const search = useEntitySearch(q);
   const items = useMemo<Item[]>(() => {
     const needle = text.trim().toLowerCase();
-    const routes: Item[] = ALL_PAGES.filter(
-      (n) =>
-        !needle ||
-        [n.label, n.title, n.expertTitle ?? "", n.description, n.area?.label ?? ""].some((t) => t.toLowerCase().includes(needle)),
-    ).map((n) => ({
+    // Every word must appear somewhere in the page's names or description, so "ossie studio"
+    // finds Semantic Studio · Models although no single field contains both words.
+    const words = needle.split(/\s+/).filter(Boolean);
+    const routes: Item[] = ALL_PAGES.filter((n) => {
+      const hay = [n.label, n.title, n.expertTitle ?? "", n.description, n.area?.label ?? ""].join(" ").toLowerCase();
+      return words.every((w) => hay.includes(w));
+    }).map((n) => ({
       kind: "route",
       key: `r:${n.href}`,
       label: n.area && n.area.label !== n.label ? `${n.area.label} · ${n.label}` : n.label,
@@ -127,7 +135,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
           };
         })
       : [];
-    return [...entities, ...routes, ...actions];
+    // Pages first: there are few, and one is listed only when every typed word matches it, so the
+    // highlighted result does not jump when entity search results arrive a moment later.
+    return [...routes, ...entities, ...actions];
   }, [text, q, search.data]);
 
   const current = Math.min(active, Math.max(items.length - 1, 0));
@@ -185,9 +195,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
               setText(e.target.value);
               setActive(0);
             }}
-            className="rv-bare-focus h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-muted"
+            className="rv-bare-focus h-12 min-w-0 flex-1 bg-transparent text-[16px] text-ink placeholder:text-muted"
           />
-          <button type="button" onClick={onClose} className="rounded border border-hairline px-1.5 py-0.5 font-mono text-[11.5px] text-muted hover:text-ink">
+          <button type="button" onClick={onClose} className="rounded border border-hairline px-1.5 py-0.5 font-mono text-[12.5px] text-muted hover:text-ink">
             Esc
           </button>
         </div>
@@ -197,7 +207,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             return (
               <li key={item.key} role="presentation">
                 {startsGroup && (
-                  <p role="presentation" className="px-2.5 pb-1 pt-2 text-[11.5px] font-medium text-muted">
+                  <p role="presentation" className="px-2.5 pb-1 pt-2 text-[12.5px] font-medium text-muted">
                     {item.kind === "entity" ? "Entities" : item.kind === "route" ? "Pages" : "Actions"}
                   </p>
                 )}
@@ -208,16 +218,16 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                   onMouseMove={() => setActive(i)}
                   onClick={() => go(item)}
                   className={cx(
-                    "flex min-h-11 cursor-pointer items-center gap-3 rounded-[12px] px-2.5 py-1.5",
-                    i === current ? "bg-accent-soft" : "",
+                    "flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-2.5 py-1.5",
+                    i === current ? "bg-hover" : "",
                   )}
                 >
-                  <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-[9px] bg-recessed text-[12px] text-muted">
-                    {item.kind === "entity" ? item.glyph : item.kind === "action" ? <Sparkles size={13} /> : "→"}
+                  <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-[9px] bg-recessed text-[13px] text-muted">
+                    {item.kind === "entity" ? item.glyph : item.kind === "action" ? <Sparkles size={13} /> : <RouteIcon href={item.href} />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13.5px] text-ink">{item.label}</span>
-                    <span className="block truncate text-[12px] text-muted">{item.hint}</span>
+                    <span className="block truncate text-[14.5px] text-ink">{item.label}</span>
+                    <span className="block truncate text-[13px] text-muted">{item.hint}</span>
                   </span>
                   {i === current && <CornerDownLeft size={14} aria-hidden className="text-muted" />}
                 </div>
@@ -225,7 +235,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             );
           })}
           {items.length === 0 && (
-            <li role="presentation" className="px-3 py-6 text-center text-[13px] text-muted">
+            <li role="presentation" className="px-3 py-6 text-center text-[14px] text-muted">
               {search.isFetching || text.trim() !== q ? "Searching…" : search.error ? "Entity search is unavailable right now." : "No pages or entities match."}
             </li>
           )}
@@ -233,7 +243,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         <p className="sr-only" aria-live="polite">
           {q && !search.isFetching ? `${entityCount} entities found` : ""}
         </p>
-        <div className="hidden items-center gap-3 border-t border-hairline px-3 py-2 text-[11.5px] text-muted sm:flex">
+        <div className="hidden items-center gap-3 border-t border-hairline px-3 py-2 text-[12.5px] text-muted sm:flex">
           <span><kbd className="font-mono">↑↓</kbd> move</span>
           <span><kbd className="font-mono">↵</kbd> open</span>
           <span><kbd className="font-mono">Esc</kbd> close</span>

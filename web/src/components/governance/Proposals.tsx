@@ -9,7 +9,7 @@ import { useModelLibrary, useReviews, useWhoAmI } from "@/lib/api/hooks";
 import type { ModelEntry, Proposal, ProposalHistory } from "@/lib/api/types";
 
 import { Evidence, GuidedNote, Term, Tile } from "../ui/canvas";
-import { Chip, LoadingBlock } from "../ui/primitives";
+import { Clamp, Chip, LoadingBlock } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
 
 import { ROLES, type Verdict } from "./logic";
@@ -45,15 +45,15 @@ function ProposalRow({ p }: { p: Proposal }) {
   return (
     <li className="min-w-0 rounded-[12px] border border-hairline px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 text-[13px] font-medium text-ink">{p.message || "(no message)"}</p>
+        <p className="min-w-0 flex-1 text-[14px] font-medium text-ink">{p.message || "(no message)"}</p>
         {reviews.data && <Chip tone={DECISION_TONE[state] ?? "neutral"}>{DECISION_LABEL[state] ?? state}</Chip>}
       </div>
-      <p className="mt-0.5 text-[12px] text-muted">
+      <p className="mt-0.5 text-[13px] text-muted">
         Version {p.generation} by {p.author} · {new Date(p.created_at).toLocaleString()} · validation {p.validation.status}
         {reviews.data && <> · <span className="tnum">{reviews.data.reviews.length}</span> review{reviews.data.reviews.length === 1 ? "" : "s"}</>}
       </p>
       {reviews.error && <div className="mt-1.5"><ErrorState error={reviews.error} compact /></div>}
-      <p className="mt-0.5 font-mono text-[11px] text-muted">{p.id}</p>
+      <p className="mt-0.5 font-mono text-[12px] text-muted">{p.id}</p>
     </li>
   );
 }
@@ -64,10 +64,10 @@ function ModelProposals({ m, history, error, loading }: { m: ModelEntry; history
   return (
     <li className="min-w-0 rounded-[14px] bg-recessed p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] font-medium text-ink" title={m.id}>{name}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-[13.5px] font-medium text-ink" title={m.id}>{name}</span>
         <Chip>{m.origin === "snowflake_registry" ? `registry ${m.revision ?? ""}`.trim() : m.origin}</Chip>
-        {history && <span className="tnum text-[12px] text-muted">{history.proposals.length} proposal{history.proposals.length === 1 ? "" : "s"}</span>}
-        <Link href={`/studio?model=${encodeURIComponent(m.id)}`} className="inline-flex min-h-11 items-center gap-1 rounded text-[12.5px] font-medium text-accent hover:underline sm:min-h-0">
+        {history && <span className="tnum text-[13px] text-muted">{history.proposals.length} proposal{history.proposals.length === 1 ? "" : "s"}</span>}
+        <Link href={`/studio?model=${encodeURIComponent(m.id)}`} className="inline-flex min-h-11 items-center gap-1 rounded text-[13.5px] font-medium text-accent hover:underline sm:min-h-0">
           Open in Studio <ArrowRight size={13} aria-hidden />
         </Link>
       </div>
@@ -75,7 +75,7 @@ function ModelProposals({ m, history, error, loading }: { m: ModelEntry; history
       {Boolean(error) && <div className="mt-2"><ErrorState error={error} compact /></div>}
       {recent.length > 0 && <ul className="mt-2 space-y-1.5">{recent.map((p) => <ProposalRow key={p.id} p={p} />)}</ul>}
       {history && history.proposals.length > recent.length && (
-        <p className="mt-1.5 text-[12px] text-muted">Showing the {recent.length} most recent. The full history is in Studio.</p>
+        <p className="mt-1.5 text-[13px] text-muted">Showing the {recent.length} most recent. The full history is in Studio.</p>
       )}
     </li>
   );
@@ -89,11 +89,11 @@ export function ProposalsSection() {
   return (
     <Tile id="proposals" className="scroll-mt-24" title="Who can change a definition?" eyebrow="Proposals and reviews" icon={<UsersRound size={15} />}>
       <div className="space-y-5">
-        <p className="max-w-3xl text-[14px] leading-relaxed text-body">
+        <Clamp className="max-w-3xl text-[15px] leading-relaxed text-body">
           Definitions never change silently. An editor submits a <Term id="proposal">proposal</Term>: a new, validated version kept alongside
           the old one. An administrator who did not write it then reviews it. Every proposal and decision is recorded and never edited;
           nothing is applied to Snowflake from here.
-        </p>
+        </Clamp>
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <section aria-labelledby="roles-h" className="min-w-0 space-y-2.5">
@@ -107,17 +107,17 @@ export function ProposalsSection() {
                       {has ? <Check size={12} /> : <Minus size={12} />}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[13px] font-medium text-ink">
+                      <p className="text-[14px] font-medium text-ink">
                         {r.label}
-                        {has && <span className="ml-1.5 text-[12px] font-normal text-verified">(you)</span>}
+                        {has && <span className="ml-1.5 text-[13px] font-normal text-verified">(you)</span>}
                       </p>
-                      <p className="text-[12.5px] text-muted">{r.allows}</p>
+                      <p className="text-[13.5px] text-muted">{r.allows}</p>
                     </div>
                   </li>
                 );
               })}
             </ul>
-            <div aria-live="polite" className="text-[12.5px] text-body">
+            <div aria-live="polite" className="text-[13.5px] text-body">
               {who.isLoading && <LoadingBlock rows={1} label="Checking your role" />}
               {who.error && <ErrorState error={who.error} compact />}
               {who.data && (

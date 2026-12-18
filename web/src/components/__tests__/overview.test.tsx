@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -8,9 +8,8 @@ import type { GraphOut, NativeMetrics } from "@/lib/api/types";
 import { mockFetch, renderWithQuery } from "@/test/utils";
 
 import { arcPath, describeImpact, impactSentence, indexGraph, investigateHref, mostSevere, openIncidents, ringArcs, severitySlices, statusParts, type Incident } from "../overview/derive";
-import { Hero } from "../overview/Hero";
-import { JourneyStrip } from "../overview/JourneyStrip";
-import { PostureTile } from "../overview/PostureTile";
+import { Overview } from "../overview/Overview";
+import { RightNow } from "../overview/RightNow";
 import { RelationshipTile } from "../overview/RelationshipTile";
 import { agreement } from "../overview/TrustTile";
 
@@ -83,30 +82,24 @@ describe("overview derivations", () => {
 });
 
 describe("overview tiles", () => {
-  it("hero links to the most severe incident and starts the tour", async () => {
-    mockFetch({ "incidents/summary": summary, "api/v1/incidents": fixtureIncidents });
-    renderWithQuery(<Hero />);
-    const worst = mostSevere(fixtureIncidents.incidents)!;
-    expect(await screen.findByRole("link", { name: /Investigate the most severe incident/ })).toHaveAttribute("href", investigateHref(worst.incident_id));
-    await userEvent.click(screen.getByRole("button", { name: /Start the guided tour/ }));
+  it("hero leads to the relationship map and starts the tour", async () => {
+    mockFetch({ "incidents/summary": summary, "api/v1/incidents": fixtureIncidents, "api/v1/graph?": graph });
+    renderWithQuery(<Overview />);
+    expect(screen.getByRole("link", { name: /Explore relationships/ })).toHaveAttribute("href", "/explorer");
+    await userEvent.click(screen.getByRole("button", { name: /Take the tour/ }));
     expect(startTour).toHaveBeenCalledTimes(1);
   });
 
-  it("posture lists each open incident with what it affects, and explains a severity on focus", async () => {
+  it("right now lists each open incident with what it affects, linking to its impact analysis", async () => {
     mockFetch({ "incidents/summary": summary, "api/v1/incidents": fixtureIncidents, "api/v1/graph?": graph });
-    renderWithQuery(<PostureTile />);
+    renderWithQuery(<RightNow />);
     const region = screen.getByRole("region", { name: "Right now" });
     const items = await within(region).findAllByRole("listitem");
     expect(items).toHaveLength(summary.metrics.unresolved_incidents);
     const link = within(region).getByRole("link", { name: /INC-1001/ });
     expect(link).toHaveAttribute("href", "/intelligence?entity=Incident%3AINC-1001");
     expect(await within(link).findByText(/^Affects Atlas Billing, owned by Payments/)).toBeInTheDocument();
-
-    const critical = screen.getByRole("button", { name: /Critical/ });
-    fireEvent.focus(critical);
-    expect(screen.getByText((_, el) => el?.getAttribute("aria-live") === "polite" && /Critical: 2 of 6 recorded incidents, 2 still open\./.test(el.textContent ?? ""))).toBeInTheDocument();
-    fireEvent.blur(critical);
-    expect(screen.getByText(/Point at or focus a severity/)).toBeInTheDocument();
+    expect(within(region).getByRole("status")).toHaveTextContent(/incidents are open, 2 critical\. /);
   });
 
   it("relationship preview names the applications with open incidents and links to the map", async () => {
@@ -114,14 +107,6 @@ describe("overview tiles", () => {
     renderWithQuery(<RelationshipTile />);
     expect(await screen.findByText(/Applications with an open incident: .*Atlas Billing/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open the map/ })).toHaveAttribute("href", "/explorer");
-    expect(screen.getByRole("button", { name: "ontology" })).toBeInTheDocument();
   });
 
-  it("journey strip shows all four stages in order and marks the current one", () => {
-    renderWithQuery(<JourneyStrip />);
-    const steps = within(screen.getByRole("region", { name: "How Revora works" })).getAllByRole("listitem");
-    expect(steps.map((s) => s.querySelector("p")?.textContent?.replace("You are here", ""))).toEqual(["Discover", "Model", "Define", "Govern"]);
-    expect(steps[0]).toHaveAttribute("aria-current", "step");
-    expect(within(steps[1]).getByRole("link")).toHaveAttribute("href", "/ontology");
-  });
 });

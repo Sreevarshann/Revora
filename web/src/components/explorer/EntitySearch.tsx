@@ -58,23 +58,23 @@ export function EntitySearch({ onPick, placeholder = "Search entities…", label
           else if (e.key === "Enter" && results[active]) { e.preventDefault(); pick(results[active]); }
           else if (e.key === "Escape") setOpen(false);
         }}
-        className="h-9 w-full rounded-full border border-hairline bg-recessed pl-8 pr-3 text-[13px] text-ink transition-[background,border-color] duration-150 placeholder:text-muted hover:border-hairline-strong focus:bg-panel"
+        className="h-9 w-full rounded-full border border-hairline bg-recessed pl-8 pr-3 text-[14px] text-ink transition-[background,border-color] duration-150 placeholder:text-muted hover:border-hairline-strong focus:bg-panel"
       />
       {open && q && (
         <ul id={listId} role="listbox" aria-label="Matching entities"
           className="absolute z-30 mt-1.5 max-h-72 w-full min-w-[240px] overflow-auto rounded-[14px] border border-hairline bg-panel p-1 shadow-[var(--shadow-3)]">
-          {error && <li className="px-3 py-2 text-[12px] text-danger">Search unavailable</li>}
+          {error && <li className="px-3 py-2 text-[13px] text-danger">Search unavailable</li>}
           {!error && results.length === 0 && (
-            <li className="px-3 py-2 text-[12px] text-muted">{isFetching ? "Searching…" : "No matching entities"}</li>
+            <li className="px-3 py-2 text-[13px] text-muted">{isFetching ? "Searching…" : "No matching entities"}</li>
           )}
           {results.map((n, i) => (
             <li key={n.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); pick(n); }}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-[13px] ${i === active ? "bg-accent-soft" : ""}`}>
+              className={`flex cursor-pointer items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-[14px] ${i === active ? "bg-accent-soft" : ""}`}>
               <ClassBadge cls={n.class_name} size={20} />
               <span className="min-w-0 flex-1 truncate text-ink">{displayName(n)}</span>
-              <span className="text-[11px] text-muted">{visualFor(n.class_name).label}</span>
+              <span className="text-[12px] text-muted">{visualFor(n.class_name).label}</span>
             </li>
           ))}
         </ul>

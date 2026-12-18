@@ -30,12 +30,12 @@ export function EntityPicker({ value, onChange }: { value: string; onChange: (id
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-[16px] border border-hairline bg-panel p-3 shadow-[var(--shadow-1)]">
       {current ? <ClassBadge cls={current.class_name} size={34} /> : <span className="size-[34px]" />}
-      <label className="min-w-0 flex-1 text-[12px] text-muted">
+      <label className="min-w-0 flex-1 text-[13px] text-muted">
         Studying this entity (used by concepts 3 and 4)
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="mt-1 block w-full min-w-0 rounded-[10px] border border-hairline bg-recessed px-2.5 py-1.5 text-[14px] font-medium text-ink"
+          className="mt-1 block w-full min-w-0 rounded-[10px] border border-hairline bg-recessed px-2.5 py-1.5 text-[15px] font-medium text-ink"
         >
           {!current && <option value={value}>{value}</option>}
           {CLASS_ORDER.map((cls) => {
@@ -68,7 +68,7 @@ function TermCell({ text, kind }: { text: string; kind: "subject" | "predicate" 
   return (
     <span
       className={cx(
-        "inline-block whitespace-nowrap rounded-[7px] px-1.5 py-0.5 font-mono text-[12px]",
+        "inline-block whitespace-nowrap rounded-[7px] px-1.5 py-0.5 font-mono text-[13px]",
         kind === "subject" && "bg-accent-soft text-accent",
         kind === "predicate" && "bg-panel text-ink shadow-[var(--shadow-1)]",
         kind === "iri" && "bg-recessed text-ink",
@@ -87,7 +87,7 @@ function TripleRows({ triples, focus }: { triples: Triple[]; focus: string }) {
       <table className="w-full min-w-[520px] border-collapse text-left">
         <caption className="sr-only">RDF triples about the selected entity</caption>
         <thead>
-          <tr className="text-[11px] uppercase tracking-[0.1em] text-muted">
+          <tr className="text-[13px] font-medium text-muted">
             <th scope="col" className="px-3 py-2 font-semibold">Subject</th>
             <th scope="col" className="px-3 py-2 font-semibold">Predicate</th>
             <th scope="col" className="px-3 py-2 font-semibold">Object</th>
@@ -148,14 +148,14 @@ export function TriplesChapter({ entity }: { entity: string }) {
         {q.error && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
         {d && (
           <>
-            <p className="text-[13.5px] text-body">
+            <p className="text-[14.5px] text-body">
               <span className="tnum font-semibold text-ink">{d.triples.length}</span> triples mention <span className="font-medium text-ink">{d.label}</span>, out of{" "}
               <span className="tnum font-semibold text-ink">{d.graph_triples}</span> in the whole graph. Highlighted terms are the entity itself;{" "}
               <span className="rounded-[6px] bg-verified-soft px-1 text-verified">green</span> objects are plain values (literals), the rest are links to other entities.
             </p>
             {view === "table" ? <TripleRows triples={d.triples} focus={focus} /> : <CodeBlock label={`Turtle for ${d.label}`}>{d.turtle}</CodeBlock>}
             <Evidence title="How these triples are built" summary={d.iri}>
-              <p className="text-[12.5px] leading-relaxed">{d.method}</p>
+              <p className="text-[13.5px] leading-relaxed">{d.method}</p>
               <ProvenanceBar provenance={d.provenance} compact className="mt-2" />
             </Evidence>
           </>
@@ -209,7 +209,7 @@ export function ReasoningChapter({ entity }: { entity: string }) {
               </div>
               <ul className="mt-3 space-y-1.5">
                 {asserted.map((t) => (
-                  <li key={`${t.subject}${t.predicate}${t.object}`} className="rounded-[10px] bg-panel px-3 py-2 text-[13px] text-body shadow-[var(--shadow-1)]">
+                  <li key={`${t.subject}${t.predicate}${t.object}`} className="rounded-[10px] bg-panel px-3 py-2 text-[14px] text-body shadow-[var(--shadow-1)]">
                     {t.subject.replace(/^data:/, "")} <span className="font-medium text-ink">{t.predicate.replace(/^\w+:/, "")}</span> {t.object.replace(/^(data|rev):/, "")}
                   </li>
                 ))}
@@ -222,7 +222,7 @@ export function ReasoningChapter({ entity }: { entity: string }) {
                 <Chip tone="accent">{d.total_matching}</Chip>
               </div>
               {mine.length === 0 ? (
-                <p className="mt-3 text-[13px] text-muted">Nothing new follows about this entity.</p>
+                <p className="mt-3 text-[14px] text-muted">Nothing new follows about this entity.</p>
               ) : (
                 <ul className="mt-3 space-y-1.5">
                   {mine.map((i, n) => {
@@ -234,14 +234,14 @@ export function ReasoningChapter({ entity }: { entity: string }) {
                           type="button"
                           aria-expanded={isOpen}
                           onClick={() => setOpen(isOpen ? null : n)}
-                          className="flex w-full flex-wrap items-center gap-2 px-3 py-2 text-left text-[13px] text-body"
+                          className="flex w-full flex-wrap items-center gap-2 px-3 py-2 text-left text-[14px] text-body"
                         >
                           <span className="min-w-0 flex-1">{factSentence([label(i.subject), i.predicate, i.predicate === "rdf:type" ? i.object : label(i.object)] as Fact)}</span>
                           <Chip tone="accent">{i.rule}</Chip>
                         </button>
                         {isOpen && proof && (
                           <div className="border-t border-hairline px-3 py-2.5">
-                            <p className="mb-1.5 text-[12px] text-muted">{i.rule_description}</p>
+                            <p className="mb-1.5 text-[13px] text-muted">{i.rule_description}</p>
                             <ul>
                               <ProofTree node={proof} />
                             </ul>
@@ -257,10 +257,10 @@ export function ReasoningChapter({ entity }: { entity: string }) {
         )}
         {d && (
           <Evidence className="mt-4" title="Reasoner profile and counts" summary={`${d.asserted_facts} asserted → ${d.inferred_facts} inferred in ${d.rounds} rounds`}>
-            <p className="text-[12.5px] leading-relaxed">{d.profile}</p>
+            <p className="text-[13.5px] leading-relaxed">{d.profile}</p>
             <ul className="mt-3 space-y-2">
               {rules.map(([rule, n], k) => (
-                <li key={rule} className="grid grid-cols-[88px_minmax(0,1fr)_auto] items-center gap-2 text-[12.5px]">
+                <li key={rule} className="grid grid-cols-[88px_minmax(0,1fr)_auto] items-center gap-2 text-[13.5px]">
                   <Mono>{rule}</Mono>
                   <GrowBar value={n} max={Math.max(1, ...rules.map(([, v]) => v))} delay={k * 0.05} />
                   <span className="tnum text-muted">
@@ -269,7 +269,7 @@ export function ReasoningChapter({ entity }: { entity: string }) {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-[12px] text-muted">
+            <p className="mt-2 text-[13px] text-muted">
               Contradictions found by the disjointness check: {d.inconsistencies.length}. Completed: {d.complete ? "yes" : `no (${d.stopped_by})`}, in {d.duration_ms} ms.
             </p>
             <ProvenanceBar provenance={d.provenance} compact className="mt-2" />

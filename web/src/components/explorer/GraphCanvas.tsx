@@ -35,7 +35,7 @@ export const FAR_ZOOM = 0.55;
 const READABLE_ZOOM = 0.62;
 const READABLE_MAX_NODES = 40;
 /** Room around the drawing for the toolbar overlays (top) and the legend (bottom). */
-const FIT_PADDING = { top: "64px", bottom: "120px", left: "40px", right: "56px" } as const;
+const FIT_PADDING = { top: "40px", bottom: "64px", left: "32px", right: "56px" } as const;
 
 function laneCopy(className: string, mode: GraphMode): { title: string; caption: string } {
   switch (className) {

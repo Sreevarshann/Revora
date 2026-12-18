@@ -69,5 +69,5 @@ test("the signed-in account page hydrates without errors, on hard loads and clie
 test("the shortcut hint shows the visitor's platform after hydration", async ({ page }) => {
   await page.goto("/");
   await settle(page);
-  await expect(page.locator("header kbd").first()).toHaveText("⌘K");
+  await expect(page.getByRole("complementary", { name: "Workspace" }).locator("kbd").first()).toHaveText("⌘K");
 });

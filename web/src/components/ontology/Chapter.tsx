@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 
-import { ByMode, Tile } from "../ui/canvas";
+import { ByMode } from "../ui/canvas";
+import { Clamp } from "../ui/primitives";
 
 /**
  * One concept of the Ontology Lab, taught in the same three beats every time: a plain
@@ -19,21 +20,24 @@ export function Chapter({ id, number, title, icon, guided, expert, children }: {
   children: ReactNode;
 }) {
   return (
-    <Tile id={id} className="scroll-mt-24" eyebrow={`Concept ${number}`} title={title} icon={icon} accent={number === 1}>
-      <div className="space-y-4">
-        <div className="max-w-3xl text-[14px] leading-relaxed text-body">
-          <ByMode guided={guided} expert={expert} />
-        </div>
-        {children}
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 border-t border-hairline pt-10 first:border-t-0 first:pt-0">
+      <div className="flex items-center gap-2 text-[13.5px] text-muted">
+        <span aria-hidden className="[&_svg]:size-4">{icon}</span>
+        Concept {number}
       </div>
-    </Tile>
+      <h2 id={`${id}-h`} className="mt-1.5 font-display text-[26px] font-semibold tracking-[-0.03em] text-ink">{title}</h2>
+      <Clamp className="mt-2 max-w-[68ch] text-[16px] leading-relaxed text-body">
+        <ByMode guided={guided} expert={expert} />
+      </Clamp>
+      <div className="mt-6 space-y-4">{children}</div>
+    </section>
   );
 }
 
 /** A small "try it" label that marks where the interactive part of a chapter starts. */
 export function TryIt({ children }: { children: ReactNode }) {
   return (
-    <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+    <p className="flex items-center gap-2 text-[13px] font-medium text-accent">
       <span aria-hidden className="h-px w-5 bg-[color:var(--accent-fill)]" />
       {children}
     </p>

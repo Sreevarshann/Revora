@@ -171,7 +171,7 @@ function buildSteps(inc: Incident | null): Step[] {
       title: "You’re ready to explore",
       body: (
         <p>
-          Use <strong>Guided</strong> mode for plain-English explanations, or switch to <strong>Expert</strong> for ontology classes, YAML, SQL and query evidence. Press <kbd className="rounded border border-hairline bg-recessed px-1 font-mono text-[11px]">⌘K</kbd> to search anything. Restart this tour from the ? button at any time.
+          Use <strong>Guided</strong> mode for plain-English explanations, or switch to <strong>Expert</strong> for ontology classes, YAML, SQL and query evidence. Press <kbd className="rounded border border-hairline bg-recessed px-1 font-mono text-[12px]">⌘K</kbd> to search anything. Restart this tour from the ? button at any time.
         </p>
       ),
     },
@@ -270,10 +270,10 @@ export function Tour() {
         <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-recessed text-ink">
           <Compass size={16} />
         </span>
-        <span className="min-w-0 text-[13px] text-body">
+        <span className="min-w-0 text-[14px] text-body">
           <span className="font-medium text-ink">New to Revora?</span> <span className="hidden sm:inline">Take a two-minute guided tour.</span>
         </span>
-        <button type="button" onClick={() => go(0)} className="h-8 shrink-0 rounded-full bg-cta px-3.5 text-[12.5px] font-medium text-on-cta hover:bg-cta-hover">
+        <button type="button" onClick={() => go(0)} className="h-8 shrink-0 rounded-full bg-cta px-3.5 text-[13.5px] font-medium text-on-cta hover:bg-cta-hover">
           Start tour
         </button>
         <button
@@ -318,10 +318,10 @@ export function Tour() {
         className="fixed inset-x-3 bottom-[max(12px,var(--safe-bottom))] z-50 rounded-[14px] border border-hairline bg-panel p-5 shadow-[var(--shadow-3)] sm:inset-x-auto sm:right-5 sm:w-[400px]"
       >
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <p className="text-[13px] font-medium text-muted">
             Guided tour · {current!.stage}
           </p>
-          <button type="button" onClick={skip} className="rounded-full px-2 py-1 text-[12px] font-medium text-muted hover:bg-recessed hover:text-ink">
+          <button type="button" onClick={skip} className="rounded-full px-2 py-1 text-[13px] font-medium text-muted hover:bg-recessed hover:text-ink">
             Skip tour
           </button>
         </div>
@@ -330,7 +330,7 @@ export function Tour() {
             <h2 id="rv-tour-title" className="mt-2 font-display text-[18px] font-semibold leading-snug tracking-[-0.02em] text-ink">
               {current!.title}
             </h2>
-            <div className="mt-2 text-[13.5px] leading-relaxed text-body">{current!.body}</div>
+            <div className="mt-2 text-[14.5px] leading-relaxed text-body">{current!.body}</div>
           </motion.div>
         </AnimatePresence>
         <div className="mt-4 flex items-center gap-3">
@@ -341,24 +341,24 @@ export function Tour() {
               </li>
             ))}
           </ol>
-          <span className="tnum text-[12px] text-muted">
+          <span className="tnum text-[13px] text-muted">
             {step + 1}/{steps.length}
           </span>
         </div>
         <div className="mt-4 flex items-center gap-2">
           {step > 0 ? (
-            <button type="button" onClick={() => go(step - 1)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline px-3.5 text-[13px] font-medium text-ink hover:bg-recessed">
+            <button type="button" onClick={() => go(step - 1)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline px-3.5 text-[14px] font-medium text-ink hover:bg-recessed">
               <ArrowLeft size={14} aria-hidden /> Previous
             </button>
           ) : (
             <span />
           )}
           {step === steps.length - 1 && (
-            <button type="button" onClick={() => go(0)} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-muted hover:bg-recessed hover:text-ink">
+            <button type="button" onClick={() => go(0)} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-muted hover:bg-recessed hover:text-ink">
               <RotateCcw size={14} aria-hidden /> Restart
             </button>
           )}
-          <button type="button" onClick={() => go(step + 1)} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-cta px-4 text-[13px] font-medium text-on-cta hover:bg-cta-hover">
+          <button type="button" onClick={() => go(step + 1)} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-cta px-4 text-[14px] font-medium text-on-cta hover:bg-cta-hover">
             {step === 0 ? "Start" : step === steps.length - 1 ? "Finish" : "Next"} <ArrowRight size={14} aria-hidden />
           </button>
         </div>

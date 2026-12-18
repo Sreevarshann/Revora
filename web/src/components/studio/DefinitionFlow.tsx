@@ -36,12 +36,12 @@ function Stage({ step, icon, title, children, index, foot }: { step: string; ico
       transition={reduce ? { duration: 0 } : { duration: 0.4, delay: index * 0.22, ease: [0.16, 1, 0.3, 1] }}
     >
       {index > 0 && <Connector index={index} />}
-      <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+      <p className="flex items-center gap-2 text-[13px] font-medium text-muted">
         <span aria-hidden className="grid size-6 place-items-center rounded-[8px] bg-panel text-ink shadow-[var(--shadow-1)]">{icon}</span>
         {step}
       </p>
-      <h3 className="mt-2 font-display text-[14.5px] font-semibold leading-snug tracking-[-0.01em] text-ink">{title}</h3>
-      <div className="mt-1 flex-1 text-[12.5px] leading-relaxed text-body">{children}</div>
+      <h3 className="mt-2 font-display text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-ink">{title}</h3>
+      <div className="mt-1 flex-1 text-[13.5px] leading-relaxed text-body">{children}</div>
       {foot && <div className="mt-2.5 flex flex-wrap gap-1.5">{foot}</div>}
     </motion.li>
   );
@@ -70,10 +70,10 @@ export function DefinitionFlow() {
       title="One definition, many consumers"
       icon={<Sigma size={15} />}
     >
-      <p className="max-w-3xl text-[14px] leading-relaxed text-body">
+      <p className="max-w-3xl text-[15px] leading-relaxed text-body">
         Ask two tools how many incidents are still open and you can get two different answers, if one counts only incidents not{" "}
-        <span className="font-mono text-[12.5px] text-ink">RESOLVED</span> and the other also leaves out{" "}
-        <span className="font-mono text-[12.5px] text-ink">CLOSED</span>. A semantic model fixes that: each{" "}
+        <span className="font-mono text-[13.5px] text-ink">RESOLVED</span> and the other also leaves out{" "}
+        <span className="font-mono text-[13.5px] text-ink">CLOSED</span>. A semantic model fixes that: each{" "}
         <Term id="governed-metric">business metric</Term> is defined once, in the open <Term id="ossie">Apache Ossie</Term> format, and every
         system reads that one definition.
       </p>
@@ -90,7 +90,7 @@ export function DefinitionFlow() {
             {metric ? (
               <>
                 <p>{metric.description ?? "No description in the model."}</p>
-                <p className="mt-1 font-mono text-[11.5px] text-muted">{metric.name}</p>
+                <p className="mt-1 font-mono text-[12.5px] text-muted">{metric.name}</p>
               </>
             ) : (
               <p>{doc.error ? "The model document couldn't be loaded." : "This model declares no metrics."}</p>
@@ -104,7 +104,7 @@ export function DefinitionFlow() {
             foot={<><ValidationChip v={lineage.git.validation} />{gitSummary && <Chip><span className="tnum">{gitSummary.metrics}</span> metrics</Chip>}</>}
           >
             <p>The model file is versioned and reviewed like code.</p>
-            <p className="mt-1 break-all font-mono text-[11.5px] text-muted">{lineage.git.location}</p>
+            <p className="mt-1 break-all font-mono text-[12.5px] text-muted">{lineage.git.location}</p>
           </Stage>
           <Stage
             index={2}
@@ -120,7 +120,7 @@ export function DefinitionFlow() {
                 {lineage.snowflake.map((e) => (
                   <li key={e.id} className="min-w-0">
                     {ORIGIN_LABEL[e.origin] ?? e.origin}
-                    {e.revision ? <span className="font-mono text-[11.5px] text-muted"> {e.revision}</span> : null}
+                    {e.revision ? <span className="font-mono text-[12.5px] text-muted"> {e.revision}</span> : null}
                     <span className="text-muted"> · </span>
                     <span className="tnum">{e.models.find((m) => m.name === lineage.name)?.metrics ?? "?"}</span> metrics
                   </li>
@@ -137,7 +137,7 @@ export function DefinitionFlow() {
             title="Every answer uses that definition"
           >
             <p>Revora&apos;s incident figures come from these governed metrics, and the Trust centre computes each one twice to prove they agree.</p>
-            <Link href="/governance#reconciliation" className="mt-1.5 inline-flex min-h-11 items-center gap-1 text-[12.5px] font-medium text-accent hover:underline lg:min-h-0">
+            <Link href="/governance#reconciliation" className="mt-1.5 inline-flex min-h-11 items-center gap-1 text-[13.5px] font-medium text-accent hover:underline lg:min-h-0">
               See the reconciliation <ArrowRight size={13} aria-hidden />
             </Link>
           </Stage>
@@ -145,12 +145,12 @@ export function DefinitionFlow() {
       )}
 
       {!loading && !lineage && !lib.error && (
-        <p className="mt-4 text-[13px] text-muted">No Git model is in the library yet, so there is no definition to follow.</p>
+        <p className="mt-4 text-[14px] text-muted">No Git model is in the library yet, so there is no definition to follow.</p>
       )}
 
       {metric && expr && (
         <Evidence className="mt-4" title={<>How <span className="font-mono">{metric.name}</span> is calculated</>} summary={`${metric.expression?.dialects?.length ?? 0} dialects`}>
-          <p className="mb-2 text-[12.5px] text-muted">
+          <p className="mb-2 text-[13.5px] text-muted">
             Snowflake&apos;s semantic view is created from this model. The <Term id="round-trip">round-trip</Term> compares the two to show that nothing was
             lost on the way.
           </p>

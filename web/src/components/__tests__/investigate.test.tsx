@@ -145,7 +145,7 @@ describe("investigate: page", () => {
     expect(why).toHaveTextContent("k8s-prod-east is connected to Atlas Billing because Atlas Billing runs on it directly.");
     expect(within(why).getByText(/row 6/)).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    expect(why).toHaveTextContent("Select any box");
+    expect(why).toHaveTextContent("Select a box to see why");
 
     await user.click(within(entities).getByRole("button", { name: /^Card authorisations timing out/ }));
     await user.click(screen.getByRole("button", { name: /Investigate Card authorisations timing out/ }));

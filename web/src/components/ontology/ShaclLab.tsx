@@ -18,7 +18,7 @@ import { shapeBlocks } from "./lab";
 function ChangeLine({ t, kind }: { t: Triple; kind: "removed" | "added" }) {
   const removed = kind === "removed";
   return (
-    <li className={cx("flex items-start gap-2 rounded-[10px] px-2.5 py-1.5 font-mono text-[12px]", removed ? "bg-danger-soft text-danger" : "bg-verified-soft text-verified")}>
+    <li className={cx("flex items-start gap-2 rounded-[10px] px-2.5 py-1.5 font-mono text-[13px]", removed ? "bg-danger-soft text-danger" : "bg-verified-soft text-verified")}>
       {removed ? <Minus size={13} aria-hidden className="mt-0.5 shrink-0" /> : <Plus size={13} aria-hidden className="mt-0.5 shrink-0" />}
       <span className="sr-only">{removed ? "Removed:" : "Added:"}</span>
       <span className={cx("min-w-0 break-all", removed && "line-through decoration-1")}>
@@ -36,7 +36,7 @@ function Outcome({ exp, shapesTtl, baselineViolations }: { exp: ShaclExperiment;
     <motion.div initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={fade} className="space-y-3 rounded-[16px] bg-recessed p-4">
       <div>
         <SubHeading>1 · The change, on a copy of the live graph</SubHeading>
-        <p className="mt-1 text-[13px] text-body">
+        <p className="mt-1 text-[14px] text-body">
           Applied to <span className="font-medium text-ink">{exp.target_label}</span> <Mono>{exp.target}</Mono>.
         </p>
         <ul className="mt-2 space-y-1">
@@ -47,15 +47,15 @@ function Outcome({ exp, shapesTtl, baselineViolations }: { exp: ShaclExperiment;
       <ArrowDown size={16} aria-hidden className="mx-auto text-muted" />
       <div>
         <SubHeading>2 · What pySHACL reports</SubHeading>
-        <p className={cx("mt-1.5 flex items-center gap-2 text-[14px] font-medium", r.conforms ? "text-verified" : "text-danger")}>
+        <p className={cx("mt-1.5 flex items-center gap-2 text-[15px] font-medium", r.conforms ? "text-verified" : "text-danger")}>
           {r.conforms ? <ShieldCheck size={17} aria-hidden /> : <ShieldAlert size={17} aria-hidden />}
           {r.conforms ? "Still conforms" : `Does not conform: ${r.violations} violation${r.violations === 1 ? "" : "s"} (the live graph has ${baselineViolations})`}
         </p>
         <ul className="mt-2 space-y-2">
           {caused.map((v) => (
-            <li key={`${v.shape}${v.path}`} className="rounded-[12px] border border-hairline bg-panel p-3 text-[13px]">
+            <li key={`${v.shape}${v.path}`} className="rounded-[12px] border border-hairline bg-panel p-3 text-[14px]">
               <p className="font-medium text-ink">{v.message}</p>
-              <p className="mt-1 flex flex-wrap gap-1.5 text-[12px] text-muted">
+              <p className="mt-1 flex flex-wrap gap-1.5 text-[13px] text-muted">
                 <Chip tone="danger">{v.constraint?.replace(/^sh:/, "").replace(/ConstraintComponent$/, "") ?? "constraint"}</Chip>
                 <span>shape <Mono>{v.shape}</Mono></span>
                 {v.path && <span>path <Mono>{v.path}</Mono></span>}
@@ -67,7 +67,7 @@ function Outcome({ exp, shapesTtl, baselineViolations }: { exp: ShaclExperiment;
       </div>
       <Evidence title="The shape that caught it" summary={exp.scenario.expected_shape}>
         {shapeBlocks(shapesTtl, exp.scenario.expected_shape).map((b) => <CodeBlock key={b.slice(0, 40)} label="SHACL shape">{b}</CodeBlock>)}
-        <p className="mt-2 text-[12px] text-muted">
+        <p className="mt-2 text-[13px] text-muted">
           {exp.note} Engine: {r.engine}; {r.data_triples} data triples, {r.node_shapes} node shapes.
         </p>
       </Evidence>
@@ -107,7 +107,7 @@ export function ShaclChapter() {
         {live.isLoading && <LoadingBlock label="Validating the live graph" rows={1} />}
         {live.error && <ErrorState error={live.error} onRetry={() => void live.refetch()} />}
         {L && (
-          <p className={cx("flex flex-wrap items-center gap-2 rounded-[14px] px-3.5 py-2.5 text-[13.5px]", L.conforms ? "bg-verified-soft text-verified" : "bg-warning-soft text-warning")}>
+          <p className={cx("flex flex-wrap items-center gap-2 rounded-[14px] px-3.5 py-2.5 text-[14.5px]", L.conforms ? "bg-verified-soft text-verified" : "bg-warning-soft text-warning")}>
             {L.conforms ? <ShieldCheck size={16} aria-hidden /> : <ShieldAlert size={16} aria-hidden />}
             <span className="font-medium">{L.conforms ? "The live graph conforms." : `The live graph has ${L.violations} violation(s).`}</span>
             <span className="text-body">
@@ -142,8 +142,8 @@ export function ShaclChapter() {
               >
                 <FlaskConical size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
                 <span className="min-w-0">
-                  <span className="block text-[13.5px] font-medium text-ink">{s.title}</span>
-                  <span className="mt-0.5 block text-[12.5px] text-muted">{s.description}</span>
+                  <span className="block text-[14.5px] font-medium text-ink">{s.title}</span>
+                  <span className="mt-0.5 block text-[13.5px] text-muted">{s.description}</span>
                 </span>
               </button>
             </li>

@@ -43,8 +43,8 @@ function TreeItem({ node, selected, onSelect }: { node: ClassNode; selected: str
       >
         <ClassMark cls={cls} />
         <span className="min-w-0 flex-1">
-          <span className={cx("block truncate text-[13.5px] font-medium", on ? "text-ink" : "text-body")}>{cls.label}</span>
-          <span className="block text-[11.5px] text-muted">
+          <span className={cx("block truncate text-[14.5px] font-medium", on ? "text-ink" : "text-body")}>{cls.label}</span>
+          <span className="block text-[12.5px] text-muted">
             {abstract ? `abstract · ${cls.total_instances} through subclasses` : `${cls.direct_instances} record${cls.direct_instances === 1 ? "" : "s"}`}
           </span>
         </span>
@@ -73,11 +73,11 @@ function ClassDetail({ onto, cls, ttl, instances }: { onto: OntologyOut; cls: On
         <ClassMark cls={cls} size={40} />
         <div className="min-w-0">
           <p className="font-display text-[18px] font-semibold leading-tight text-ink">{cls.label}</p>
-          <p className="mt-0.5 text-[13px] text-muted">{cls.comment ?? (abstract ? "A grouping with no records of its own." : `One row of ${cls.source_table} is one ${cls.label}.`)}</p>
+          <p className="mt-0.5 text-[14px] text-muted">{cls.comment ?? (abstract ? "A grouping with no records of its own." : `One row of ${cls.source_table} is one ${cls.label}.`)}</p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[12.5px]" aria-label="Inheritance chain">
+      <div className="flex flex-wrap items-center gap-1.5 text-[13.5px]" aria-label="Inheritance chain">
         {chain.map((a) => (
           <span key={a} className="inline-flex items-center gap-1.5">
             <span className="rounded-full bg-panel px-2 py-0.5 text-body shadow-[var(--shadow-1)]">{name(a)}</span>
@@ -92,37 +92,37 @@ function ClassDetail({ onto, cls, ttl, instances }: { onto: OntologyOut; cls: On
         )}
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 text-[13px]">
+      <dl className="grid grid-cols-2 gap-3 text-[14px]">
         <div className="rounded-[12px] bg-panel p-3">
-          <dt className="text-[12px] text-muted">Records of exactly this class</dt>
+          <dt className="text-[13px] text-muted">Records of exactly this class</dt>
           <dd className="tnum mt-0.5 font-display text-[22px] font-semibold text-ink">{cls.direct_instances}</dd>
-          <dd className="mt-0.5 break-all font-mono text-[11px] text-muted">{cls.source_table ?? "no source table"}</dd>
+          <dd className="mt-0.5 break-all font-mono text-[12px] text-muted">{cls.source_table ?? "no source table"}</dd>
         </div>
         <div className="rounded-[12px] bg-panel p-3">
-          <dt className="text-[12px] text-muted">Including every subclass</dt>
+          <dt className="text-[13px] text-muted">Including every subclass</dt>
           <dd className="tnum mt-0.5 font-display text-[22px] font-semibold text-ink">{cls.total_instances}</dd>
-          <dd className="mt-0.5 text-[11.5px] text-muted">{cls.descendants.length ? `via ${cls.descendants.map(name).join(", ")}` : "no subclasses"}</dd>
+          <dd className="mt-0.5 text-[12.5px] text-muted">{cls.descendants.length ? `via ${cls.descendants.map(name).join(", ")}` : "no subclasses"}</dd>
         </div>
       </dl>
 
       <div>
         <SubHeading>Instances: the real records of this class</SubHeading>
         {instances === undefined ? (
-          <p className="mt-1.5 text-[13px] text-muted">Reading the records…</p>
+          <p className="mt-1.5 text-[14px] text-muted">Reading the records…</p>
         ) : members.length === 0 ? (
-          <p className="mt-1.5 text-[13px] text-muted">No records. {abstract ? "An abstract class's instances are its subclasses' instances." : ""}</p>
+          <p className="mt-1.5 text-[14px] text-muted">No records. {abstract ? "An abstract class's instances are its subclasses' instances." : ""}</p>
         ) : (
           <>
             <ul aria-label={`Instances of ${cls.label}`} className="mt-2 flex flex-wrap gap-1.5">
               {members.slice(0, 8).map((n) => (
-                <li key={n.id} className="rounded-full bg-panel px-2.5 py-0.5 text-[12.5px] text-body shadow-[var(--shadow-1)]">
-                  {n.label} <span className="font-mono text-[11px] text-muted">{n.entity_id}</span>
-                  {n.class_name !== cls.name && <span className="text-[11px] text-muted"> · {name(n.class_name)}</span>}
+                <li key={n.id} className="rounded-full bg-panel px-2.5 py-0.5 text-[13.5px] text-body shadow-[var(--shadow-1)]">
+                  {n.label} <span className="font-mono text-[12px] text-muted">{n.entity_id}</span>
+                  {n.class_name !== cls.name && <span className="text-[12px] text-muted"> · {name(n.class_name)}</span>}
                 </li>
               ))}
-              {members.length > 8 && <li className="px-1 text-[12.5px] text-muted">and {members.length - 8} more</li>}
+              {members.length > 8 && <li className="px-1 text-[13.5px] text-muted">and {members.length - 8} more</li>}
             </ul>
-            <p className="mt-1.5 text-[12px] text-muted">The class is the definition; each chip is one instance (an individual) read live from Snowflake.</p>
+            <p className="mt-1.5 text-[13px] text-muted">The class is the definition; each chip is one instance (an individual) read live from Snowflake.</p>
           </>
         )}
       </div>
@@ -130,11 +130,11 @@ function ClassDetail({ onto, cls, ttl, instances }: { onto: OntologyOut; cls: On
       <div>
         <SubHeading>Attributes (datatype properties)</SubHeading>
         {attrs.length === 0 ? (
-          <p className="mt-1.5 text-[13px] text-muted">None are declared on this class or above it.</p>
+          <p className="mt-1.5 text-[14px] text-muted">None are declared on this class or above it.</p>
         ) : (
           <ul className="mt-2 space-y-1.5">
             {attrs.map((a) => (
-              <li key={a.attr.name} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+              <li key={a.attr.name} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
                 <span className="text-body">
                   <span className="font-medium text-ink">{a.attr.label}</span> holds a value of type <Mono>{a.attr.range ?? "?"}</Mono>
                 </span>
@@ -148,11 +148,11 @@ function ClassDetail({ onto, cls, ttl, instances }: { onto: OntologyOut; cls: On
       <div>
         <SubHeading>Relationships this class can take part in</SubHeading>
         {props.length === 0 ? (
-          <p className="mt-1.5 text-[13px] text-muted">None are declared on this class or above it.</p>
+          <p className="mt-1.5 text-[14px] text-muted">None are declared on this class or above it.</p>
         ) : (
           <ul className="mt-2 space-y-1.5">
             {props.map((p) => (
-              <li key={`${p.property.name}-${p.direction}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+              <li key={`${p.property.name}-${p.direction}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
                 <span className="text-body">
                   {p.direction === "out" ? (
                     <>
@@ -173,7 +173,7 @@ function ClassDetail({ onto, cls, ttl, instances }: { onto: OntologyOut; cls: On
 
       <Evidence title="The OWL declaration" summary={`rev:${cls.name} in ontology/revora.ttl`}>
         <CodeBlock label={`Turtle for rev:${cls.name}`}>{turtleBlock(ttl, `rev:${cls.name}`) ?? "Loading the ontology source…"}</CodeBlock>
-        <p className="mt-2 text-[12px] text-muted">
+        <p className="mt-2 text-[13px] text-muted">
           IRI <Mono>{cls.iri}</Mono>. Record counts are read live; {abstract ? "an abstract class's members are exactly its subclasses' members (rule cax-sco)." : `direct records come from ${cls.source_table}.`}
         </p>
       </Evidence>
@@ -221,7 +221,7 @@ export function ClassesChapter() {
               <ul aria-label="Class hierarchy" className="space-y-0.5">
                 {classTree(onto.classes, onto.roots).map((n) => <TreeItem key={n.cls.name} node={n} selected={cls.name} onSelect={setSelected} />)}
               </ul>
-              <p className="mt-3 flex items-center gap-2 px-2 text-[12px] text-muted">
+              <p className="mt-3 flex items-center gap-2 px-2 text-[13px] text-muted">
                 <span aria-hidden className="inline-block size-3.5 rounded-[4px] border-[1.5px] border-dashed border-hairline-strong" /> dashed = abstract class
               </p>
             </div>
@@ -250,7 +250,7 @@ function PropertyCard({ p, labels, usage, on, onSelect }: {
         onClick={onSelect}
         className={cx("flex h-full w-full min-w-0 flex-col gap-2 rounded-[14px] border p-3 text-left transition-colors", on ? "border-[color:var(--accent-fill)] bg-accent-soft" : "border-hairline bg-recessed hover:border-hairline-strong")}
       >
-        <span className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-body">
+        <span className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-body">
           <span className="truncate">{name(p.domain)}</span>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-panel px-2 py-0.5 font-medium text-ink shadow-[var(--shadow-1)]">
             {p.label} <ArrowRight size={12} aria-hidden />
@@ -320,7 +320,7 @@ export function PropertiesChapter() {
           </ul>
         )}
         {p && (
-          <div className="rounded-[16px] bg-recessed p-4 text-[13.5px] text-body">
+          <div className="rounded-[16px] bg-recessed p-4 text-[14.5px] text-body">
             <p>
               <span className="font-medium text-ink">{p.label}</span> links a {labels.get(p.domain ?? "") ?? p.domain} to a {labels.get(p.range ?? "") ?? p.range}.{" "}
               {usage.get(p.name)
@@ -332,7 +332,7 @@ export function PropertiesChapter() {
             <Evidence className="mt-3" title="The OWL declaration" summary={`rev:${p.name}`}>
               <CodeBlock label={`Turtle for rev:${p.name}`}>{turtleBlock(ttl, `rev:${p.name}`) ?? "Loading the ontology source…"}</CodeBlock>
               {p.relationship_codes.length > 0 && (
-                <p className="mt-2 text-[12px] text-muted">
+                <p className="mt-2 text-[13px] text-muted">
                   Mapped from relationship codes <Mono>{p.relationship_codes.join(", ")}</Mono> in <Mono>REVORA_DB.ONTOLOGY.ENTITY_RELATIONSHIPS</Mono>.
                 </p>
               )}
@@ -344,13 +344,13 @@ export function PropertiesChapter() {
             <SubHeading>Attributes: properties that hold a value</SubHeading>
             <ul aria-label="Datatype properties" className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {(onto.datatype_properties ?? []).map((a) => (
-                <li key={a.name} className="min-w-0 rounded-[14px] border border-hairline bg-recessed p-3 text-[12.5px] text-body">
+                <li key={a.name} className="min-w-0 rounded-[14px] border border-hairline bg-recessed p-3 text-[13.5px] text-body">
                   <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <span>{labels.get(a.domain ?? "") ?? a.domain}</span>
                     <span className="rounded-full bg-panel px-2 py-0.5 font-medium text-ink shadow-[var(--shadow-1)]">{a.label}</span>
                     <Mono>{a.range}</Mono>
                   </span>
-                  {a.comment && <span className="mt-1.5 block text-[12px] text-muted">{a.comment}</span>}
+                  {a.comment && <span className="mt-1.5 block text-[13px] text-muted">{a.comment}</span>}
                 </li>
               ))}
             </ul>

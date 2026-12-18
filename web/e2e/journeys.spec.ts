@@ -12,14 +12,17 @@ const phone = (name: string) => name === "phone";
 
 test("A. a first-time visitor understands what this is and that the data is synthetic", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Enterprise Ontology & Semantic Intelligence");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Connected data\.\s*Trusted meaning\./);
+  await expect(page.getByText("Enterprise Ontology & Semantic Intelligence")).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Fixture data" }).first()).toBeVisible();
   await expect(page.getByText("Fixture data · not Snowflake").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Right now" })).toBeVisible();
   await expect(page.getByText(/4 incidents are open, 2 critical\./)).toBeVisible();
-  for (const q of ["How is everything connected?", "What does an incident affect?", "Has a metric definition changed?"]) {
-    await expect(page.getByRole("link", { name: new RegExp(q.replace("?", "\\?")) })).toBeVisible();
-  }
+  // the hero diagram is the real pipeline; on fixture data the verification stage is labelled live-only
+  const flow = page.getByRole("list", { name: "How a metric becomes trusted" });
+  await expect(flow.getByRole("link")).toHaveCount(5);
+  await expect(flow.getByText("live only")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Explore relationships/ })).toHaveAttribute("href", "/explorer");
 });
 
 test("B. find an application by name and open it", async ({ page }, info) => {
@@ -83,10 +86,10 @@ test("E. inspect an Ossie model: contains, valid, YAML", async ({ page }) => {
   await page.goto("/studio");
   await expect(page.getByText(/describes 2 datasets with 9 fields, joined by 1 relationship, and defines 4 metrics/)).toBeVisible();
   // The library also lists Snowflake's export of the promoted view; open the Git model.
-  await page.getByRole("button", { name: /SERVICE_HEALTH_V2/ }).filter({ hasText: "semantic/service_health_v2.ossie.yaml" }).click();
+  await page.locator("button[title*='semantic/service_health_v2.ossie.yaml']").click();
   await expect(page.getByLabel("Model at a glance")).toContainText("8 metrics");
   await expect(page.getByLabel("Model at a glance")).toContainText("Valid");
-  await page.getByRole("tab", { name: /Valid\?/ }).click();
+  await page.getByRole("tab", { name: "Validation" }).click();
   await expect(page.getByText(/passes the pinned 0\.1\.1 schema/)).toBeVisible();
   await page.getByRole("tab", { name: "YAML" }).click();
   await expect(page.getByRole("region", { name: "Model YAML" })).toContainText("SERVICE_HEALTH_V2");
@@ -112,13 +115,13 @@ test("G. unavailable data is reported, never replaced with fixture data", async 
   await expect(page.getByText("Fixture data")).toHaveCount(0);
   await expect(page.getByText("Snowflake isn't configured for this backend").first()).toBeVisible();
   // the ontology and semantic models come from Git and keep working
-  await expect(page.getByText(/Classes/).first()).toBeVisible();
+  await expect(page.getByText("Business Entity").first()).toBeVisible();
   await page.goto(`${OFFLINE_URL}/explorer`);
   await expect(page.getByText("Snowflake isn't configured for this backend")).toBeVisible();
   await expect(page.locator(".react-flow__node")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Retry|Try again/ })).toBeVisible();
   await page.goto(`${OFFLINE_URL}/studio`);
-  await expect(page.getByRole("tab", { name: "Contains" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Definition" })).toBeVisible();
 });
 
 test("G. a failed request can be retried in place", async ({ page }) => {
@@ -136,7 +139,7 @@ test("H. a phone user reaches an application's details through the menu", async 
   test.skip(!phone(info.project.name), "phone project only");
   await page.goto("/");
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Relationship map" }).click();
+  await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Relationships" }).click();
   const outline = page.getByRole("navigation", { name: "Organisation hierarchy" });
   await outline.getByRole("button", { name: /^Application Atlas Billing/ }).click();
   await expect(page.getByRole("heading", { name: "Atlas Billing", level: 2 })).toBeVisible();

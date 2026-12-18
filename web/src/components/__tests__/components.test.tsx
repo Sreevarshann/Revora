@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
@@ -94,7 +94,8 @@ describe("overview", () => {
   it("tells the live story on fixture data, labels it, and has no axe violations", async () => {
     mockFetch({ ...base, "incidents/summary": summary, "incidents/summary/native": notConfigured });
     const { container } = renderWithQuery(<Overview />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Enterprise Ontology & Semantic Intelligence");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Connected data.Trusted meaning.");
+    expect(screen.getByText("Enterprise Ontology & Semantic Intelligence")).toBeInTheDocument();
     expect(await screen.findByText((_, el) => el?.tagName === "P" && /^4 incidents are open, 2 critical\. 2 resolved of 6 recorded\.$/.test(el.textContent ?? ""))).toBeInTheDocument();
     expect(screen.getAllByText(/Fixture data · not Snowflake/).length).toBeGreaterThan(0);
     const rightNow = screen.getByRole("region", { name: "Right now" });
@@ -103,14 +104,12 @@ describe("overview", () => {
     // the native check is asked for, and the fixture's refusal is explained, not simulated
     expect(await screen.findByText("No agreement check on this backend")).toBeInTheDocument();
     expect(screen.queryByText(/metrics agree/)).not.toBeInTheDocument();
-    expect(await screen.findByText("ROUND-TRIP VERIFIED")).toBeInTheDocument();
-    expect(screen.getByText("Classes")).toBeInTheDocument();
-    // the three technologies lead the page, each linking to its area
-    const pillars = screen.getByRole("region", { name: "Three technologies, one shared meaning" });
-    expect(within(pillars).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/ontology", "/studio", "/snowflake"]);
-    for (const q of ["How is everything connected?", "What does an incident affect?", "Has a metric definition changed?"]) {
-      expect(screen.getByRole("link", { name: new RegExp(q.replace("?", "\\?")) })).toBeInTheDocument();
-    }
+    // the hero diagram is the real pipeline, each stage linking to the page that shows it
+    const flow = screen.getByRole("list", { name: "How a metric becomes trusted" });
+    expect(within(flow).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/bridge", "/ontology", "/studio", "/semantic-views", "/governance"]);
+    // on fixture data the verified-answers stage says the check is live-only rather than inventing a number
+    expect(within(flow).getByText("live only")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Ways into the workspace" })).getAllByRole("link").length).toBe(4);
     const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(res.violations.map((v) => v.id)).toEqual([]);
   });
@@ -156,7 +155,7 @@ describe("overview", () => {
     });
     renderWithQuery(<Overview />);
     expect((await screen.findAllByText("Snowflake isn't configured for this backend")).length).toBeGreaterThan(0);
-    expect(await screen.findByText("Classes")).toBeInTheDocument();
+    expect(await screen.findByText("Business Entity")).toBeInTheDocument(); // the Git-backed ontology preview still renders
     expect(screen.queryByText(/Fixture data/i)).not.toBeInTheDocument();
     expect(screen.queryByText("No agreement check on this backend")).not.toBeInTheDocument();
   });
@@ -284,7 +283,11 @@ describe("model bridge", () => {
     const cols = screen.getByRole("region", { name: "Incident: Snowflake columns" });
     expect(within(cols).getAllByText("verified")).toHaveLength(4);
     expect(within(cols).getByText("TITLE").closest("tr")).toHaveTextContent("candidate");
-    expect(screen.getByRole("region", { name: "Cloud Resource: Ossie" })).toHaveTextContent("No Ossie dataset in Git reads");
+    // One class is shown at a time; the class with governed metrics opens first.
+    expect(screen.queryByRole("region", { name: "Cloud Resource: Ossie" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Cloud Resource/ }));
+    expect(await screen.findByRole("region", { name: "Cloud Resource: Ossie" })).toHaveTextContent("No Ossie dataset in Git reads");
+    expect(screen.getByRole("button", { name: /^Cloud Resource/ })).toHaveAttribute("aria-pressed", "true");
     const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(res.violations.map((v) => v.id)).toEqual([]);
   });

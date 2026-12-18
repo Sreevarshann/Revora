@@ -7,7 +7,7 @@ import type { DataQuality } from "@/lib/api/types";
 
 import { ShaclReportView } from "../quality/Shacl";
 import { AnimatedNumber, Evidence, GuidedNote, Reveal, Term, Tile } from "../ui/canvas";
-import { Chip, LoadingBlock, Mono } from "../ui/primitives";
+import { Clamp, Chip, LoadingBlock, Mono } from "../ui/primitives";
 import { ErrorState, ProvenanceBar } from "../ui/states";
 
 import { humanizeName, qualityCounts, qualityVerdict } from "./logic";
@@ -22,11 +22,11 @@ function TableCounts({ q }: { q: DataQuality }) {
         const ok = checks.filter((c) => c.passed).length;
         return (
           <Reveal as="li" index={i} key={t} className="min-w-0 rounded-[14px] bg-recessed px-3 py-2.5">
-            <p className="truncate text-[12px] capitalize text-muted" title={t}>{humanizeName(t)}</p>
+            <p className="truncate text-[13px] capitalize text-muted" title={t}>{humanizeName(t)}</p>
             <p className="mt-0.5 font-display text-[22px] font-semibold leading-none tracking-[-0.02em] text-ink">
-              <AnimatedNumber value={n} /> <span className="font-sans text-[12px] font-normal text-muted">rows</span>
+              <AnimatedNumber value={n} /> <span className="font-sans text-[13px] font-normal text-muted">rows</span>
             </p>
-            <p className="mt-1 flex items-center gap-1 text-[12px] text-body">
+            <p className="mt-1 flex items-center gap-1 text-[13px] text-body">
               <ToneIcon tone={ok === checks.length ? "ok" : "warn"} size={12} />
               <span className="tnum">{ok}/{checks.length}</span> checks pass
             </p>
@@ -48,20 +48,20 @@ function FailingChecks({ q }: { q: DataQuality }) {
           <li key={`${c.table}-${c.code}`} className="rounded-[14px] border border-hairline px-3.5 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <ToneIcon tone={c.severity === "error" ? "bad" : "warn"} size={15} />
-              <p className="min-w-0 flex-1 text-[13.5px] font-medium text-ink">
+              <p className="min-w-0 flex-1 text-[14.5px] font-medium text-ink">
                 {c.failed} of {c.checked} {humanizeName(c.table)} rows fail: {c.description.charAt(0).toLowerCase() + c.description.slice(1)}.
               </p>
               <Chip tone={c.severity === "error" ? "danger" : "warning"}>{c.severity === "error" ? "blocking" : "warning"}</Chip>
             </div>
-            <p className="mt-1 text-[12.5px] text-muted">
+            <p className="mt-1 text-[13.5px] text-muted">
               {c.severity === "error"
                 ? "A blocking check guards the data contract: a new batch containing rows like these would be refused."
                 : "A warning does not make the data invalid. It flags these rows for a person to look at."}
             </p>
             {c.samples.length > 0 && (
-              <p className="mt-1.5 flex flex-wrap gap-1.5 text-[12px] text-body">
+              <p className="mt-1.5 flex flex-wrap gap-1.5 text-[13px] text-body">
                 <span className="text-muted">Examples:</span>
-                {c.samples.map((s) => <Mono key={s} className="rounded-[6px] bg-recessed px-1.5 py-0.5 text-[11.5px]">{s}</Mono>)}
+                {c.samples.map((s) => <Mono key={s} className="rounded-[6px] bg-recessed px-1.5 py-0.5 text-[12.5px]">{s}</Mono>)}
               </p>
             )}
           </li>
@@ -74,9 +74,9 @@ function FailingChecks({ q }: { q: DataQuality }) {
 function ChecksTable({ q }: { q: DataQuality }) {
   return (
     <div className="-mx-1 overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-[12.5px]">
+      <table className="w-full min-w-[640px] text-left text-[13.5px]">
         <caption className="sr-only">Every data-quality check and its result</caption>
-        <thead className="text-[11px] uppercase tracking-[0.08em] text-muted">
+        <thead className="text-[13px] font-medium text-muted">
           <tr>
             <th scope="col" className="px-1 py-1.5 font-semibold">Code</th>
             <th scope="col" className="px-1 py-1.5 font-semibold">Table</th>
@@ -91,10 +91,10 @@ function ChecksTable({ q }: { q: DataQuality }) {
           {q.checks.map((c) => (
             <tr key={`${c.table}-${c.code}`} className="border-t border-hairline align-top">
               <td className="px-1 py-1.5 font-mono text-ink">{c.code}</td>
-              <td className="px-1 py-1.5 font-mono text-[11.5px] text-body">{c.table}</td>
+              <td className="px-1 py-1.5 font-mono text-[12.5px] text-body">{c.table}</td>
               <td className="px-1 py-1.5 text-body">
                 {c.description}
-                <span className="ml-1 text-[11px] text-muted">({c.severity})</span>
+                <span className="ml-1 text-[12px] text-muted">({c.severity})</span>
               </td>
               <td className="px-1 py-1.5">
                 {c.passed ? (
@@ -105,7 +105,7 @@ function ChecksTable({ q }: { q: DataQuality }) {
               </td>
               <td className="tnum px-1 py-1.5 text-right text-ink">{c.checked}</td>
               <td className="tnum px-1 py-1.5 text-right text-ink">{c.failed}</td>
-              <td className="px-1 py-1.5 font-mono text-[11px] text-muted">{c.samples.join(" · ") || "–"}</td>
+              <td className="px-1 py-1.5 font-mono text-[12px] text-muted">{c.samples.join(" · ") || "–"}</td>
             </tr>
           ))}
         </tbody>
@@ -122,18 +122,18 @@ export function QualitySection() {
       <div className="space-y-6">
         <section aria-labelledby="dq-h" className="space-y-4">
           <SubHeading id="dq-h">Data-quality checks</SubHeading>
-          <p className="max-w-3xl text-[14px] leading-relaxed text-body">
+          <Clamp className="max-w-3xl text-[15px] leading-relaxed text-body">
             Before anything is drawn, every row from <Term id="snowflake">Snowflake</Term> is checked against Revora&rsquo;s{" "}
             <Term id="data-contract">data contract</Term>: ids present and unique, severities from the allowed list, links that point at
             real records.
-          </p>
+          </Clamp>
           <div aria-live="polite" className="space-y-4">
             {q.isLoading && <LoadingBlock label="Running the data-quality checks" rows={3} />}
             {q.error && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
             {q.data && counts && (
               <>
                 <VerdictLine verdict={qualityVerdict(q.data)} large />
-                <p className="text-[13px] text-muted">
+                <p className="text-[14px] text-muted">
                   <span className="tnum">{counts.failedErrors}</span> blocking failures (<span className="tnum">{counts.rejectedRows}</span> rows) ·{" "}
                   <span className="tnum">{counts.failedWarnings}</span> warning checks flag <span className="tnum">{counts.flaggedRows}</span> rows
                 </p>
@@ -150,10 +150,10 @@ export function QualitySection() {
 
         <section aria-labelledby="shacl-h" className="space-y-3 border-t border-hairline pt-5">
           <SubHeading id="shacl-h">Rule validation</SubHeading>
-          <p className="max-w-3xl text-[14px] leading-relaxed text-body">
+          <Clamp className="max-w-3xl text-[15px] leading-relaxed text-body">
             The checks above look at single rows. <Term id="shacl">SHACL</Term> rules look at the whole picture, for example that every
             application has an owner. Each problem is explained in a sentence, with the exact rule beneath it.
-          </p>
+          </Clamp>
           <GuidedNote>A violation means the data breaks a rule and must be fixed. A warning is worth a look but does not make the data invalid.</GuidedNote>
           <ShaclReportView />
         </section>

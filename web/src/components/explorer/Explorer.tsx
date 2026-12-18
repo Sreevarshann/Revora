@@ -1,7 +1,7 @@
 "use client";
 
 import { Panel } from "@xyflow/react";
-import { ChevronDown, ChevronUp, Columns3, Crosshair, List, Maximize2, Minimize2, Minus, Network, Plus, RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Columns3, Crosshair, List, Maximize2, Minimize2, Minus, Network, Plus, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -20,7 +20,7 @@ import { rovingKeyDown } from "@/lib/ui/roving";
 import { cx } from "../ui/cx";
 
 import { GuidedNote, Term, useMotionPresets } from "../ui/canvas";
-import { Button, Chip, EmptyState, Skeleton } from "../ui/primitives";
+import { Button, EmptyState, Skeleton } from "../ui/primitives";
 import { ErrorState, ProvenanceBar } from "../ui/states";
 import { ClassBadge } from "./ClassBadge";
 import { ColumnsLens } from "./ColumnsLens";
@@ -78,16 +78,16 @@ function InferenceLoader({ onChange }: { onChange: (s: InferenceState) => void }
 function ModeRadios({ mode, onChange }: { mode: GraphMode; onChange: (m: GraphMode) => void }) {
   const { spring } = useMotionPresets();
   return (
-    <div role="radiogroup" aria-label="Graph detail" className="order-last flex w-full rounded-full border border-hairline bg-recessed p-0.5 sm:order-none sm:w-auto">
+    <div role="radiogroup" aria-label="Graph detail" className="order-last flex w-full rounded-[10px] bg-recessed p-[3px] sm:order-none sm:w-auto">
       {GRAPH_MODES.map((m) => (
         <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => onChange(m)}
           tabIndex={mode === m ? 0 : -1} onKeyDown={(e) => rovingKeyDown(e, GRAPH_MODES, mode, onChange)}
           title={MODE_COPY[m].hint}
           className={cx(
-            "relative z-10 h-11 flex-1 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-[var(--dur-fast)] sm:h-8 sm:flex-none sm:text-[12.5px]",
+            "relative z-10 h-11 flex-1 rounded-[7px] px-3 text-[14px] font-medium transition-colors duration-[var(--dur-fast)] sm:h-7 sm:flex-none sm:text-[13px]",
             mode === m ? "text-ink" : "text-muted hover:text-ink",
           )}>
-          {mode === m && <motion.span layoutId="rv-graph-mode" transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-full border border-hairline bg-panel shadow-[var(--shadow-1)]" />}
+          {mode === m && <motion.span layoutId="rv-graph-mode" transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-[7px] bg-panel shadow-[var(--shadow-1)]" />}
           {MODE_COPY[m].label}
         </button>
       ))}
@@ -98,7 +98,7 @@ function ModeRadios({ mode, onChange }: { mode: GraphMode; onChange: (m: GraphMo
 /** "How to read this map", with a real chain from the loaded data. */
 function MapGuide({ example, mode }: { example: ReturnType<typeof mapExample>; mode: GraphMode }) {
   return (
-    <GuidedNote title="How to read this map" className="lg:min-h-[104px]">
+    <GuidedNote title="How to read this map" className="mt-6">
       <p>
         Each card is a real <Term id="entity">entity</Term> from your data and each line is a recorded <Term id="relationship">relationship</Term>.
         Read it left to right: departments own applications, and applications run on cloud resources.{" "}
@@ -121,7 +121,7 @@ function MapGuide({ example, mode }: { example: ReturnType<typeof mapExample>; m
 export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   const graphQ = useGraph();
   const ontoQ = useOntology();
-  const { expert, guided } = useExperience();
+  const { expert } = useExperience();
   const [state, dispatch] = useReducer(reducer, initialState);
   const [busy, setBusy] = useState(false);
   const [opError, setOpError] = useState<unknown>(null);
@@ -308,7 +308,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
     return (
       <div className={cx(FRAME, "p-6")}>
         <ErrorState error={graphQ.error} onRetry={() => void graphQ.refetch()} />
-        <p className="mt-3 text-[12.5px] text-muted">The ontology itself is still available on the Overview page; only instance data needs the data source.</p>
+        <p className="mt-3 text-[13.5px] text-muted">The ontology itself is still available on the Overview page; only instance data needs the data source.</p>
       </div>
     );
   }
@@ -319,28 +319,28 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   const filters = (
     <>
       <div>
-        <p className="font-display text-[15px] font-semibold text-ink">Ontology</p>
-        <p className="mt-0.5 text-[12px] text-muted">Entities from CORE tables, joined by asserted relationships.</p>
+        <p className="font-display text-[16px] font-semibold text-ink">Ontology</p>
+        <p className="mt-0.5 text-[13px] text-muted">Entities from CORE tables, joined by asserted relationships.</p>
       </div>
       <div>
-        <h2 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Class hierarchy</h2>
+        <h2 className="mb-1.5 text-[13px] font-medium text-muted">Class hierarchy</h2>
         {ontoQ.data ? (
           <ClassTree classes={ontoQ.data.classes} roots={ontoQ.data.roots} hidden={state.hidden.classes}
             onToggle={(c) => dispatch({ type: "toggle-class", className: c })} />
         ) : ontoQ.error ? <ErrorState error={ontoQ.error} compact /> : <Skeleton className="h-24" />}
       </div>
       <div>
-        <h2 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Relationships</h2>
+        <h2 className="mb-1.5 text-[13px] font-medium text-muted">Relationships</h2>
         <RelationshipFilter edges={Object.values(state.edges)} hidden={state.hidden.relationships}
           onToggle={(k) => dispatch({ type: "toggle-relationship", key: k })} />
       </div>
       {graph.findings.length > 0 && (
-        <details className="text-[12px]">
+        <details className="text-[13px]">
           <summary className="cursor-pointer text-muted">Graph findings ({findingSummary(graph.findings)})</summary>
           <ul className="mt-1.5 space-y-1">
             {orderFindings(graph.findings).map((f, i) => (
               <li key={i} className="text-body">
-                <span className={cx("mr-1 font-medium uppercase tracking-wide text-[10.5px]", severityTone(f.severity))}>{f.severity}</span>
+                <span className={cx("mr-1 font-medium text-[12.5px]", severityTone(f.severity))}>{f.severity}</span>
                 <span className="font-mono text-muted">{f.code}</span> {f.message}
               </li>
             ))}
@@ -353,19 +353,18 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   const focusName = focusRoot ? state.nodes[focusRoot]?.label ?? focusRoot : null;
   const viewButton = (v: View, label: string, icon: ReactNode) => (
     <button type="button" aria-label={label} aria-pressed={view === v} title={label} onClick={() => setView(v)}
-      className={cx("grid size-11 place-items-center rounded-full transition-colors sm:size-8", view === v ? "bg-panel text-ink shadow-[var(--shadow-1)]" : "text-muted hover:text-ink")}>
+      className={cx("grid size-11 place-items-center rounded-[7px] transition-colors duration-150 sm:size-7", view === v ? "bg-panel text-ink shadow-[var(--shadow-1)]" : "text-muted hover:text-ink")}>
       {icon}
     </button>
   );
 
   return (
     <div className="space-y-4">
-      {guided && !full && <MapGuide example={example} mode={mode} />}
       <div
         data-tour="graph"
         className={cx(
           FRAME,
-          "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]",
+          "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px]",
           expert && !full && "2xl:grid-cols-[260px_minmax(0,1fr)_350px]",
           full ? "!fixed inset-0 z-40 h-dvh !rounded-none !border-0 pt-[var(--safe-top)]" : FRAME_H,
         )}
@@ -399,40 +398,40 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
               {filters}
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-3 py-2">
             {expert && (
               <Button className={full ? undefined : "2xl:hidden"} onClick={() => setFiltersOpen((o) => !o)} ariaPressed={filtersOpen}>
                 <SlidersHorizontal size={13} aria-hidden /> Filters
               </Button>
             )}
-            <div className="w-full min-w-0 sm:w-[220px]">
+            <div className="w-full min-w-0 sm:w-[240px]">
               <EntitySearch onPick={(n) => selectOrFocus(n.id)} placeholder="Find an entity…" />
             </div>
             <ModeRadios mode={mode} onChange={setMode} />
-            <div role="group" aria-label="View" className="flex items-center rounded-full border border-hairline bg-recessed p-0.5">
+            <div role="group" aria-label="View" className="flex items-center rounded-[10px] bg-recessed p-[3px]">
               {viewButton("graph", "Show graph", <Network size={14} aria-hidden />)}
               {viewButton("columns", "Show as columns", <Columns3 size={14} aria-hidden />)}
               {viewButton("list", "Show as list", <List size={14} aria-hidden />)}
             </div>
             <button type="button" role="switch" aria-checked={showInferred} onClick={() => setShowInferred((s) => !s)}
+              aria-label="Show inferred relationships"
               title="Draw relationships the ontology rules infer, as dashed lines with their proof"
-              className={cx("inline-flex h-11 items-center gap-2 rounded-full border px-3 text-[12.5px] font-medium transition-colors sm:h-8",
-                showInferred ? "border-accent-fill bg-accent-soft text-accent" : "border-hairline text-body hover:border-hairline-strong hover:text-ink")}>
+              className={cx("inline-flex h-11 items-center gap-2 rounded-[10px] px-2.5 text-[13.5px] font-medium transition-colors duration-150 sm:h-8",
+                showInferred ? "bg-accent-soft text-accent" : "text-body hover:bg-hover hover:text-ink")}>
               <span aria-hidden className={cx("relative h-4 w-7 rounded-full transition-colors", showInferred ? "bg-accent-fill" : "bg-hairline-strong")}>
                 <span className={cx("absolute top-0.5 size-3 rounded-full bg-panel shadow-[var(--shadow-1)] transition-[left]", showInferred ? "left-3.5" : "left-0.5")} />
               </span>
-              <Sparkles size={13} aria-hidden />
-              <span>Show inferred<span className="hidden xl:inline"> relationships</span></span>
+                            <span aria-hidden>Inferred</span>
             </button>
             <div className="ml-auto flex flex-wrap items-center gap-1.5">
-              {busy && <span role="status" className="text-[12px] text-muted">Traversing…</span>}
-              <span className="hidden sm:contents"><Chip><span className="tnum">{nodes.length}</span> entities · <span className="tnum">{edges.length + inferred.length}</span> links</Chip></span>
+              {busy && <span role="status" className="text-[13px] text-muted">Traversing…</span>}
+              <span className="hidden text-[13px] text-muted 2xl:inline"><span className="tnum">{nodes.length}</span> entities · <span className="tnum">{edges.length + inferred.length}</span> links</span>
               {phone && mode === "simple" && view === "graph" && (
                 <Button variant="ghost" ariaPressed={phoneDiagram} onClick={() => setPhoneDiagram((d) => !d)}>
                   Diagram
                 </Button>
               )}
-              <Button variant="ghost" onClick={reset} ariaLabel="Reset the map"><RotateCcw size={13} aria-hidden /> <span className="hidden md:inline">Reset</span></Button>
+              <Button variant="ghost" onClick={reset} ariaLabel="Reset the map"><RotateCcw size={13} aria-hidden /> <span className="hidden 2xl:inline">Reset</span></Button>
               <Button variant="ghost" ariaLabel={full ? "Exit full screen" : "Full-screen graph"} ariaPressed={full} onClick={() => setFull((f) => !f)}>
                 {full ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
               </Button>
@@ -441,7 +440,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
           {showInferred && <InferenceLoader onChange={setInference} />}
           {showInferred && (inference.loading || inference.error != null) ? (
             <div className="border-b border-hairline px-3 py-2" aria-live="polite">
-              {inference.loading ? <p className="text-[12.5px] text-muted">Running the ontology rules…</p> : <ErrorState error={inference.error} compact />}
+              {inference.loading ? <p className="text-[13.5px] text-muted">Running the ontology rules…</p> : <ErrorState error={inference.error} compact />}
             </div>
           ) : null}
           {opError ? <div className="p-3"><ErrorState error={opError} compact /></div> : null}
@@ -460,7 +459,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
                 onActivateNode={activateNode} onExpand={expand} fitKey={`${fitKey}|${full}`} fitTo={fitTo} compact={!wide} mode={mode} alerts={alerts}>
                 {state.mode === "focus" && focusName && (
                   <Panel position="top-center" className="nopan nowheel nodrag !mt-3">
-                    <div className="rv-glass flex items-center gap-1.5 rounded-full border border-hairline py-1 pl-3 pr-1 text-[12.5px] shadow-[var(--shadow-2)]" aria-live="polite">
+                    <div className="rv-glass flex items-center gap-1.5 rounded-full border border-hairline py-1 pl-3 pr-1 text-[13.5px] shadow-[var(--shadow-2)]" aria-live="polite">
                       <Crosshair size={13} aria-hidden className="text-accent" />
                       <span className="text-body">Focused on <strong className="font-semibold text-ink">{focusName}</strong> · <span className="tnum">{state.focusDepth}</span> hop{state.focusDepth === 1 ? "" : "s"}</span>
                       <button type="button" aria-label="One hop fewer" disabled={busy || state.focusDepth <= 1} onClick={() => focusRoot && focus(focusRoot, state.focusDepth - 1)}
@@ -482,9 +481,9 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
               <ColumnsLens nodes={filtered.nodes} edges={filtered.edges} selected={state.selectedNode} onSelect={selectNode} alerts={alerts} expert={expert} />
             ) : (
               <div className="h-full overflow-auto p-3">
-                <table className="w-full text-left text-[13px]">
+                <table className="w-full text-left text-[14px]">
                   <caption className="sr-only">Visible entities</caption>
-                  <thead className="text-[11px] uppercase tracking-[0.12em] text-muted">
+                  <thead className="text-[13px] font-medium text-muted">
                     <tr><th className="px-2 py-2">Entity</th><th className="pr-3">Class</th><th className="pr-3">Id</th><th className="pr-3">Open incidents</th><th className="pr-2 text-right">Links</th></tr>
                   </thead>
                   <tbody>
@@ -497,8 +496,8 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
                           </span>
                         </td>
                         <td className="pr-3 text-body">{visualFor(n.class_name).label}</td>
-                        <td className="pr-3 font-mono text-[12px] text-muted">{n.entity_id}</td>
-                        <td className="pr-3 text-[12px]">{alerts.get(n.id) ? <span className={alerts.get(n.id)!.critical ? "text-danger" : "text-warning"}>{alertText(alerts.get(n.id)!)}</span> : <span className="text-muted">None</span>}</td>
+                        <td className="pr-3 font-mono text-[13px] text-muted">{n.entity_id}</td>
+                        <td className="pr-3 text-[13px]">{alerts.get(n.id) ? <span className={alerts.get(n.id)!.critical ? "text-danger" : "text-warning"}>{alertText(alerts.get(n.id)!)}</span> : <span className="text-muted">None</span>}</td>
                         <td className="tnum pr-2 text-right text-body">{n.degree}</td>
                       </tr>
                     ))}
@@ -507,11 +506,12 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
               </div>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-hairline px-3 py-1.5">
-            <p className="hidden text-[11.5px] text-muted sm:block" aria-live="polite">
-              <span className="font-medium text-body">{MODE_COPY[mode].label}:</span> {MODE_COPY[mode].hint}{" "}
-              <span className="text-faint" aria-hidden>·</span> Click to select · double-click or <kbd className="font-mono">E</kbd> to expand · <kbd className="font-mono">Esc</kbd> to step back
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-hairline px-4 py-2">
+            <p className="hidden min-w-0 truncate text-[13px] text-muted sm:block" aria-live="polite"
+              title="Click to select · double-click or E to expand · Esc to step back">
+              <span className="font-medium text-body">{MODE_COPY[mode].label}:</span> {MODE_COPY[mode].hint}
               {mode === "expert" && <> · amber dotted links violate the ontology&apos;s domain/range</>}
+              <span className="sr-only"> Click to select, double-click or E to expand, Escape to step back.</span>
             </p>
             <ProvenanceBar provenance={graph.provenance} compact />
           </div>
@@ -566,7 +566,7 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
               <InferredEdgeInspector edge={selectedInferred} nodes={state.nodes} rules={inference.data?.rules}
                 onSelectNode={selectNode} onClose={() => dispatch({ type: "select-edge", id: null })} />
             ) : !impactFor && !state.path ? (
-              <StartHere classes={legendClasses} onPick={selectNode} example={example} />
+              <StartHere classes={legendClasses} onPick={selectNode} example={example} mode={mode} />
             ) : null}
           </aside>
         )}
@@ -575,33 +575,34 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
   );
 }
 
-/** The inspector before anything is selected: what each kind of card means, with real counts. */
-function StartHere({ classes, example, onPick }: { classes: { className: string; count: number }[]; example: ReturnType<typeof mapExample>; onPick: (id: string) => void }) {
+/** The inspector before anything is selected: what each kind of card is, with real counts. */
+function StartHere({ classes, example, onPick, mode }: { classes: { className: string; count: number }[]; example: ReturnType<typeof mapExample>; onPick: (id: string) => void; mode: GraphMode }) {
   return (
-    <div className="p-5">
-      <h2 className="font-display text-[16px] font-semibold text-ink">Select any card to trace its connections</h2>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-body">
-        Its plain-English summary, the questions you can ask about it, and the evidence for every link appear here.
-      </p>
-      <ul className="mt-4 space-y-2">
+    <div className="p-6">
+      <h2 className="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Explore an entity</h2>
+      <p className="mt-1 text-[14.5px] leading-relaxed text-muted">Select a card to see what it connects to, and why.</p>
+      <ul className="mt-5 divide-y divide-[color:var(--hairline)] border-y border-hairline">
         {classes.map((c) => (
-          <li key={c.className} className="flex items-center gap-3 rounded-[12px] bg-recessed px-3 py-2">
-            <ClassBadge cls={c.className} size={26} />
+          <li key={c.className} className="flex items-center gap-3 py-2.5">
+            <ClassBadge cls={c.className} size={24} />
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-medium text-ink">{visualFor(c.className).label}{c.count === 1 ? "" : "s"}</span>
-              <span className="block text-[12px] text-muted">{CLASS_MEANING[c.className] ?? "An entity class in the ontology"}</span>
+              <span className="block text-[14.5px] font-medium text-ink">{visualFor(c.className).label}{c.count === 1 ? "" : "s"}</span>
+              <span className="block text-[13px] leading-snug text-muted">{CLASS_MEANING[c.className] ?? "An entity class in the ontology"}</span>
             </span>
-            <span className="tnum font-display text-[18px] font-semibold text-ink">{c.count}</span>
+            <span className="tnum text-[17px] font-semibold text-ink">{c.count}</span>
           </li>
         ))}
       </ul>
       {example && (
-        <p className="mt-4 text-[12.5px] text-muted">
-          Try{" "}
-          <button type="button" className="font-medium text-accent hover:underline" onClick={() => onPick(example.application.id)}>{example.application.label}</button>
-          {example.incident && <>{" "}or the incident{" "}<button type="button" className="font-medium text-accent hover:underline" onClick={() => onPick(example.incident!.id)}>{displayName(example.incident)}</button></>}.
-        </p>
+        <div className="mt-5">
+          <p className="text-[13px] font-medium text-muted">Try</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="rounded-[8px] border border-hairline px-2.5 py-1.5 text-[14px] font-medium text-ink transition-colors duration-150 hover:border-accent-fill hover:text-accent" onClick={() => onPick(example.application.id)}>{example.application.label}</button>
+            {example.incident && <button type="button" className="rounded-[8px] border border-hairline px-2.5 py-1.5 text-left text-[14px] font-medium text-ink transition-colors duration-150 hover:border-accent-fill hover:text-accent" onClick={() => onPick(example.incident!.id)}>{displayName(example.incident)}</button>}
+          </div>
+        </div>
       )}
+      <MapGuide example={example} mode={mode} />
     </div>
   );
 }

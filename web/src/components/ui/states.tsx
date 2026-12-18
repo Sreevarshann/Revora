@@ -73,17 +73,17 @@ export function ErrorState({ error, onRetry, compact }: { error: unknown; onRetr
       <div className="flex items-start gap-3">
         <div className="mt-0.5 text-warning">{help?.icon ?? <AlertTriangle size={20} />}</div>
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-medium text-ink">{help?.title ?? e?.message ?? "Something went wrong"}</p>
-          <div className="mt-1 text-[13px] text-muted">{help?.body ?? (e ? null : String(error))}</div>
+          <p className="text-[15px] font-medium text-ink">{help?.title ?? e?.message ?? "Something went wrong"}</p>
+          <div className="mt-1 text-[14px] text-muted">{help?.body ?? (e ? null : String(error))}</div>
           {typeof e?.details?.required_role === "string" && (
-            <p className="mt-1.5 text-[12.5px] text-body">Required role: <span className="font-medium text-ink">{e.details.required_role.replaceAll("_", " ")}</span></p>
+            <p className="mt-1.5 text-[13.5px] text-body">Required role: <span className="font-medium text-ink">{e.details.required_role.replaceAll("_", " ")}</span></p>
           )}
           {missing.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Missing settings">
               {missing.map((m) => <li key={m}><Chip>{m}</Chip></li>)}
             </ul>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-muted">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted">
             {e && <span className="font-mono">{e.code}</span>}
             {e?.requestId && <span className="font-mono">request {e.requestId.slice(0, 12)}</span>}
             {onRetry && (
@@ -103,7 +103,7 @@ export function ProvenanceBar({ provenance, className, compact }: { provenance?:
   if (!provenance) return null;
   const fixture = provenance.source === "fixture";
   return (
-    <div className={`flex flex-wrap items-center gap-2 text-[12px] text-muted ${className ?? ""}`}>
+    <div className={`flex flex-wrap items-center gap-2 text-[13px] text-muted ${className ?? ""}`}>
       {fixture ? (
         <Chip tone="warning" title="Synthetic local fixture: not read from Snowflake">Fixture data · not Snowflake</Chip>
       ) : (
@@ -114,7 +114,7 @@ export function ProvenanceBar({ provenance, className, compact }: { provenance?:
           {provenance.objects.length} source objects
         </span>
       ) : (
-        <span className="font-mono text-[11.5px]">{provenance.objects.join(" · ")}</span>
+        <span className="font-mono text-[12.5px]">{provenance.objects.join(" · ")}</span>
       )}
       <span>· {new Date(provenance.generated_at).toLocaleTimeString()}</span>
       {provenance.truncated && <Chip tone="warning">Partial: row bound reached</Chip>}

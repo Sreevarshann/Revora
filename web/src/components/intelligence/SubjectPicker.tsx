@@ -57,23 +57,23 @@ export function SubjectPicker({ incidents, graph, current, onPick }: {
     <div className="space-y-5">
       <div>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+          <p className="text-[13px] font-medium text-muted">
             Open incidents{incidents.data ? <span className="tnum"> · {open.length}</span> : null}
           </p>
           {resolved.length > 0 && (
-            <button type="button" onClick={() => setShowResolved((s) => !s)} aria-expanded={showResolved} className="rounded-full px-2 py-1 text-[12px] font-medium text-accent hover:bg-accent-soft">
+            <button type="button" onClick={() => setShowResolved((s) => !s)} aria-expanded={showResolved} className="rounded-[6px] text-[13.5px] font-medium text-accent hover:underline">
               {showResolved ? "Hide resolved" : `Show ${resolved.length} resolved`}
             </button>
           )}
         </div>
         {incidents.isLoading ? (
           <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4" aria-hidden>
-            {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[92px] rounded-[14px]" />)}
+            {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[92px] rounded-[12px]" />)}
           </div>
         ) : incidents.error ? (
           <ErrorState error={incidents.error} compact />
         ) : shown.length === 0 ? (
-          <p className="rounded-[14px] bg-recessed px-3.5 py-3 text-[13px] text-muted">No open incidents right now. Pick an application or department below.</p>
+          <p className="text-[14.5px] text-muted">No open incidents right now. Pick an application or department below.</p>
         ) : (
           <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4" aria-label="Incidents">
             {shown.map((i) => {
@@ -88,23 +88,22 @@ export function SubjectPicker({ incidents, graph, current, onPick }: {
                     aria-pressed={on}
                     onClick={() => onPick(id)}
                     className={cx(
-                      "relative flex h-full min-h-11 w-full min-w-0 flex-col gap-1.5 overflow-hidden rounded-[14px] border bg-panel px-3.5 py-3 text-left shadow-[var(--shadow-1)] transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-px hover:shadow-[var(--shadow-2)]",
-                      on ? "border-accent-fill ring-2 ring-accent-fill/25" : "border-hairline hover:border-hairline-strong",
+                      "relative flex h-full min-h-11 w-full min-w-0 flex-col gap-1 rounded-[12px] border px-3.5 py-3 text-left transition-[background,border-color] duration-150",
+                      on ? "border-accent-fill bg-accent-soft/50" : "border-hairline bg-panel hover:border-hairline-strong",
                       !i.unresolved && "opacity-80",
                     )}
                   >
-                    <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: severityFill(i.severity) }} />
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold uppercase tracking-[0.06em]" style={{ color: severityInk(i.severity) }}>
+                      <span className="inline-flex items-center gap-1 text-[13px] font-medium" style={{ color: severityInk(i.severity) }}>
                         <span aria-hidden className="size-1.5 rounded-full" style={{ background: severityFill(i.severity) }} />
                         {i.severity ?? "Unknown"}
                       </span>
                       <span className="flex-1" />
                       <Chip tone={i.unresolved ? "warning" : "verified"}>{i.status ?? "No status"}</Chip>
                     </span>
-                    <span className="block min-w-0 truncate text-[13.5px] font-medium text-ink">{name && name !== i.incident_id ? name : i.incident_id}</span>
-                    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
-                      {(expert || (name && name !== i.incident_id)) && <span className="font-mono text-[11.5px]">{i.incident_id}</span>}
+                    <span className="block min-w-0 text-[15px] font-medium leading-snug text-ink">{name && name !== i.incident_id ? name : i.incident_id}</span>
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-muted">
+                      {(expert || (name && name !== i.incident_id)) && <span className="font-mono text-[12.5px]">{i.incident_id}</span>}
                       {app && <span className="min-w-0 truncate">affects <span className="text-body">{app}</span></span>}
                       {opened(i.opened_at) && <span>· {opened(i.opened_at)}</span>}
                     </span>
@@ -118,7 +117,7 @@ export function SubjectPicker({ incidents, graph, current, onPick }: {
 
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor={searchId} className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+          <label htmlFor={searchId} className="text-[13px] font-medium text-muted">
             Or an application or department
           </label>
           <div className="relative w-full sm:w-72">
@@ -129,7 +128,7 @@ export function SubjectPicker({ incidents, graph, current, onPick }: {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search by name"
-              className="h-10 w-full rounded-full border border-hairline bg-panel pl-8 pr-3 text-[13px] text-ink shadow-[var(--shadow-1)] placeholder:text-muted"
+              className="h-9 w-full rounded-[10px] border border-hairline bg-panel pl-8 pr-3 text-[14px] text-ink placeholder:text-muted"
             />
           </div>
         </div>
@@ -138,7 +137,7 @@ export function SubjectPicker({ incidents, graph, current, onPick }: {
         ) : graph.error ? (
           <ErrorState error={graph.error} compact />
         ) : others.length === 0 ? (
-          <p className="text-[13px] text-muted">Nothing matches “{q}”.</p>
+          <p className="text-[14px] text-muted">Nothing matches “{q}”.</p>
         ) : (
           <>
             <ul className="flex flex-wrap gap-2" aria-label="Applications and departments">
@@ -153,8 +152,8 @@ export function SubjectPicker({ incidents, graph, current, onPick }: {
                       aria-label={`${n.label}, ${v.label}`}
                       onClick={() => onPick(n.id)}
                       className={cx(
-                        "inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors sm:min-h-9",
-                        on ? "border-accent-fill bg-accent-soft text-accent" : "border-hairline bg-panel text-ink hover:border-hairline-strong hover:bg-recessed",
+                        "inline-flex min-h-11 items-center gap-2 rounded-[8px] px-2.5 text-[14px] font-medium transition-colors duration-150 sm:min-h-8",
+                        on ? "bg-accent-soft text-accent" : "text-body hover:bg-hover hover:text-ink",
                       )}
                     >
                       <span aria-hidden style={{ color: v.hue }}>{v.glyph}</span>
@@ -164,7 +163,7 @@ export function SubjectPicker({ incidents, graph, current, onPick }: {
                 );
               })}
             </ul>
-            {others.length > MAX_OTHERS && <p className="mt-2 text-[12px] text-muted">{others.length - MAX_OTHERS} more; type to narrow the list.</p>}
+            {others.length > MAX_OTHERS && <p className="mt-2 text-[13px] text-muted">{others.length - MAX_OTHERS} more; type to narrow the list.</p>}
           </>
         )}
       </div>

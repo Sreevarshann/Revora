@@ -421,14 +421,14 @@ export function Explorer({ initialEntity }: { initialEntity?: string | null }) {
               <span aria-hidden className={cx("relative h-4 w-7 rounded-full transition-colors", showInferred ? "bg-accent-fill" : "bg-hairline-strong")}>
                 <span className={cx("absolute top-0.5 size-3 rounded-full bg-panel shadow-[var(--shadow-1)] transition-[left]", showInferred ? "left-3.5" : "left-0.5")} />
               </span>
-                            <span aria-hidden>Inferred</span>
+              <span aria-hidden>Inferred</span>
             </button>
             <div className="ml-auto flex flex-wrap items-center gap-1.5">
               {busy && <span role="status" className="text-[13px] text-muted">Traversing…</span>}
               <span className="hidden text-[13px] text-muted 2xl:inline"><span className="tnum">{nodes.length}</span> entities · <span className="tnum">{edges.length + inferred.length}</span> links</span>
               {phone && mode === "simple" && view === "graph" && (
                 <Button variant="ghost" ariaPressed={phoneDiagram} onClick={() => setPhoneDiagram((d) => !d)}>
-                  Diagram
+                  <Network size={13} aria-hidden /> Diagram
                 </Button>
               )}
               <Button variant="ghost" onClick={reset} ariaLabel="Reset the map"><RotateCcw size={13} aria-hidden /> <span className="hidden 2xl:inline">Reset</span></Button>

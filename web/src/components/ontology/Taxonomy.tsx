@@ -250,12 +250,12 @@ function PropertyCard({ p, labels, usage, on, onSelect }: {
         onClick={onSelect}
         className={cx("flex h-full w-full min-w-0 flex-col gap-2 rounded-[14px] border p-3 text-left transition-colors", on ? "border-[color:var(--accent-fill)] bg-accent-soft" : "border-hairline bg-recessed hover:border-hairline-strong")}
       >
-        <span className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-body">
-          <span className="truncate">{name(p.domain)}</span>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[13.5px] text-body">
+          <span>{name(p.domain)}</span>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-panel px-2 py-0.5 font-medium text-ink shadow-[var(--shadow-1)]">
             {p.label} <ArrowRight size={12} aria-hidden />
           </span>
-          <span className="truncate">{name(p.range)}</span>
+          <span>{name(p.range)}</span>
         </span>
         <span className="flex flex-wrap gap-1">
           {p.inverse_of && (

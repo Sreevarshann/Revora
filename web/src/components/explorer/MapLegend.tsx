@@ -90,8 +90,8 @@ export function MapLegend({ classes, hiddenClasses, onToggleClass, relationships
           </motion.div>
         )}
       </AnimatePresence>
-      <div className={cx("rv-glass flex max-w-full items-center gap-1 overflow-x-auto rounded-[10px] border border-hairline p-1 shadow-[var(--shadow-1)] [scrollbar-width:none]", compact && "max-w-[min(100%,560px)] flex-wrap")}>
-        <div role="group" aria-label="Show or hide classes" className="flex shrink-0 gap-0.5">
+      <div className={cx("rv-glass flex max-w-full items-center gap-1 overflow-x-auto rounded-[10px] border border-hairline p-1 shadow-[var(--shadow-1)] [scrollbar-width:none] sm:flex-wrap sm:overflow-visible", compact && "max-w-[min(100%,560px)] flex-wrap")}>
+        <div role="group" aria-label="Show or hide classes" className="flex shrink-0 gap-0.5 sm:shrink sm:flex-wrap">
           {classes.map((c) => {
             const on = !hiddenClasses.includes(c.className);
             const label = visualFor(c.className).label;
@@ -112,7 +112,7 @@ export function MapLegend({ classes, hiddenClasses, onToggleClass, relationships
           })}
         </div>
         {relationships.length > 0 && (
-          <div role="group" aria-label="Show or hide relationship types" className="flex shrink-0 gap-0.5 border-l border-hairline pl-1">
+          <div role="group" aria-label="Show or hide relationship types" className="flex shrink-0 gap-0.5 border-l border-hairline pl-1 sm:shrink sm:flex-wrap">
             {relationships.map((r) => {
               const on = !hiddenRelationships.includes(r.key);
               return (

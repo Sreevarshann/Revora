@@ -126,8 +126,8 @@ function ClassBridge({ k }: { k: BridgeClass }) {
             <tbody>
               {k.attributes.map((a) => (
                 <tr key={a.column} className="border-t border-hairline">
-                  <td className="py-1.5 pr-2 font-mono text-ink">{a.column}</td>
-                  <td className="py-1.5 pr-2 font-mono text-muted">
+                  <td className="whitespace-nowrap py-1.5 pr-3 align-top font-mono text-ink">{a.column}</td>
+                  <td className="py-1.5 pr-2 align-top font-mono text-muted">
                     <ArrowRight size={11} className="mr-1 inline" aria-hidden />{a.predicate}{a.datatype ? ` (${a.datatype})` : ""}
                   </td>
                   <td className="py-1.5 text-right"><StatusChip status={a.status} /></td>

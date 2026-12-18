@@ -9,7 +9,7 @@ import { useModelLibrary, useRoundTrip } from "@/lib/api/hooks";
 import type { ModelEntry } from "@/lib/api/types";
 
 import { Evidence, GuidedNote, Reveal, Term, Tile, useMotionPresets } from "../ui/canvas";
-import { Chip, LoadingBlock, Mono } from "../ui/primitives";
+import { Clamp, Chip, LoadingBlock, Mono } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
 
 import { byOrigin, lineageVerdict, type LineageStage } from "./logic";
@@ -50,10 +50,10 @@ function EntryRow({ m }: { m: ModelEntry }) {
       >
         <span className="flex items-center gap-2">
           <ToneIcon tone={ok ? "ok" : status === "unknown" ? "neutral" : "bad"} size={14} />
-          <span className="min-w-0 flex-1 truncate font-mono text-[12px] font-medium text-ink" title={names}>{names}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-[13px] font-medium text-ink" title={names}>{names}</span>
           {m.revision && <Chip className="shrink-0">{m.revision}</Chip>}
         </span>
-        <span className="mt-0.5 block text-[11.5px] text-muted">
+        <span className="mt-0.5 block text-[12.5px] text-muted">
           {ok ? "Valid" : `Validation: ${status}`}
           {m.validation && (m.validation.error_count > 0 || m.validation.warning_count > 0) && ` · ${m.validation.error_count} errors, ${m.validation.warning_count} warnings`}
           {m.ossie_version && ` · Ossie ${m.ossie_version}`}
@@ -71,11 +71,11 @@ export function LineageSection() {
   return (
     <Tile id="lineage" className="scroll-mt-24" title="Where do the definitions come from?" eyebrow="Model lineage" icon={<GitBranch size={15} />}>
       <div className="space-y-4">
-        <p className="max-w-3xl text-[14px] leading-relaxed text-body">
+        <Clamp className="max-w-3xl text-[15px] leading-relaxed text-body">
           Every metric is defined once, in an <Term id="ossie">Apache Ossie</Term> model kept in Git. The same model is imported into
           Snowflake and exported back again. <Term id="lineage">Lineage</Term> shows each copy and whether it is still valid; the{" "}
           <Term id="round-trip">round-trip</Term> test proves nothing was lost on the way.
-        </p>
+        </Clamp>
         <div aria-live="polite" className="space-y-4">
           {lib.isLoading && <LoadingBlock label="Loading the model library" rows={3} />}
           {lib.error && <ErrorState error={lib.error} onRetry={() => void lib.refetch()} />}
@@ -90,16 +90,16 @@ export function LineageSection() {
                       <div className="flex items-center gap-2">
                         <span aria-hidden className="grid size-7 place-items-center rounded-[9px] bg-panel text-ink shadow-[var(--shadow-1)]">{STAGE[s].icon}</span>
                         <div className="min-w-0">
-                          <p className="font-display text-[14px] font-semibold text-ink">
+                          <p className="font-display text-[15px] font-semibold text-ink">
                             <span className="sr-only">Step {i + 1}: </span>{STAGE[s].title}
                           </p>
-                          <p className="text-[12px] leading-snug text-muted">{STAGE[s].plain}</p>
+                          <p className="text-[13px] leading-snug text-muted">{STAGE[s].plain}</p>
                         </div>
                       </div>
                       {groups[s].length > 0 ? (
                         <ul className="mt-2.5 space-y-1.5">{groups[s].map((m) => <EntryRow key={m.id} m={m} />)}</ul>
                       ) : (
-                        <p className="mt-2.5 rounded-[12px] border border-dashed border-hairline-strong px-3 py-2 text-[12px] text-muted">
+                        <p className="mt-2.5 rounded-[12px] border border-dashed border-hairline-strong px-3 py-2 text-[13px] text-muted">
                           {s === "git" ? "No Git models found." : lib.data.registry_status === "not_applicable" ? "Not read on fixture data: Snowflake is not connected." : "No copies found here."}
                         </p>
                       )}
@@ -113,7 +113,7 @@ export function LineageSection() {
                   <ul className="grid gap-1.5 sm:grid-cols-2">{groups.other.map((m) => <EntryRow key={m.id} m={m} />)}</ul>
                 </div>
               )}
-              {lib.data.notes.length > 0 && <ul className="space-y-1 text-[12.5px] text-muted">{lib.data.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+              {lib.data.notes.length > 0 && <ul className="space-y-1 text-[13.5px] text-muted">{lib.data.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
               <GuidedNote>Select any copy to open it in Semantic Studio, where you can read its definitions and propose a change.</GuidedNote>
             </>
           )}
@@ -127,13 +127,13 @@ export function LineageSection() {
             {rt.error && <ErrorState error={rt.error} compact onRetry={() => void rt.refetch()} />}
             {rt.data && (
               <>
-                <p className="flex flex-wrap items-center gap-2 text-[14px] text-ink">
+                <p className="flex flex-wrap items-center gap-2 text-[15px] text-ink">
                   <ToneIcon tone={rt.data.passed === rt.data.total ? "ok" : "bad"} />
                   <span className="font-medium">{rt.data.verdict}</span>
                   <span className="tnum text-muted">{rt.data.passed} of {rt.data.total} steps pass</span>
                 </p>
-                <p className="text-[13px] leading-relaxed text-body">{rt.data.scope}</p>
-                {rt.data.note && <p className="text-[12.5px] text-muted">{rt.data.note}</p>}
+                <p className="text-[14px] leading-relaxed text-body">{rt.data.scope}</p>
+                {rt.data.note && <p className="text-[13.5px] text-muted">{rt.data.note}</p>}
                 <Evidence title="Show every step" summary={`batch ${rt.data.batch_version}`}>
                   <ol className="space-y-1.5">
                     {rt.data.tests.map((t) => (
@@ -141,7 +141,7 @@ export function LineageSection() {
                         <ToneIcon tone={t.status === "PASS" ? "ok" : "bad"} size={14} className="mt-0.5" />
                         <div className="min-w-0">
                           <p className="text-ink"><Mono className="mr-1.5 text-muted">{t.test_id}</Mono>{t.name} <span className="text-muted">({t.status.toLowerCase()})</span></p>
-                          {t.detail && <p className="line-clamp-2 break-all font-mono text-[11px] text-muted" title={t.detail}>{t.detail}</p>}
+                          {t.detail && <p className="line-clamp-2 break-all font-mono text-[12px] text-muted" title={t.detail}>{t.detail}</p>}
                         </div>
                       </li>
                     ))}
@@ -152,13 +152,13 @@ export function LineageSection() {
                       <ul className="list-disc space-y-1 pl-4">{rt.data.known_incompatibilities.map((k) => <li key={k}>{k}</li>)}</ul>
                     </>
                   )}
-                  <p className="mt-3 font-mono text-[11px] text-muted">Evidence: {rt.data.evidence_origin ?? "none recorded"}</p>
+                  <p className="mt-3 font-mono text-[12px] text-muted">Evidence: {rt.data.evidence_origin ?? "none recorded"}</p>
                 </Evidence>
               </>
             )}
           </section>
 
-          <p className="flex flex-wrap gap-x-4 gap-y-2 text-[13px]">
+          <p className="flex flex-wrap gap-x-4 gap-y-2 text-[14px]">
             <Link href="/studio" className="inline-flex min-h-11 items-center gap-1 font-medium text-accent hover:underline sm:min-h-0">
               Open Semantic Studio <ArrowRight size={14} aria-hidden />
             </Link>

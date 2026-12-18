@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { useAiStatus, useModelLibrary, useOntology, useShacl } from "@/lib/api/hooks";
 
 import { Evidence, Reveal, Term, Tile } from "../ui/canvas";
-import { Chip, Skeleton } from "../ui/primitives";
+import { Clamp, Chip, Skeleton } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
 
 import { SubHeading } from "./ui";
@@ -16,10 +16,10 @@ function Standard({ icon, name, term, children, index, error }: { icon: ReactNod
     <Reveal as="li" index={index} className="min-w-0 rounded-[16px] bg-recessed p-3.5">
       <div className="flex items-center gap-2">
         <span aria-hidden className="grid size-7 place-items-center rounded-[9px] bg-panel text-ink shadow-[var(--shadow-1)]">{icon}</span>
-        <p className="min-w-0 font-display text-[14px] font-semibold text-ink">{name}</p>
+        <p className="min-w-0 font-display text-[15px] font-semibold text-ink">{name}</p>
       </div>
-      <p className="mt-2 text-[12.5px] leading-snug text-muted">{term}</p>
-      <div className="mt-2 text-[13px] text-body">{error ? <ErrorState error={error} compact /> : children}</div>
+      <p className="mt-2 text-[13.5px] leading-snug text-muted">{term}</p>
+      <div className="mt-2 text-[14px] text-body">{error ? <ErrorState error={error} compact /> : children}</div>
     </Reveal>
   );
 }
@@ -39,17 +39,17 @@ export function InteroperabilitySection() {
   return (
     <Tile id="interoperability" className="scroll-mt-24" title="Which open standards does it use?" eyebrow="Interoperability" icon={<Workflow size={15} />}>
       <div className="space-y-5">
-        <p className="max-w-3xl text-[14px] leading-relaxed text-body">
+        <Clamp className="max-w-3xl text-[15px] leading-relaxed text-body">
           Revora keeps its meaning in open, portable formats rather than in this app, so any tool that speaks the same standards can check or
           reuse it. The counts come from the running backend.
-        </p>
+        </Clamp>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Standard index={0} icon={<Network size={15} />} name="RDF / OWL ontology" term={<><Term id="rdf-owl">RDF and OWL</Term> describe the kinds of things and how they relate.</>} error={onto.error}>
             <Count v={onto.data?.classes.length} /> classes, <Count v={onto.data?.properties.length} /> relationships, <Count v={onto.data?.triple_count} /> statements.
           </Standard>
           <Standard index={1} icon={<ShieldCheck size={15} />} name="SHACL shapes" term={<><Term id="shacl">SHACL</Term> rules say what valid data must look like.</>} error={shacl.error}>
             <Count v={shacl.data?.node_shapes} /> rule sets checked against <Count v={shacl.data?.focus_nodes} /> entities
-            {shacl.data && <> (<span className="font-mono text-[12px]">{shacl.data.shapes_source}</span>)</>}.
+            {shacl.data && <> (<span className="font-mono text-[13px]">{shacl.data.shapes_source}</span>)</>}.
           </Standard>
           <Standard index={2} icon={<Sigma size={15} />} name={`Apache Ossie ${versions.join(", ") || ""}`.trim()} term={<><Term id="ossie">Apache Ossie</Term> is a portable format for metric definitions.</>} error={lib.error}>
             <Count v={lib.data ? models.length : undefined} /> model copies, <Count v={lib.data ? metrics : undefined} /> metrics defined in Git.
@@ -73,8 +73,8 @@ export function InteroperabilitySection() {
           {ai.error && <ErrorState error={ai.error} compact />}
           {ai.data && (
             <>
-              <p className="text-[13.5px] text-ink">{ai.data.reason}</p>
-              <p className="text-[12.5px] text-muted">
+              <p className="text-[14.5px] text-ink">{ai.data.reason}</p>
+              <p className="text-[13.5px] text-muted">
                 Provider: <span className="font-mono">{ai.data.provider}</span> · <span className="tnum">{ai.data.tools}</span> read-only tools defined
               </p>
               {ai.data.policy.length > 0 && (

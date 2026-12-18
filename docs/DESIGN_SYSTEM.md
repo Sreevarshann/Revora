@@ -1,117 +1,131 @@
-# Revora Design System: Canvas
+# Revora Design System: Workspace
 
-Status: **Adopted 2026-12-15.** Concept C ("Canvas") was approved as the product's design
-direction (`docs/UI_REDESIGN.md`). This document replaces the earlier "Porcelain & Ink"
-proposal and the monochrome token set.
+Status: **Proposed 2026-12-17** on branch `feat/workspace-redesign`, pending review. It replaces
+the Canvas and monochrome token sets (`docs/UI_REDESIGN.md`, `docs/UI_CLARITY_REDESIGN_REPORT.md`)
+while keeping the Canvas building blocks (`Tile`, `Evidence`, `Term`) and the Guided/Expert
+experience levels.
+
+Direction: calm product software. A warm neutral canvas, one type family, a persistent sidebar,
+and colour used only to carry meaning.
 
 ## 1. Principles
 
-1. **Understandable first.** A visitor with no knowledge of ontologies, Snowflake or Apache
-   Ossie should understand what Revora does within ten seconds. Lead with plain-English
-   headlines and real examples, then offer depth.
-2. **Complexity is accessible, not removed.** Technical evidence (YAML, SQL, RDF, query IDs)
-   lives in collapsible `Evidence` panels and in Expert mode. It is never deleted.
-3. **Evidence before decoration.** Every number, edge and claim traces back to a live API
-   response. Never invent data, metrics or AI capabilities. Fixture data is always labelled.
-4. **One journey.** Discover → Explore → Investigate → Understand → Verify. Every page answers
-   *Where am I? What am I looking at? Why does it matter? What can I do next?*
-5. **Restraint.** White tiles on a soft canvas, near-black ink, and the signature gradient
-   (indigo → magenta → amber) only for emphasis: a tile's top hairline, the active tab
-   underline, the brand mark, progress. Never gradient body text or gradient-filled cards.
+1. **Clarity before density.** Each page answers one question in its first screen. Explanatory
+   prose is progressive: one sentence on the page, more on request, technical evidence last.
+2. **Complexity is reachable, never removed.** YAML, SQL, RDF, query IDs and proofs live in
+   `Evidence` disclosures, behind `Clamp` "More", in "About this view", or in Expert mode.
+3. **Evidence before decoration.** Every number traces to a live API response or a labelled,
+   captured artefact. Fixture data and failed live checks are always labelled as such.
+4. **One thing at a time.** Long sequences become selectors: the Data Journey opens one stage,
+   the Data Bridge shows one class, the Trust Centre shows one verdict's section.
+5. **Colour is a signal.** Blue means interactive or live, green verified, amber warning, red
+   critical, grey inactive. No decorative gradients, coloured top borders or tinted cards.
 
 ## 2. Tokens (app/globals.css)
 
 Colours exist **only** as CSS variables in `globals.css`. Components use the Tailwind theme
-names below or `var(--token)`. Hex and rgb literals anywhere else fail
-`src/test/design-tokens.test.ts`, and so do raw Tailwind palette classes (`bg-blue-500`).
+names or `var(--token)`. Hex and rgb literals anywhere else fail
+`src/test/design-tokens.test.ts`, and so do raw Tailwind palette classes.
 
-| Purpose | Tailwind / CSS |
-|---|---|
-| Page background | `bg-bg` (soft `#f6f6f9`; dark `#0a0a12`), plus a fixed radial wash on `body::before` |
-| Tile surface | `bg-panel`; recessed wells `bg-recessed`; glass `rv-glass` (header, floating bars) |
-| Lines | `border-hairline`, stronger `border-hairline-strong` |
-| Text | `text-ink` headings and key figures; `text-body` prose; `text-muted` labels (AA); `text-faint` decorative only |
-| Accent (interactive, selected) | `text-accent`, `bg-accent-soft`, `bg-accent-fill` |
-| Signature hues | `var(--indigo)`, `var(--magenta)`, `var(--amber)`; gradient `rv-grad-bg`, `rv-grad-soft`, `rv-grad-text` (display headline fragments only) |
-| Status (text / fill / soft) | `text-verified` `bg-verified-fill` `bg-verified-soft`; `warning`; `danger`; magenta text `text-magenta-ink` |
-| Ontology classes | `var(--class-department)` indigo, `--class-application` ink, `--class-resource` green, `--class-incident` red |
-| Severity | `severityFill()` / `severityInk()` from `components/ui/canvas.tsx`: critical red, high amber, medium magenta, low indigo |
-| Elevation | `shadow-[var(--shadow-1)]` controls, `--shadow-2` tiles, `--shadow-3` overlays and dialogs |
-| Radius | tiles 20px (`rounded-[20px]`), inner wells 14px, controls fully rounded (`rounded-full`) or 10–12px for list rows |
+| Purpose | Token | Light | Dark |
+|---|---|---|---|
+| Page | `bg-bg` | `#fafaf9` | `#101112` |
+| Sidebar | `bg-sidebar` | `#f5f5f3` | `#131415` |
+| Workspace surface | `bg-panel` | `#ffffff` | `#161718` |
+| Recessed well | `bg-recessed` | `#f2f2f0` | `#1d1f21` |
+| Hover wash | `bg-hover` | ink at 4.5% | white at 5% |
+| Lines | `border-hairline` / `-strong` | `#e8e8e5` / `#d6d6d2` | `#2b2d30` / `#3a3d41` |
+| Text | `text-ink` / `text-body` / `text-muted` | `#171717` / `#3d3d3b` / `#626262` | `#f5f5f7` / `#c7c7cc` / `#a8a8ad` |
+| Decorative only | `text-faint` | `#a3a3a0` | |
+| Accent text / fill / soft | `text-accent` `bg-accent-fill` `bg-accent-soft` | `#0066cc` / `#0071e3` / `#edf4fd` | `#6aaeff` / `#4c9aff` / `#14243a` |
+| Primary button | `bg-cta text-on-cta` | `#171717` on white | `#f5f5f7` on near-black |
+| Status | `verified`, `warning`, `danger` (text, `-fill`, `-soft`) | AA text inks | AA text inks |
 
-Dark mode is a first-class theme (`:root[data-theme="dark"]`). Every component must look
-deliberate in both; test with the theme toggle.
+`--muted` was darkened from the brief's `#858585` to `#626262` so secondary text passes 4.5:1
+on both the panel and the recessed grey. Accent text uses `#0066cc` (not the `#0071e3` fill)
+for the same reason.
+
+Radius: workspace panels 16px, controls 10px, chips 6px. Elevation: none on panels; a soft
+shadow only on floating layers (menus, dialogs, the command palette).
 
 ## 3. Type
 
-- **Geist** (UI, `font-sans`), **Sora** (display, `font-display`: page titles, tile titles,
-  figures), **Geist Mono** (`font-mono`: identifiers, YAML, SQL, query IDs).
-- Page title 26–30px Sora semibold, tracking −0.025em. Tile title 15px Sora semibold.
-  Body 14–14.5px Geist. Labels 12–13px. Eyebrows 11px uppercase, tracking 0.12–0.14em, muted.
-- Figures always carry context: a big number sits next to a sentence that says what it means
-  ("4 incidents are open, 2 critical"). No oversized numbers without a label.
-- `tnum` (tabular figures) on every number that can change.
+One family: **Geist** for everything, **Geist Mono** for identifiers, YAML, SQL and query IDs.
 
-## 4. Layout
-
-- `PageContainer` (max 1320px, or `wide` 1600px for the graph) and `PageHeader` from
-  `components/ui/primitives.tsx`. `PageHeader` derives breadcrumbs, the title (Guided or
-  Expert wording), the description and the "Why it matters" line from `lib/nav.ts`. Pass
-  props only to override.
-- Bento grids of `Tile`s (`components/ui/canvas.tsx`), 16px gaps. Avoid repeating identical
-  cards; vary tile size by importance. No cards inside cards: use `bg-recessed` wells.
-- End every page with `NextSteps` that link to the next journey stage.
-- Responsive: 360, 390, 430, 768, 1024, 1280, 1440 and 1920px. Zero horizontal overflow.
-  Touch targets of 44px on phones.
-
-## 5. Experience levels
-
-`useExperience()` from `lib/experience.ts` returns `{ mode, guided, expert }`. Both levels
-read the same live data.
-
-| Guided (default) | Expert |
+| Role | Size |
 |---|---|
-| Plain titles (`PageDef.title`), "Why it matters" lines | Technical titles (`expertTitle`) |
-| `GuidedNote` callouts, `Term` explanations lead with plain text | `Term` opens on the technical detail |
-| `Evidence` panels collapsed | `Evidence` panels open |
-| Simplified visuals and recommended next actions | Ontology classes, RDF/OWL/SHACL, Ossie YAML, SQL, query IDs, advanced graph controls |
+| Overview headline | 40 / 52 / 58px, semibold, tracking −0.045em |
+| Page title (`PageHeader`) | 30px, 38px from `sm` (compact: 26 / 30px) |
+| Section heading | 22–28px |
+| Component title (`Tile`, `Panel`) | 17px |
+| Body | 15–16px, line-height 1.55 |
+| Secondary | 13–14px |
+| Metadata | 12px |
 
-Helpers: `GuidedOnly`, `ExpertOnly`, `ByMode`, `GuidedNote`, `Term`, `Evidence`.
+No uppercase tracked eyebrows. Labels are sentence case, 12–13px medium, muted. Numbers that
+change use `tnum`.
 
-## 6. Glossary terms
+## 4. Layout and navigation
 
-Wrap technical words with `<Term id="semantic-view">Semantic View</Term>`. Definitions live
-in `lib/glossary.ts` (plain sentence, real example, technical detail, link). Add a term there
-rather than writing ad-hoc tooltips.
+- **Sidebar** (`components/shell/AppShell.tsx`): 244px, collapsible to a 60px icon rail with
+  ⌘\ / Ctrl+\; the choice persists in `localStorage["revora.sidebar"]`. Groups follow
+  `lib/nav.ts`: Workspace, Ontology, Semantic Studio, Snowflake, Governance. The active page
+  has a hover-wash background, a 2px accent bar and `aria-current="page"`. Search, the guided
+  tour and appearance sit in the sidebar.
+- **Toolbar**: sticky, 56px. Breadcrumb (area › page), the live/fixture indicator, the
+  Guided/Expert switch and the account link. The window scrolls; `scroll-padding-top: 72px`
+  keeps anchored content clear of the toolbar.
+- **Mobile** (< 1024px): a menu button opens the same navigation as a modal drawer with a focus
+  trap; Escape closes it and returns focus.
+- **Page frame**: `PageContainer` (max 1240px, `wide` 1680px) and `PageHeader` (title,
+  one-sentence description, "About this view"). Icons are lucide, one per page, shared by the
+  sidebar and the command palette (`components/shell/icons.ts`).
+- Responsive targets: 320, 390, 768, 1024, 1280, 1440, 1920px. No horizontal overflow; 44px
+  touch targets on phones.
+
+## 5. Progressive disclosure
+
+| Level | Where it lives |
+|---|---|
+| Immediate | Page title, one-sentence description, the primary visual |
+| Contextual | `Clamp` (two lines, "More"), `GuidedNote` ("How to read this", collapsed, Guided only), "About this view" popover, `Term` glossary popovers |
+| Technical evidence | `Evidence` disclosures (open by default in Expert), code viewers, query IDs, proofs |
+
+## 6. Experience levels
+
+`useExperience()` returns `{ mode, guided, expert }`. Both levels read the same live data.
+Guided does **not** mean more paragraphs: it means plain titles, collapsed hints and plain
+first lines in `Term`. Expert means technical titles (`expertTitle`), open evidence, file
+paths and advanced graph controls.
 
 ## 7. Motion
 
-`motion/react` with the presets from `useMotionPresets()` (spring for layout and selection,
-`fade` for content). Use motion to explain: page transitions, number count-ups
-(`AnimatedNumber`), shared-layout tab indicators, relationship paths drawing along their
-route, impact propagating hop by hop, and inspector panels sliding in. Everything respects
-`prefers-reduced-motion`. No decorative floating objects. Loading states are shaped
-skeletons (`Skeleton`, `.rv-skeleton`), not spinners.
+`motion/react` with `useMotionPresets()`. Hover 100–150ms, controls 150–200ms, drawers and
+disclosures 200–300ms. Motion explains state (stage opening, impact path drawing, numbers
+counting up); nothing floats for decoration. Everything respects `prefers-reduced-motion`.
+Loading states are shaped skeletons.
 
 ## 8. Components
 
-`components/ui/canvas.tsx`: `Tile`, `Reveal`, `Term`, `Evidence`, `GuidedNote`,
-`GuidedOnly`/`ExpertOnly`/`ByMode`, `NextSteps`, `ExperienceSwitch`, `Segmented`,
-`AnimatedNumber`, `severityFill`/`severityInk`.
-`components/ui/primitives.tsx`: `PageHeader`, `PageContainer`, `Panel`, `Chip`, `Stat`,
-`Button`, `Skeleton`, `LoadingBlock`, `EmptyState`, `Mono`.
-`components/ui/states.tsx`: `ErrorState` (real backend error codes, never replaced by
-fixture data), `ProvenanceBar`.
+- `components/ui/canvas.tsx`: `Tile`, `Reveal`, `Term`, `Evidence`, `GuidedNote`,
+  `GuidedOnly` / `ExpertOnly` / `ByMode`, `NextSteps`, `ExperienceSwitch`, `Segmented`,
+  `AnimatedNumber`.
+- `components/ui/primitives.tsx`: `PageHeader`, `AboutView`, `Clamp`, `PageContainer`,
+  `Panel`, `Chip`, `Stat`, `Button`, `Skeleton`, `LoadingBlock`, `EmptyState`, `Mono`.
+- `components/studio/shared.tsx`: `CodeView` (file header, YAML highlighting, line numbers,
+  copy, expand).
+- `components/ui/states.tsx`: `ErrorState` (real backend error codes, never replaced by
+  fixture data) and `ProvenanceBar`.
 
 ## 9. Accessibility
 
-WCAG 2.2 AA intent: 4.5:1 text contrast, visible focus (`--focus` ring), keyboard paths for
-every interaction (graph nodes are focusable, Enter selects, Escape clears), landmarks and
-headings in order, `aria-live` for asynchronous results, colour never the only signal.
-Axe runs in `e2e/a11y.spec.ts`.
+WCAG 2.2 AA: 4.5:1 text contrast in both themes, a visible focus ring, keyboard paths for
+every interaction, ordered landmarks and headings, `aria-live` for asynchronous results,
+`aria-expanded` on every disclosure, and colour never the only signal. Axe runs in unit tests
+and in `e2e/a11y.spec.ts` for every route in light and dark.
 
 ## 10. Onboarding
 
 `components/onboarding/Tour.tsx`: an optional, non-blocking coach card. Pages mark the live
-element each step explains with `data-tour`: `posture` (Overview), `graph` (Explore),
-`impact` (Investigate), `models` (Semantic Studio), `reconciliation` (Governance).
+element each step explains with `data-tour`: `posture` (Overview), `graph` (Relationships),
+`impact` (Impact Analysis), `models` (Models), `reconciliation` (Trust Centre).

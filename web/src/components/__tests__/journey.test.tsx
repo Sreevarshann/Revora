@@ -76,7 +76,7 @@ describe("Snowflake journey page", () => {
     const user = userEvent.setup();
     renderWithQuery(<Journey />);
     const stages = await screen.findByRole("list", { name: "From source tables to a governed metric" });
-    expect(within(stages).getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+    expect(within(stages).getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.replace(/^Stage \d+/, ""))).toEqual([
       "Source tables",
       "Data contract",
       "Ontology mapping",
@@ -86,18 +86,33 @@ describe("Snowflake journey page", () => {
       "Reconciliation against CORE",
       "Query evidence and provenance",
     ]);
+    // One stage is open at a time; the first opens on arrival and each stage is a disclosure.
+    const stage = (n: number) => within(stages).getByRole("button", { name: new RegExp(`^Stage ${n}`) });
+    expect(stage(1)).toHaveAttribute("aria-expanded", "true");
+    expect(stage(2)).toHaveAttribute("aria-expanded", "false");
     await user.click(screen.getByRole("radio", { name: "critical incidents" }));
+    await user.click(stage(4));
+    expect(stage(1)).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByLabelText("Ossie metric expression")).toHaveTextContent(critical.expression);
+    await user.click(stage(5));
     expect(await screen.findByText(/identical to the Ossie definition/)).toBeInTheDocument();
+    await user.click(stage(3));
     expect(screen.getByText("rev:severity")).toBeInTheDocument();
+    await user.click(stage(7));
     expect(await screen.findByText("agree")).toBeInTheDocument();
+    await user.click(stage(8));
     expect(screen.getByText("01native")).toBeInTheDocument();
     expect(screen.getByText("01core")).toBeInTheDocument();
+    // "Next" moves through the sequence
+    await user.click(stage(2));
+    await user.click(screen.getByRole("button", { name: /Next: Ontology mapping/ }));
+    expect(stage(3)).toHaveAttribute("aria-expanded", "true");
   });
 
   it("has no detectable accessibility violations", async () => {
     mockFetch(routes);
     const { container } = renderWithQuery(<Journey />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Stage 8/ }));
     await screen.findByText("01native");
     const r = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);

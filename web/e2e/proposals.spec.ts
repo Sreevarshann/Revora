@@ -13,7 +13,7 @@ const studio = (base: string) => `${base}/studio?model=${encodeURIComponent(MODE
 test("an editor proposes a version, sees it under Changes with a correct summary, and exports the exact YAML", async ({ page, request }) => {
   const marker = `e2e-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
   await page.goto(studio(EDITOR_URL));
-  await page.getByRole("tab", { name: "Try an edit" }).click();
+  await page.getByRole("tab", { name: "Propose a change" }).click();
   const editor = page.getByLabel("Ossie YAML");
   const original = await editor.inputValue();
   expect(original).toContain("Number of incidents.");
@@ -72,7 +72,7 @@ test("an invalid edit is refused and nothing is stored", async ({ page, request 
   // Other tests write proposals to the same backend in parallel, so look for this test's own marker.
   const marker = `broken-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
   await page.goto(studio(EDITOR_URL));
-  await page.getByRole("tab", { name: "Try an edit" }).click();
+  await page.getByRole("tab", { name: "Propose a change" }).click();
   await page.getByLabel("Ossie YAML").fill("semantic_model:\n  - name: BROKEN\n    datasets: not-a-list\n");
   await page.getByLabel("Why this change?").fill(marker);
   await page.getByRole("button", { name: "Propose this version" }).click();
@@ -83,7 +83,7 @@ test("an invalid edit is refused and nothing is stored", async ({ page, request 
 
 test("an analyst is refused with the required role named, and nothing is stored", async ({ page }) => {
   await page.goto(studio(""));
-  await page.getByRole("tab", { name: "Try an edit" }).click();
+  await page.getByRole("tab", { name: "Propose a change" }).click();
   const editor = page.getByLabel("Ossie YAML");
   await editor.fill((await editor.inputValue()).replace("Number of incidents.", "Analyst edit."));
   await page.getByRole("button", { name: "Propose this version" }).click();

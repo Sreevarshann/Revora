@@ -60,21 +60,21 @@ test("an entity can be selected, inspected and left with the keyboard", async ({
 
 test("Studio tabs follow the ARIA tabs pattern", async ({ page }) => {
   await page.goto("/studio");
-  await expect(page.getByRole("tab", { name: "Contains" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Definition" })).toBeVisible();
   await tabTo(page, (el) => el.role === "tab");
-  await expect(page.getByRole("tab", { name: "Contains" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Definition" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: /Valid\?/ })).toBeFocused();
-  await expect(page.getByRole("tab", { name: /Valid\?/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Validation" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Validation" })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("End");
-  await expect(page.getByRole("tab", { name: "Try an edit" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Propose a change" })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("tabpanel")).toBeFocused();
 });
 
 test("a proposal can be written, submitted and reviewed with the keyboard (editor)", async ({ page }) => {
   await page.goto(`${EDITOR_URL}/studio?model=git%3Asemantic%2Fservice_health_v2.ossie.yaml`);
-  await expect(page.getByRole("tab", { name: "Contains" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Definition" })).toBeVisible();
   await tabTo(page, (el) => el.role === "tab");
   await page.keyboard.press("End");
   await tabTo(page, (el) => el.tag === "TEXTAREA", 10);

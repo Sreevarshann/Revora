@@ -34,7 +34,7 @@ async function shot(page: Page, name: string, opts: { scrollTo?: string; click?:
 }
 
 const PAGES: { name: string; path: string; wait: string; scrollTo?: string; click?: string; theme?: "light" | "dark"; mode?: "guided" | "expert" }[] = [
-  { name: "01-overview", path: "/", wait: "Three technologies, one shared meaning" },
+  { name: "01-overview", path: "/", wait: "Trusted meaning." },
   { name: "02-ontology-lab-taxonomy", path: "/ontology", wait: "Including every subclass", scrollTo: "#taxonomy" },
   { name: "03-ontology-lab-reasoning", path: "/ontology", wait: "Inferred · derived by the rules", scrollTo: "#reasoning" },
   { name: "04-ontology-lab-shacl", path: "/ontology", wait: "Does not conform", scrollTo: "#shacl", click: "button:has-text('An application loses its owner')" },
@@ -42,7 +42,7 @@ const PAGES: { name: string; path: string; wait: string; scrollTo?: string; clic
   { name: "06-impact", path: "/intelligence?entity=Incident%3AINC002", wait: "Orion Identity" },
   { name: "07-ossie-studio", path: "/studio", wait: "SERVICE_HEALTH_V2" },
   { name: "08-ossie-interop", path: "/studio/interop", wait: "5 / 4 / 2 / 3", click: "[role=radio]:has-text('Model-level')" },
-  { name: "09-snowflake-journey", path: "/snowflake", wait: "identical to the Ossie definition" },
+  { name: "09-snowflake-journey", path: "/snowflake", wait: "identical to the Ossie definition", click: "button:has-text('Native Snowflake Semantic View')" },
   { name: "10-trust-centre", path: "/governance", wait: "All 8 governed metrics agree" },
   { name: "11-ontology-lab-dark-expert", path: "/ontology", wait: "Including every subclass", scrollTo: "#triples", theme: "dark", mode: "expert" },
 ];
@@ -59,5 +59,5 @@ test("screenshot 12-phone-overview", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await prepare(page, "light");
   await page.goto("/");
-  await shot(page, "12-phone-overview", { wait: "Three technologies, one shared meaning" });
+  await shot(page, "12-phone-overview", { wait: "Trusted meaning." });
 });

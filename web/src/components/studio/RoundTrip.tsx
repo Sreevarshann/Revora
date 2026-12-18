@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import { useCompare, useModelLibrary, useRoundTrip } from "@/lib/api/hooks";
 import type { CompareRequest, ModelEntry, RoundTrip } from "@/lib/api/types";
 
-import { AnimatedNumber, Evidence, GuidedNote, Segmented, Term, Tile, useMotionPresets } from "../ui/canvas";
+import { AnimatedNumber, Evidence, Segmented, Tile, useMotionPresets } from "../ui/canvas";
 import { cx } from "../ui/cx";
 import { Button, Chip, LoadingBlock, PageContainer, PageHeader } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
@@ -85,7 +85,7 @@ function TestList({ tests }: { tests: Test[] }) {
   return (
     <ul className="space-y-1">
       {tests.map((t) => (
-        <li key={t.test_id} className="flex min-w-0 items-start gap-1.5 text-[12.5px]">
+        <li key={t.test_id} className="flex min-w-0 items-start gap-1.5 text-[13.5px]">
           <StatusIcon status={t.status} />
           <span className="min-w-0 text-body">{t.name}</span>
         </li>
@@ -99,9 +99,9 @@ function TestDetails({ tests }: { tests: Test[] }) {
     <ul className="space-y-2">
       {tests.map((t) => (
         <li key={t.test_id} className="min-w-0">
-          <p className="text-[12px] font-medium text-ink"><span className="font-mono text-muted">{t.test_id}</span> {t.name} · {t.status}</p>
+          <p className="text-[13px] font-medium text-ink"><span className="font-mono text-muted">{t.test_id}</span> {t.name} · {t.status}</p>
           {t.detail && (
-            <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-[10px] bg-panel p-2 font-mono text-[11px] leading-relaxed text-body">{t.detail}</pre>
+            <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-[10px] bg-panel p-2 font-mono text-[12px] leading-relaxed text-body">{t.detail}</pre>
           )}
         </li>
       ))}
@@ -142,15 +142,15 @@ function Journey({ data }: { data: RoundTrip }) {
                   {j.icon}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Stage {j.step}</p>
-                  <h3 className="font-display text-[15px] font-semibold leading-snug text-ink">{j.title}</h3>
+                  <p className="text-[13px] font-medium text-muted">Stage {j.step}</p>
+                  <h3 className="font-display text-[16px] font-semibold leading-snug text-ink">{j.title}</h3>
                 </div>
               </div>
-              <p className="mt-2.5 text-[13px] leading-relaxed text-body">{j.plain}</p>
+              <p className="mt-2.5 text-[14px] leading-relaxed text-body">{j.plain}</p>
               <div className="mt-2.5"><StatePill s={s} /></div>
               <div className="mt-2.5 flex-1"><TestList tests={s.tests} /></div>
               <Evidence className="mt-3" title="Test details" summary={`${s.tests.length} tests`}>
-                <p className="mb-2 text-[12px] text-muted">{j.technical}</p>
+                <p className="mb-2 text-[13px] text-muted">{j.technical}</p>
                 <TestDetails tests={s.tests} />
               </Evidence>
             </div>
@@ -205,7 +205,7 @@ function Differences({ data }: { data: RoundTrip }) {
   if (!current) return null;
   return (
     <Tile title="What changed on the way?" icon={<FileDiff size={15} />}>
-      <p className="max-w-3xl text-[13px] leading-relaxed text-body">
+      <p className="max-w-3xl text-[14px] leading-relaxed text-body">
         Compare where the journey started with what Snowflake gave back. Formatting and Snowflake-only details may differ; what matters is that every metric still
         means the same thing.
       </p>
@@ -224,7 +224,7 @@ function Differences({ data }: { data: RoundTrip }) {
           {cmp.isPending ? "Comparing…" : "Show the differences"}
         </Button>
       </div>
-      <p className="mt-1.5 break-all font-mono text-[11.5px] text-muted">{current.hint}</p>
+      <p className="mt-1.5 break-all font-mono text-[12.5px] text-muted">{current.hint}</p>
       {cmp.error && <div className="mt-3"><ErrorState error={cmp.error} compact /></div>}
       {cmp.data && <div className="mt-4"><CompareResult key={run} r={cmp.data} /></div>}
     </Tile>
@@ -240,26 +240,22 @@ export function RoundTripLab() {
     <PageContainer>
       <PageHeader />
       <div className="space-y-5">
-        <GuidedNote title="Why this matters">
-          A definition is only useful if it means the same thing everywhere. This page follows one model from Git into Snowflake and back, and
-          shows the evidence that nothing was lost: a <Term id="round-trip">round-trip</Term>.
-        </GuidedNote>
         {q.isLoading && <LoadingBlock rows={6} label="Loading round-trip evidence" />}
         {q.error && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
         {d && v && (
           <>
-            <Tile accent eyebrow="Verdict" title={v.headline} icon={v.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}>
+            <Tile eyebrow="Verdict" title={v.headline} icon={v.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}>
               <div aria-live="polite" className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <p className="flex items-baseline gap-2">
                   <span className="font-display text-[30px] font-semibold leading-none tracking-[-0.03em] text-ink">
                     <AnimatedNumber value={d.passed} />/<span className="tnum">{d.total}</span>
                   </span>
-                  <span className="text-[13px] text-muted">checks passed in Snowflake</span>
+                  <span className="text-[14px] text-muted">checks passed in Snowflake</span>
                 </p>
                 <Chip tone={v.ok ? "verified" : "warning"}>{d.verdict}</Chip>
-                <span className="font-mono text-[12px] text-muted">batch {d.batch_version}</span>
+                <span className="font-mono text-[13px] text-muted">batch {d.batch_version}</span>
               </div>
-              <p className="mt-3 max-w-3xl text-[12.5px] leading-relaxed text-muted">{d.scope}</p>
+              <p className="mt-3 max-w-3xl text-[13.5px] leading-relaxed text-muted">{d.scope}</p>
               <Evidence className="mt-3" title="Where this evidence comes from" summary={d.evidence_origin ?? "none"}>
                 <p>Evidence origin: <span className="font-mono text-ink">{d.evidence_origin ?? "none"}</span></p>
                 {d.note && <p className="mt-1 text-muted">{d.note}</p>}
@@ -276,10 +272,10 @@ export function RoundTripLab() {
               <div className="flex flex-wrap items-start gap-3 rounded-[16px] border border-hairline bg-panel p-4 shadow-[var(--shadow-1)]">
                 <ShieldCheck size={18} aria-hidden className={cx("mt-0.5 shrink-0", baseline.state === "pass" ? "text-verified" : "text-danger")} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13.5px] font-medium text-ink">
+                  <p className="text-[14.5px] font-medium text-ink">
                     {baseline.state === "pass" ? "The protected production view was not touched." : "The protected production view check did not pass."}
                   </p>
-                  <p className="mt-0.5 text-[12.5px] text-muted">The test ran in a separate schema; the reference semantic view is compared before and after.</p>
+                  <p className="mt-0.5 text-[13.5px] text-muted">The test ran in a separate schema; the reference semantic view is compared before and after.</p>
                 </div>
                 <StatePill s={baseline} />
               </div>
@@ -288,13 +284,13 @@ export function RoundTripLab() {
             <Differences data={d} />
 
             <Tile title="Known limits">
-              <ul className="list-disc space-y-1 pl-5 text-[13px] text-body">
+              <ul className="list-disc space-y-1 pl-5 text-[14px] text-body">
                 {d.known_incompatibilities.map((k) => <li key={k}>{k}</li>)}
               </ul>
             </Tile>
 
             {d.source_model_id && (
-              <Link href={`/studio?model=${encodeURIComponent(d.source_model_id)}`} className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent hover:underline sm:min-h-0">
+              <Link href={`/studio?model=${encodeURIComponent(d.source_model_id)}`} className="inline-flex min-h-11 items-center text-[14px] font-medium text-accent hover:underline sm:min-h-0">
                 Inspect the source model →
               </Link>
             )}

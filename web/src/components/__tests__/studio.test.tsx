@@ -180,14 +180,16 @@ describe("studio page", () => {
     });
     renderWithQuery(<Studio />);
     expect(await screen.findByText(/describes 2 datasets with 9 fields, joined by 1 relationship, and defines 4 metrics/)).toBeInTheDocument();
-    // the diagram uses the governed model's unresolved-incidents definition, read from Git
+    // the diagram uses the governed model's unresolved-incidents definition, read from Git; it sits behind a disclosure
+    expect(screen.queryByRole("heading", { name: "Unresolved incidents" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /How one definition reaches every system/ }));
     expect(await screen.findByRole("heading", { name: "Unresolved incidents" })).toBeInTheDocument();
     expect(screen.getByText("Incidents whose status is not RESOLVED or CLOSED.")).toBeInTheDocument();
     expect(screen.getByText("No Snowflake copy found")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Model at a glance" })).toHaveTextContent("4 metrics");
     expect(screen.getByRole("navigation", { name: "Model library" })).toHaveAttribute("data-tour", "models");
     const git = screen.getByRole("button", { name: /SERVICE_HEALTH_V2/ });
-    expect(git).toHaveTextContent("semantic/service_health_v2.ossie.yaml");
+    expect(git).toHaveAttribute("title", expect.stringContaining("semantic/service_health_v2.ossie.yaml"));
     await userEvent.click(git);
     expect(push).toHaveBeenCalledWith("/studio?model=git%3Asemantic%2Fservice_health_v2.ossie.yaml", { scroll: false });
     expect(screen.getByRole("link", { name: /Verify the numbers/ })).toHaveAttribute("href", "/governance");

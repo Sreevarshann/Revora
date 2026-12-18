@@ -18,12 +18,12 @@ function SeverityIcon({ severity }: { severity: string }) {
 /** One result: a plain sentence first, then the rule's own message, then the technical identifiers. */
 function ResultLine({ r, showNode }: { r: ShaclResult; showNode: boolean }) {
   return (
-    <li className="flex gap-2.5 rounded-[14px] border border-hairline bg-panel px-3.5 py-3 text-[12.5px]">
+    <li className="flex gap-2.5 rounded-[14px] border border-hairline bg-panel px-3.5 py-3 text-[13.5px]">
       <SeverityIcon severity={r.severity} />
       <div className="min-w-0 flex-1">
-        <p className="text-[13.5px] font-medium text-ink">{shaclPlain(r, showNode ? undefined : "This entity")}</p>
+        <p className="text-[14.5px] font-medium text-ink">{shaclPlain(r, showNode ? undefined : "This entity")}</p>
         <p className="mt-1 text-body"><span className="text-muted">Rule: </span>{r.message}</p>
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-muted">
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[12px] text-muted">
           {showNode && (r.node_id
             ? <Link className="rounded text-accent hover:underline" href={`/explorer?entity=${encodeURIComponent(r.node_id)}`}>{r.node_id}</Link>
             : <span className="break-all">{r.focus_node}</span>)}
@@ -46,7 +46,7 @@ export function NodeConstraints({ nodeId }: { nodeId: string }) {
   const mine = q.data.results.filter((r) => r.node_id === nodeId);
   if (mine.length === 0)
     return (
-      <p className="flex items-center gap-1.5 text-[12.5px] text-verified">
+      <p className="flex items-center gap-1.5 text-[13.5px] text-verified">
         <CircleCheck size={14} aria-hidden /> Passes every SHACL shape that targets it.
       </p>
     );
@@ -76,10 +76,10 @@ export function ShaclReportView() {
       <ProvenanceBar provenance={r.provenance} compact />
       <ShaclSummary report={r} />
       {r.results.length === 0
-        ? <p className="flex items-center gap-1.5 text-[13.5px] text-verified"><CircleCheck size={15} aria-hidden /> No violations or warnings: every entity follows every rule.</p>
+        ? <p className="flex items-center gap-1.5 text-[14.5px] text-verified"><CircleCheck size={15} aria-hidden /> No violations or warnings: every entity follows every rule.</p>
         : <ul className="space-y-2" aria-label="SHACL results">{r.results.map((x, i) => <ResultLine key={i} r={x} showNode />)}</ul>}
-      {r.truncated && <p className="text-[12px] text-warning">Showing {r.results.length} of {r.total_results} results.</p>}
-      <p className="text-[12px] leading-relaxed text-muted">
+      {r.truncated && <p className="text-[13px] text-warning">Showing {r.results.length} of {r.total_results} results.</p>}
+      <p className="text-[13px] leading-relaxed text-muted">
         <Chip className="mr-1.5">{r.engine}</Chip>{r.method} Shapes: <span className="font-mono">{r.shapes_source}</span>.
       </p>
     </div>

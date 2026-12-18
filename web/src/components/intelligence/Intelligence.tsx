@@ -10,8 +10,9 @@ import type { ApplicationHealth, DepartmentExposure, EntityRef, GraphOut, Incide
 import { useExperience } from "@/lib/experience";
 import { visualFor } from "@/lib/graph/visual";
 
-import { AnimatedNumber, ExpertOnly, GuidedNote, NextSteps, Reveal, Term, Tile, severityFill, severityInk } from "../ui/canvas";
+import { AnimatedNumber, ExpertOnly, GuidedNote, NextSteps, Reveal, Tile, severityFill, severityInk } from "../ui/canvas";
 import { Button, Chip, EmptyState, LoadingBlock, PageContainer, PageHeader, Skeleton, Stat } from "../ui/primitives";
+import { cx } from "../ui/cx";
 import { ErrorState, ProvenanceBar } from "../ui/states";
 import { EvidenceChips, EvidenceRail } from "./EvidenceRail";
 import { ImpactDiagram } from "./ImpactDiagram";
@@ -41,14 +42,14 @@ function listOf(parts: ReactNode[]): ReactNode {
 }
 
 function RefList({ items, empty, onPick }: { items: EntityRef[]; empty: string; onPick: (id: string) => void }) {
-  if (!items.length) return <p className="text-[12.5px] text-muted">{empty}</p>;
+  if (!items.length) return <p className="text-[13.5px] text-muted">{empty}</p>;
   return (
     <ul className="space-y-1">
       {items.map((r) => {
         const v = visualFor(r.class_name);
         const investigable = insightKind(r.class_name) != null;
         return (
-          <li key={r.id} className="flex min-w-0 items-center gap-2 text-[13px]">
+          <li key={r.id} className="flex min-w-0 items-center gap-2 text-[14px]">
             <span aria-hidden className="w-4 shrink-0 text-center" style={{ color: v.hue }}>{v.glyph}</span>
             {investigable ? (
               <button type="button" onClick={() => onPick(r.id)} className="min-w-0 truncate text-left text-ink hover:text-accent hover:underline">{r.label}</button>
@@ -65,8 +66,8 @@ function RefList({ items, empty, onPick }: { items: EntityRef[]; empty: string; 
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-[14px] bg-recessed/70 px-3.5 py-3">
-      <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{title}</h3>
+    <div className="min-w-0 border-t border-hairline pt-3">
+      <h3 className="mb-1.5 text-[13px] font-medium text-muted">{title}</h3>
       {children}
     </div>
   );
@@ -146,13 +147,9 @@ function Numbers({ kind, d }: { kind: InsightKind; d: AnyInsight }) {
     );
   }
   return (
-    <Tile title="The numbers" icon={<Scale size={15} />}>
-      <dl className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(120px,1fr))]">{stats}</dl>
-      <p className="mt-4 text-[12.5px] leading-relaxed text-muted">
-        This is an <Term id="impact">impact analysis</Term>: counts follow recorded relationships only. “Unresolved” uses the{" "}
-        <Term id="governed-metric">governed metric</Term> definition, so it matches every other page.
-      </p>
-    </Tile>
+    <section aria-label="The numbers" className="border-y border-hairline py-5">
+      <dl className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(120px,1fr))]">{stats}</dl>
+    </section>
   );
 }
 
@@ -163,25 +160,25 @@ function WhyPanel({ trace, kind, selected, onPick, onClear }: { trace: Trace; ki
   const n = selected ? trace.nodes.get(selected) : null;
   const chain = n ? chainTo(trace, n.id) : [];
   return (
-    <div role="region" aria-label="Why it is affected" aria-live="polite" className="mt-4 rounded-[14px] border border-hairline bg-recessed/70 px-4 py-3.5">
+    <div role="region" aria-label="Why it is affected" aria-live="polite" className={cx("mt-4 rounded-[12px]", n ? "border border-hairline bg-recessed/60 px-4 py-3.5" : "px-1")}>
       {!n ? (
-        <p className="flex items-start gap-2 text-[13px] text-body">
-          <Waypoints size={15} aria-hidden className="mt-0.5 shrink-0 text-accent" />
-          <span>Select any box to see, in plain words, why it is part of this picture. Press Escape to clear the selection.</span>
+        <p className="flex items-center gap-2 text-[14px] text-muted">
+          <Waypoints size={15} aria-hidden className="shrink-0 text-accent" />
+          <span>Select a box to see why it is part of the impact path.</span>
         </p>
       ) : (
         <div className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{kind === "incident" ? "Why it is affected" : "Why it is connected"}</p>
+          <p className="text-[13px] font-medium text-muted">{kind === "incident" ? "Why it is affected" : "Why it is connected"}</p>
           <p className="font-display text-[15.5px] font-medium leading-snug tracking-[-0.01em] text-ink">{whySentence(trace, n.id, kind)}</p>
           {chain.length > 0 && (
             <ol className="space-y-2 border-l-2 border-accent-fill/40 pl-3" aria-label="Recorded steps">
               {chain.map((e, i) => (
-                <li key={e.id} className="min-w-0 text-[12.5px]">
+                <li key={e.id} className="min-w-0 text-[13.5px]">
                   <p className="break-words text-body">
                     <span className="tnum mr-1.5 text-muted">{i + 1}.</span>
                     {e.statement}
                     {e.origin === "map" && <span className="text-muted"> (from the relationship map)</span>}
-                    {expert && <span className="ml-1.5 font-mono text-[11px] text-muted">{e.id}</span>}
+                    {expert && <span className="ml-1.5 font-mono text-[12px] text-muted">{e.id}</span>}
                   </p>
                   <div className="mt-1"><EvidenceChips evidence={e.evidence} /></div>
                 </li>
@@ -194,10 +191,10 @@ function WhyPanel({ trace, kind, selected, onPick, onClear }: { trace: Trace; ki
                 Investigate {n.label} <ArrowRight size={14} aria-hidden />
               </Button>
             )}
-            <Link href={explorerHref(n.id)} className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-medium text-accent hover:bg-accent-soft">
+            <Link href={explorerHref(n.id)} className="inline-flex h-9 items-center gap-1 rounded-[10px] px-3 text-[14px] font-medium text-accent hover:bg-accent-soft">
               Show in the relationship map
             </Link>
-            <button type="button" onClick={onClear} className="inline-flex h-9 items-center rounded-full px-3 text-[13px] text-muted hover:bg-recessed hover:text-ink">
+            <button type="button" onClick={onClear} className="inline-flex h-9 items-center rounded-[10px] px-3 text-[14px] text-muted hover:bg-hover hover:text-ink">
               Clear
             </button>
           </div>
@@ -226,10 +223,10 @@ function Details({ kind, d, trace, onPick }: { kind: InsightKind; d: AnyInsight;
     body = (
       <>
         <Group title="Incidents">
-          {x.incidents.length === 0 ? <p className="text-[12.5px] text-muted">None recorded.</p> : (
+          {x.incidents.length === 0 ? <p className="text-[13.5px] text-muted">None recorded.</p> : (
             <ul className="space-y-1.5">
               {x.incidents.map((i) => (
-                <li key={i.id} className="flex min-w-0 flex-wrap items-center gap-2 text-[13px]">
+                <li key={i.id} className="flex min-w-0 flex-wrap items-center gap-2 text-[14px]">
                   <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: severityFill(i.severity) }} />
                   <button type="button" onClick={() => onPick(i.id)} className="min-w-0 flex-1 truncate text-left text-ink hover:text-accent hover:underline">{i.label}</button>
                   <Chip tone={i.severity === "CRITICAL" ? "danger" : "neutral"}>{i.severity}</Chip>
@@ -240,12 +237,12 @@ function Details({ kind, d, trace, onPick }: { kind: InsightKind; d: AnyInsight;
           )}
         </Group>
         <Group title="Runs on">
-          {x.resources.length === 0 ? <p className="text-[12.5px] text-muted">No resources recorded.</p> : (
+          {x.resources.length === 0 ? <p className="text-[13.5px] text-muted">No resources recorded.</p> : (
             <ul className="space-y-1.5">
               {x.resources.map((r) => {
                 const a = (r.attributes ?? {}) as Record<string, unknown>;
                 return (
-                  <li key={r.id} className="flex min-w-0 flex-wrap items-center gap-2 text-[13px]">
+                  <li key={r.id} className="flex min-w-0 flex-wrap items-center gap-2 text-[14px]">
                     <Link href={explorerHref(r.id)} className="min-w-0 flex-1 truncate text-ink hover:text-accent hover:underline">{r.label}</Link>
                     {a.RESOURCE_TYPE != null && <Chip>{String(a.RESOURCE_TYPE).toLowerCase()}</Chip>}
                     {a.STATUS != null && <Chip>{String(a.STATUS).toLowerCase()}</Chip>}
@@ -254,13 +251,13 @@ function Details({ kind, d, trace, onPick }: { kind: InsightKind; d: AnyInsight;
               })}
             </ul>
           )}
-          <p className="mt-2 text-[11.5px] text-muted">No verified health column exists for resources, so no health score is derived.</p>
+          <p className="mt-2 text-[12.5px] text-muted">No verified health column exists for resources, so no health score is derived.</p>
         </Group>
         <Group title="Owning departments"><RefList items={x.owning_departments} empty="No owner recorded." onPick={onPick} /></Group>
         <Group title="Dependencies">
-          <p className="mb-1 text-[11.5px] text-muted">Depends on</p>
+          <p className="mb-1 text-[12.5px] text-muted">Depends on</p>
           <RefList items={x.depends_on} empty="None." onPick={onPick} />
-          <p className="mb-1 mt-3 text-[11.5px] text-muted">Depended on by</p>
+          <p className="mb-1 mt-3 text-[12.5px] text-muted">Depended on by</p>
           <RefList items={x.dependents} empty="None." onPick={onPick} />
         </Group>
       </>
@@ -270,10 +267,10 @@ function Details({ kind, d, trace, onPick }: { kind: InsightKind; d: AnyInsight;
     body = (
       <>
         <div className="min-w-0 rounded-[14px] bg-recessed/70 px-3.5 py-3 sm:col-span-2">
-          <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Applications</h3>
+          <h3 className="mb-1.5 text-[13px] font-medium text-muted">Applications</h3>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[320px] text-[13px]">
-              <thead className="text-left text-[11.5px] text-muted">
+            <table className="w-full min-w-[320px] text-[14px]">
+              <thead className="text-left text-[12.5px] text-muted">
                 <tr><th scope="col" className="pb-1 font-medium">Application</th><th scope="col" className="text-right font-medium">Incidents</th><th scope="col" className="text-right font-medium">Unresolved</th><th scope="col" className="text-right font-medium">Critical</th></tr>
               </thead>
               <tbody>
@@ -290,10 +287,10 @@ function Details({ kind, d, trace, onPick }: { kind: InsightKind; d: AnyInsight;
           </div>
         </div>
         <Group title="Critical resources">
-          {x.critical_resources.length === 0 ? <p className="text-[12.5px] text-muted">None.</p> : (
+          {x.critical_resources.length === 0 ? <p className="text-[13.5px] text-muted">None.</p> : (
             <ul className="space-y-1.5">
               {x.critical_resources.map((r) => (
-                <li key={r.id} className="text-[13px]"><Link href={explorerHref(r.id)} className="text-ink hover:text-accent hover:underline">{r.label}</Link><p className="text-[12px] text-muted">{r.reason}</p></li>
+                <li key={r.id} className="text-[14px]"><Link href={explorerHref(r.id)} className="text-ink hover:text-accent hover:underline">{r.label}</Link><p className="text-[13px] text-muted">{r.reason}</p></li>
               ))}
             </ul>
           )}
@@ -303,10 +300,10 @@ function Details({ kind, d, trace, onPick }: { kind: InsightKind; d: AnyInsight;
     );
   }
   return (
-    <Tile title="Details" icon={<BookOpen size={15} />}>
-      <div className="grid gap-3 sm:grid-cols-2">{body}</div>
+    <Tile title="Affected entities">
+      <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">{body}</div>
       {trace.unplaced.length > 0 && (
-        <p className="mt-3 text-[12px] text-muted">
+        <p className="mt-3 text-[13px] text-muted">
           Listed by this answer but not drawn, because no recorded relationship in the map links them:{" "}
           {trace.unplaced.map((r) => r.label).join(", ")}.
         </p>
@@ -354,23 +351,23 @@ function Investigation({ id, graph, onPick }: { id: string; graph: GraphOut | un
   const reached = trace.nodes.size - 1;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Reveal>
         <section aria-labelledby="investigate-subject" className="flex flex-wrap items-start gap-x-4 gap-y-3">
-          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-panel text-[20px] shadow-[var(--shadow-1)]" style={{ color: sev ? severityFill(sev) : v.hue }}>
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-[14px] border border-hairline bg-panel text-[20px]" style={{ color: sev ? severityFill(sev) : v.hue }}>
             {v.glyph}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+            <p className="text-[13px] font-medium text-muted">
               Investigating {v.label.toLowerCase()}
               <ExpertOnly> · <span className="font-mono normal-case tracking-normal">{d.subject.id}</span></ExpertOnly>
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="investigate-subject" className="font-display text-[24px] font-semibold leading-tight tracking-[-0.02em] text-ink">{d.subject.label}</h2>
+              <h2 id="investigate-subject" className="font-display text-[28px] font-semibold leading-tight tracking-[-0.03em] text-ink">{d.subject.label}</h2>
               {sev && <Chip className="!border-transparent" title="Severity"><span aria-hidden className="size-1.5 rounded-full" style={{ background: severityFill(sev) }} /><span style={{ color: severityInk(sev) }}>{sev}</span></Chip>}
               {facts?.status != null && <Chip tone={facts.unresolved ? "warning" : "verified"}>{String(facts.status)}</Chip>}
             </div>
-            <p aria-live="polite" className="mt-1.5 max-w-3xl text-[15px] leading-relaxed text-body">
+            <p aria-live="polite" className="mt-1.5 max-w-3xl text-[16px] leading-relaxed text-body">
               <Headline kind={kind} d={d} />
             </p>
             <ProvenanceBar provenance={d.provenance} compact className="mt-2" />
@@ -378,15 +375,14 @@ function Investigation({ id, graph, onPick }: { id: string; graph: GraphOut | un
         </section>
       </Reveal>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-4">
-          <Reveal index={1}>
+      <Reveal index={1}><Numbers kind={kind} d={d} /></Reveal>
+
+      {/* The impact path gets the full width: affected entities need room to be read. */}
+      <Reveal index={1}>
             <div data-tour="impact">
               <Tile
-                accent
-                icon={<Network size={15} />}
                 eyebrow={`${reached} connected ${plural(reached, "entity", "entities")}`}
-                title={kind === "incident" ? "How the impact spreads" : "What it is connected to"}
+                title={kind === "incident" ? "Impact path" : "Connections"}
                 actions={
                   <Button variant="ghost" onClick={() => setRun((r) => r + 1)} className="h-9 px-3" ariaLabel="Replay the propagation">
                     <RotateCcw size={14} aria-hidden /> Replay
@@ -402,9 +398,9 @@ function Investigation({ id, graph, onPick }: { id: string; graph: GraphOut | un
               </Tile>
             </div>
           </Reveal>
-          <Reveal index={2}><Numbers kind={kind} d={d} /></Reveal>
-          <Reveal index={3}><Details kind={kind} d={d} trace={trace} onPick={onPick} /></Reveal>
-        </div>
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <Reveal index={2} className="min-w-0"><Details kind={kind} d={d} trace={trace} onPick={onPick} /></Reveal>
         <Reveal index={2} className="min-w-0">
           <EvidenceRail paths={d.paths} mapEdges={mapEdges} calculation={d.calculation} metric={d.semantic_metric} gaps={d.data_gaps} provenance={d.provenance} />
         </Reveal>
@@ -434,14 +430,10 @@ export function Intelligence() {
   return (
     <PageContainer>
       <PageHeader />
-      <div className="space-y-5">
-        <GuidedNote title="How this works">
-          Choose something that went wrong (or an application or department). Revora follows the recorded relationships outward and shows, step by step, what is affected and why.
-        </GuidedNote>
-
-        <Tile eyebrow="Step 1" title="Choose what to investigate" icon={<Radar size={15} />}>
+      <div className="space-y-10">
+        <section aria-label="Choose what to investigate">
           <SubjectPicker incidents={incidents} graph={graph} current={subject} onPick={go} />
-        </Tile>
+        </section>
 
         {subject ? (
           <Investigation key={subject} id={subject} graph={graph.data} onPick={go} />
@@ -454,7 +446,6 @@ export function Intelligence() {
         )}
 
         <NextSteps
-          className="pt-4"
           steps={[
             ...(subject ? [{ href: explorerHref(subject), label: "Open in the relationship map", description: "See this subject among everything it connects to.", icon: <Network size={15} /> }] : []),
             { href: "/studio", label: "Check the governed definition", description: "Read how ‘unresolved incidents’ is defined once for everyone.", icon: <BookOpen size={15} /> },

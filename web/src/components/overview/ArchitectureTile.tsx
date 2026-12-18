@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 
 import { ByMode, Segmented, Tile, useMotionPresets } from "../ui/canvas";
 import { cx } from "../ui/cx";
+import { useExperience } from "@/lib/experience";
 import { Mono } from "../ui/primitives";
 
 /**
@@ -160,7 +161,8 @@ const ROWS: { label: string; nodes: NodeId[] }[] = [
   { label: "Services", nodes: ["core", "semview", "supabase", "github"] },
 ];
 
-export function ArchitectureTile({ className }: { className?: string }) {
+export function ArchitectureTile({ className, headless }: { className?: string; headless?: boolean }) {
+  const { guided } = useExperience();
   const [flow, setFlow] = useState<FlowId>("metric");
   const [selected, setSelected] = useState<NodeId>("semview");
   const { reduce } = useMotionPresets();
@@ -169,12 +171,13 @@ export function ArchitectureTile({ className }: { className?: string }) {
 
   return (
     <Tile
-      eyebrow="Architecture"
-      title={<ByMode guided="Where each part of Revora runs" expert="Components, boundaries and data flows" />}
-      icon={<Cpu size={15} />}
+      eyebrow={headless ? undefined : "Architecture"}
+      title={headless ? undefined : <ByMode guided="Where each part of Revora runs" expert="Components, boundaries and data flows" />}
+      icon={headless ? undefined : <Cpu size={15} />}
       className={className}
+      bodyClassName={headless ? "pt-6" : undefined}
     >
-      <p className="max-w-3xl text-[13.5px] leading-relaxed text-body">
+      <p className={cx("max-w-3xl text-[14.5px] leading-relaxed text-body", headless && guided && "hidden")}>
         <ByMode
           guided={<>Snowflake stores the data and computes the governed metrics. The ontology, reasoning and validation run in Revora&apos;s own Python backend. Supabase handles sign-in and saved work. Pick a flow to see which parts take part, and a part to see what it does.</>}
           expert={<>Storage, processing and semantic execution are separate. RDF, OWL 2 RL and SHACL run in the FastAPI process (rdflib, pySHACL); native metrics run in a Snowflake Semantic View; persistence is Supabase Postgres under RLS.</>}
@@ -194,7 +197,7 @@ export function ArchitectureTile({ className }: { className?: string }) {
         <div className="space-y-3" role="group" aria-label="Revora components">
           {ROWS.map((row) => (
             <div key={row.label}>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{row.label}</p>
+              <p className="mb-1.5 text-[13px] font-medium text-muted">{row.label}</p>
               <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(136px,100%),1fr))] gap-2">
                 {row.nodes.map((id) => {
                   const n = NODES[id];
@@ -228,8 +231,8 @@ export function ArchitectureTile({ className }: { className?: string }) {
                         )}
                         <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-[8px] bg-recessed text-ink">{n.icon}</span>
                         <span className="min-w-0">
-                          <span className="block text-[13px] font-medium leading-snug text-ink">{n.title}</span>
-                          <span className="block text-[11.5px] text-muted">{KIND_LABEL[n.kind]}</span>
+                          <span className="block text-[14px] font-medium leading-snug text-ink">{n.title}</span>
+                          <span className="block text-[12.5px] text-muted">{KIND_LABEL[n.kind]}</span>
                           <span className="sr-only">{inFlow ? `, step ${order + 1} of the ${active.label} flow` : ", not in this flow"}</span>
                         </span>
                       </button>
@@ -243,21 +246,21 @@ export function ArchitectureTile({ className }: { className?: string }) {
 
         <div className="space-y-3">
           <section aria-label={`${active.label} flow`} className="rounded-[16px] bg-recessed p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{active.label}: step by step</p>
+            <p className="text-[13px] font-medium text-muted">{active.label}: step by step</p>
             <ol className="mt-2 space-y-1.5">
               {active.steps.map((s, i) => (
-                <li key={s} className="flex gap-2 text-[13px] leading-snug text-body">
-                  <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full bg-panel font-mono text-[11px] text-ink">{i + 1}</span>
+                <li key={s} className="flex gap-2 text-[14px] leading-snug text-body">
+                  <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full bg-panel font-mono text-[12px] text-ink">{i + 1}</span>
                   <span>{s}</span>
                 </li>
               ))}
             </ol>
           </section>
           <section aria-live="polite" aria-label={`About ${node.title}`} className="rounded-[16px] border border-hairline p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{KIND_LABEL[node.kind]} · {node.where}</p>
-            <h3 className="mt-0.5 font-display text-[14px] font-semibold text-ink">{node.title}</h3>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-body">{node.does}</p>
-            {node.doesNot && <p className="mt-1.5 text-[12.5px] text-muted">{node.doesNot}</p>}
+            <p className="text-[13px] font-medium text-muted">{KIND_LABEL[node.kind]} · {node.where}</p>
+            <h3 className="mt-0.5 font-display text-[15px] font-semibold text-ink">{node.title}</h3>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-body">{node.does}</p>
+            {node.doesNot && <p className="mt-1.5 text-[13.5px] text-muted">{node.doesNot}</p>}
             <ExpertFiles files={node.files} />
           </section>
         </div>

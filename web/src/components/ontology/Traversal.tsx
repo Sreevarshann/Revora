@@ -67,7 +67,7 @@ export function TraversalChapter() {
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {counts.map((c) => (
                 <div key={c.label} className="rounded-[14px] bg-recessed p-3">
-                  <dt className="text-[12px] text-muted">{c.label}</dt>
+                  <dt className="text-[13px] text-muted">{c.label}</dt>
                   <dd className="tnum mt-0.5 font-display text-[22px] font-semibold text-ink">{c.n}</dd>
                 </div>
               ))}
@@ -86,7 +86,7 @@ export function TraversalChapter() {
                           initial={reduce ? false : { opacity: 0, x: -8 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ duration: 0.3, delay: reduce ? 0 : 0.12 * si + 0.05 * pi }}
-                          className="flex items-center gap-1.5 text-[13px]"
+                          className="flex items-center gap-1.5 text-[14px]"
                         >
                           {si === 0 && (
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-panel py-1 pl-1 pr-2.5 shadow-[var(--shadow-1)]">
@@ -94,7 +94,7 @@ export function TraversalChapter() {
                             </span>
                           )}
                           <span className="inline-flex items-center gap-1 text-muted">
-                            <ArrowRight size={13} aria-hidden /> <span className="text-[12px]">{s.statement.match(/—(.+?)→/)?.[1] ?? "links to"}</span> <ArrowRight size={13} aria-hidden />
+                            <ArrowRight size={13} aria-hidden /> <span className="text-[13px]">{s.statement.match(/—(.+?)→/)?.[1] ?? "links to"}</span> <ArrowRight size={13} aria-hidden />
                           </span>
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-panel py-1 pl-1 pr-2.5 font-medium text-ink shadow-[var(--shadow-1)]">
                             <ClassBadge cls={toCls} size={22} /> {s.statement.split("→ ").pop()?.replace(/\s*\(\w+\)$/, "") ?? localId(s.to)}
@@ -106,7 +106,8 @@ export function TraversalChapter() {
                   <p className="mt-2 flex flex-wrap gap-1.5">
                     {[...new Set(p.steps.flatMap((s) => s.evidence.map((e) => e.source + (e.detail ? ` · ${e.detail}` : ""))))].map((e) => (
                       <Chip key={e}>
-                        <Mono>{e}</Mono>
+                        {/* Source ids can be longer than a phone is wide: let them wrap. */}
+                        <Mono className="whitespace-normal [overflow-wrap:anywhere]">{e}</Mono>
                       </Chip>
                     ))}
                   </p>
@@ -114,13 +115,13 @@ export function TraversalChapter() {
               ))}
             </ol>
             <Evidence title="How the impact is calculated" summary={d.semantic_metric ?? undefined}>
-              <ul className="list-disc space-y-1 pl-5 text-[12.5px]">
+              <ul className="list-disc space-y-1 pl-5 text-[13.5px]">
                 {d.calculation.map((c) => <li key={c}>{c}</li>)}
               </ul>
-              {(d.data_gaps?.length ?? 0) > 0 && <p className="mt-2 text-[12px] text-warning">Data gaps: {d.data_gaps?.join("; ")}</p>}
+              {(d.data_gaps?.length ?? 0) > 0 && <p className="mt-2 text-[13px] text-warning">Data gaps: {d.data_gaps?.join("; ")}</p>}
               <ProvenanceBar provenance={d.provenance} compact className="mt-2" />
             </Evidence>
-            <p className="text-[13px]">
+            <p className="text-[14px]">
               <Link href={`/intelligence?entity=${encodeURIComponent(d.subject.id)}`} className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
                 Open the full impact investigation <ArrowRight size={13} aria-hidden />
               </Link>

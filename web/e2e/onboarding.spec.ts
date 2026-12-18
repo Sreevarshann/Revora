@@ -38,12 +38,14 @@ test.describe("first-time visitor", () => {
 test("the experience level switches every page between plain and technical wording, and persists", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "the switch lives in the navigation drawer on phones");
   await page.goto("/explorer");
-  await expect(page.getByRole("heading", { level: 1, name: "How everything is connected" })).toBeVisible();
-  await expect(page.getByText("Why it matters:")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Relationships" })).toBeVisible();
+  // the "why" is one click away rather than always on screen
+  await page.getByRole("button", { name: "About this view" }).click();
+  await expect(page.getByRole("note")).toBeVisible();
   await page.getByRole("radiogroup", { name: "Experience level" }).getByRole("radio", { name: /Expert/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ontology explorer" })).toBeVisible();
   await page.goto("/studio");
-  await expect(page.getByRole("heading", { level: 1, name: "Apache Ossie studio" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Apache Ossie models" })).toBeVisible();
   await page.getByRole("radiogroup", { name: "Experience level" }).getByRole("radio", { name: /Guided/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Shared business definitions" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Models" })).toBeVisible();
 });

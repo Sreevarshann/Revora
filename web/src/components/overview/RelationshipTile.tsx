@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowRight, GitBranch } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useMemo } from "react";
 
 import { useGraph, useIncidents } from "@/lib/api/hooks";
 
-import { ByMode, GuidedNote, Term, Tile, useMotionPresets } from "../ui/canvas";
+import { ByMode, GuidedNote, Tile, useMotionPresets } from "../ui/canvas";
 import { LoadingBlock } from "../ui/primitives";
 import { ErrorState, ProvenanceBar } from "../ui/states";
 import { indexGraph, lensLinks, orderColumns } from "./derive";
@@ -51,25 +51,19 @@ export function RelationshipTile() {
   return (
     <Tile
       className="h-full"
-      eyebrow="Explore"
-      icon={<GitBranch size={15} />}
-      title={<ByMode guided="How it all fits together" expert="Ontology lens" />}
+      title={<ByMode guided="Relationships" expert="Ontology lens" />}
       actions={
-        <Link href="/explorer" className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[12.5px] font-medium text-accent hover:bg-accent-soft sm:min-h-8">
+        <Link href="/explorer" className="inline-flex min-h-11 items-center gap-1 rounded-[6px] text-[14px] font-medium text-accent hover:underline sm:min-h-8">
           Open the map <ArrowRight size={13} aria-hidden />
         </Link>
       }
       bodyClassName="flex flex-col"
     >
-      <p className="text-[13.5px] leading-relaxed text-body">
-        Revora&rsquo;s <Term id="ontology">ontology</Term> says a department owns applications and each application runs on cloud
-        resources. Here is that structure filled with live records.
-      </p>
       {graph.isLoading && <div className="mt-4"><LoadingBlock label="Loading the relationship map" rows={5} /></div>}
       {graph.error && <div className="mt-4"><ErrorState error={graph.error} compact onRetry={() => void graph.refetch()} /></div>}
       {ix && graph.data && (
         <>
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-body" aria-label="What the map contains">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-body" aria-label="What the map contains">
             {(["Department", "Application", "CloudResource", "Incident"] as const).map((c) => {
               const n = ix.byClass.get(c)?.length ?? 0;
               return (
@@ -87,7 +81,7 @@ export function RelationshipTile() {
             {alertLabels.length ? ` Applications with an open incident: ${alertLabels.join(", ")}.` : " No application has an open incident."}
           </p>
 
-          <div aria-hidden className="mt-4 grid grid-cols-3 gap-x-4 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted sm:gap-x-8 md:gap-x-12">
+          <div aria-hidden className="mt-4 grid grid-cols-3 gap-x-4 text-[12.5px] font-medium text-muted sm:gap-x-8 md:gap-x-12">
             <span>Departments</span>
             <span>Applications</span>
             <span>Cloud resources</span>

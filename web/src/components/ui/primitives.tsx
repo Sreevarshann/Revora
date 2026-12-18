@@ -1,9 +1,8 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { Info } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { useExperience } from "@/lib/experience";
 import { pageFor } from "@/lib/nav";
@@ -11,101 +10,92 @@ import { pageFor } from "@/lib/nav";
 import { cx } from "./cx";
 
 /**
- * Page header: answers "Where am I?" (breadcrumbs), "What am I looking at?" (title and
- * description) and "Why does it matter?" (the why line, Guided mode). Defaults come from the
- * navigation model in lib/nav.ts; props override them.
+ * Page header: one title, at most one sentence, and the page's primary actions. Where you are
+ * lives in the toolbar breadcrumb; why the page matters is one click away in "About this view",
+ * never on screen by default. Defaults come from lib/nav.ts; props override them.
  */
-export function PageHeader({ eyebrow, title, description, actions, why, crumbs }: {
+export function PageHeader({ eyebrow, title, description, actions, why, compact }: {
   eyebrow?: string;
   title?: string;
   description?: ReactNode;
   actions?: ReactNode;
   why?: ReactNode;
+  /** Kept for call sites that passed breadcrumbs; the toolbar now owns them. */
   crumbs?: { label: string; href?: string }[];
+  /** Smaller title for canvas-first workspaces (the map, the impact view). */
+  compact?: boolean;
 }) {
   const pathname = usePathname() ?? "/";
   const page = pageFor(pathname);
   const { expert } = useExperience();
   const heading = title ?? (expert ? page?.expertTitle ?? page?.title : page?.title) ?? "";
-  const trail =
-    crumbs ??
-    (page?.area
-      ? [
-          ...(page.area.id === "overview" ? [] : [{ label: page.area.label, href: page.area.pages[0].href }]),
-          ...(page.area.pages[0].href === page.href && page.area.id !== "overview" ? [] : [{ label: page.label }]),
-        ]
-      : page
-        ? [{ label: page.label }]
-        : []);
   const whyText = why ?? page?.why;
+  const desc = description ?? page?.description;
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pb-6">
-      <div className="min-w-0 max-w-3xl">
-        <nav aria-label="Breadcrumb" className="mb-2">
-          <ol className="flex flex-wrap items-center gap-1 text-[12px] text-muted">
-            <li>
-              <Link href="/" className="rounded hover:text-ink">
-                Revora
-              </Link>
-            </li>
-            {trail.map((c, i) => (
-              <li key={`${c.label}-${i}`} className="flex items-center gap-1">
-                <ChevronRight size={12} aria-hidden className="text-faint" />
-                {c.href && i < trail.length - 1 ? (
-                  <Link href={c.href} className="rounded hover:text-ink">
-                    {c.label}
-                  </Link>
-                ) : (
-                  <span aria-current={i === trail.length - 1 ? "page" : undefined} className={i === trail.length - 1 ? "text-body" : undefined}>
-                    {c.label}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </nav>
-        {eyebrow && <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{eyebrow}</p>}
-        <h1 className="font-display text-[26px] font-semibold leading-[1.15] tracking-[-0.025em] text-ink sm:text-[30px]">{heading}</h1>
-        {(description ?? page?.description) && <p className="mt-2 text-[14.5px] leading-relaxed text-body">{description ?? page?.description}</p>}
-        {whyText && !expert && <WhyLine>{whyText}</WhyLine>}
+    <header className={cx("flex flex-wrap items-end justify-between gap-x-8 gap-y-4", compact ? "pb-5" : "pb-8")}>
+      <div className="min-w-0 max-w-[720px]">
+        {eyebrow && <p className="mb-2 text-[13px] font-medium text-muted">{eyebrow}</p>}
+        <h1 className={cx("font-display font-semibold tracking-[-0.032em] text-ink text-balance", compact ? "text-[26px] leading-[1.15] sm:text-[30px]" : "text-[30px] leading-[1.1] sm:text-[38px]")}>{heading}</h1>
+        {(desc || whyText) && (
+          <div className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            {desc && <p className="text-[16px] leading-relaxed text-muted">{desc}</p>}
+            {whyText && <AboutView>{whyText}</AboutView>}
+          </div>
+        )}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
 
-/** "Why it matters", kept to two lines; a toggle appears only when the text is actually cut off. */
-function WhyLine({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLParagraphElement>(null);
+/** "About this view": the page's reason to exist, on request, in a small popover. */
+export function AboutView({ children, label = "About this view" }: { children: ReactNode; label?: string }) {
   const [open, setOpen] = useState(false);
-  const [clipped, setClipped] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const id = useId();
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setClipped(el.scrollHeight > el.clientHeight + 1);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [children]);
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   return (
-    <div className="mt-1.5">
-      <p ref={ref} className={cx("text-[13px] leading-relaxed text-muted", !open && "line-clamp-2")}>
-        <span className="font-medium text-ink">Why it matters: </span>
-        {children}
-      </p>
-      {(clipped || open) && (
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-0.5 rounded text-[12.5px] font-medium text-accent hover:underline">
-          {open ? "Show less" : "Learn more"}
-        </button>
+    <span ref={ref} className="relative inline-block">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex items-center gap-1 rounded-[6px] text-[14px] font-medium text-accent hover:underline"
+      >
+        <Info size={14} aria-hidden />
+        {label}
+      </button>
+      {open && (
+        <span
+          id={id}
+          role="note"
+          className="rv-pop absolute left-0 top-[calc(100%+8px)] z-[45] block w-[min(360px,calc(100vw-32px))] rounded-[12px] border border-hairline bg-panel p-4 text-[14px] leading-relaxed text-body shadow-[var(--shadow-3)]"
+        >
+          {children}
+        </span>
       )}
-    </div>
+    </span>
   );
 }
 
 /** Page body width and padding shared by every route. */
 export function PageContainer({ children, className, wide }: { children: ReactNode; className?: string; wide?: boolean }) {
-  return <div className={cx("mx-auto w-full px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8", wide ? "max-w-[1600px]" : "max-w-[1320px]", className)}>{children}</div>;
+  return <div className={cx("mx-auto w-full px-4 pb-20 pt-8 sm:px-8 lg:px-10 lg:pt-12", wide ? "max-w-[1680px]" : "max-w-[1240px]", className)}>{children}</div>;
 }
 
 export function Panel({ title, meta, children, className, bodyClassName }: {
@@ -116,21 +106,21 @@ export function Panel({ title, meta, children, className, bodyClassName }: {
   bodyClassName?: string;
 }) {
   return (
-    <section className={cx("min-w-0 overflow-hidden rounded-[14px] border border-hairline bg-panel shadow-[var(--shadow-1)]", className)}>
+    <section className={cx("min-w-0 overflow-hidden rounded-[16px] border border-hairline bg-panel", className)}>
       {(title || meta) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-hairline px-5 py-3">
-          {title && <h2 className="font-display text-[14.5px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>}
-          {meta && <div className="text-[12px] text-muted">{meta}</div>}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-6 pt-5">
+          {title && <h2 className="font-display text-[17px] font-semibold tracking-[-0.015em] text-ink">{title}</h2>}
+          {meta && <div className="text-[13.5px] text-muted">{meta}</div>}
         </div>
       )}
-      <div className={cx("p-5", bodyClassName)}>{children}</div>
+      <div className={cx("px-6 pb-6 pt-4", !title && !meta && "pt-6", bodyClassName)}>{children}</div>
     </section>
   );
 }
 
 type Tone = "neutral" | "accent" | "verified" | "warning" | "danger";
 const TONES: Record<Tone, string> = {
-  neutral: "bg-recessed text-body border-hairline",
+  neutral: "bg-recessed text-body border-transparent",
   accent: "bg-accent-soft text-accent border-transparent",
   verified: "bg-verified-soft text-verified border-transparent",
   warning: "bg-warning-soft text-warning border-transparent",
@@ -144,7 +134,7 @@ export function Chip({ tone = "neutral", children, className, title }: {
   title?: string;
 }) {
   return (
-    <span title={title} className={cx("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium", TONES[tone], className)}>
+    <span title={title} className={cx("inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-[6px] border px-1.5 py-px text-[12.5px] font-medium", TONES[tone], className)}>
       {children}
     </span>
   );
@@ -153,16 +143,16 @@ export function Chip({ tone = "neutral", children, className, title }: {
 export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: Tone }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[12px] text-muted">{label}</dt>
+      <dt className="text-[13.5px] text-muted">{label}</dt>
       <dd
         className={cx(
-          "tnum mt-1 font-display text-[26px] font-semibold leading-none tracking-[-0.03em]",
+          "tnum mt-1.5 font-display text-[30px] font-semibold leading-none tracking-[-0.035em]",
           tone === "danger" ? "text-danger" : tone === "verified" ? "text-verified" : "text-ink",
         )}
       >
         {value}
       </dd>
-      {hint && <dd className="mt-1.5 text-[12px] leading-snug text-muted">{hint}</dd>}
+      {hint && <dd className="mt-1.5 text-[13px] leading-snug text-muted">{hint}</dd>}
     </div>
   );
 }
@@ -184,16 +174,16 @@ export function LoadingBlock({ label = "Loading", rows = 3 }: { label?: string; 
 
 export function EmptyState({ title, children, icon }: { title: string; children?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-hairline-strong bg-recessed/40 px-6 py-10 text-center">
-      {icon && <div className="grid size-10 place-items-center rounded-full bg-panel text-muted shadow-[var(--shadow-1)]">{icon}</div>}
-      <p className="text-[14px] font-medium text-ink">{title}</p>
-      {children && <div className="max-w-md text-[13px] text-muted">{children}</div>}
+    <div className="flex flex-col items-center justify-center gap-2 rounded-[16px] bg-recessed/60 px-6 py-12 text-center">
+      {icon && <div className="grid size-10 place-items-center rounded-full bg-panel text-muted">{icon}</div>}
+      <p className="text-[15px] font-medium text-ink">{title}</p>
+      {children && <div className="max-w-md text-[14px] text-muted">{children}</div>}
     </div>
   );
 }
 
 export function Mono({ children, className }: { children: ReactNode; className?: string }) {
-  return <code className={cx("font-mono text-[12.5px] text-ink", className)}>{children}</code>;
+  return <code className={cx("font-mono text-[13.5px] text-ink", className)}>{children}</code>;
 }
 
 export function Button({ children, onClick, variant = "secondary", disabled, type = "button", className, ariaLabel, ariaPressed }: {
@@ -214,14 +204,45 @@ export function Button({ children, onClick, variant = "secondary", disabled, typ
       aria-label={ariaLabel}
       aria-pressed={ariaPressed}
       className={cx(
-        "inline-flex h-[var(--control-h)] items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-[background,box-shadow,filter,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50",
-        variant === "primary" && "bg-cta text-on-cta shadow-[var(--shadow-1)] hover:bg-cta-hover",
-        variant === "secondary" && "border border-hairline bg-panel text-ink shadow-[var(--shadow-1)] hover:border-hairline-strong hover:bg-recessed",
-        variant === "ghost" && "text-body hover:bg-recessed hover:text-ink",
+        "inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] px-3.5 text-[14px] font-medium transition-[background,border-color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50",
+        variant === "primary" && "bg-cta text-on-cta hover:bg-cta-hover",
+        variant === "secondary" && "border border-hairline bg-panel text-ink hover:border-hairline-strong hover:bg-hover",
+        variant === "ghost" && "text-body hover:bg-hover hover:text-ink",
         className,
       )}
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * Prose kept to `lines` lines by default; a "More" toggle appears only when the text is actually
+ * cut off, so short text never grows a pointless control.
+ */
+export function Clamp({ children, lines = 2, className }: { children: ReactNode; lines?: 2 | 3; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [clipped, setClipped] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setClipped(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [children]);
+  return (
+    <div className={className}>
+      <div ref={ref} className={cx(!open && (lines === 2 ? "line-clamp-2" : "line-clamp-3"))}>
+        {children}
+      </div>
+      {(clipped || open) && (
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-1 rounded-[6px] text-[14px] font-medium text-accent hover:underline">
+          {open ? "Less" : "More"}
+        </button>
+      )}
+    </div>
   );
 }

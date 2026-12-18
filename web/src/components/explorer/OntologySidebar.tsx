@@ -24,12 +24,12 @@ function ClassRow({ cls, byName, depth, hidden, onToggle }: {
           <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5">
             <input type="checkbox" checked={!isHidden} onChange={() => onToggle(cls.name)} className="accent-[var(--accent)]" />
             <ClassBadge cls={cls.name} size={16} />
-            <span className={`truncate text-[13px] ${isHidden ? "text-muted line-through" : "text-ink"}`}>{cls.label}</span>
+            <span className={`truncate text-[14px] ${isHidden ? "text-muted line-through" : "text-ink"}`}>{cls.label}</span>
           </label>
         ) : (
-          <span className="flex-1 truncate text-[13px] italic text-muted" title="Abstract class: no source table">{cls.label}</span>
+          <span className="flex-1 truncate text-[14px] italic text-muted" title="Abstract class: no source table">{cls.label}</span>
         )}
-        <span className="tnum text-[11.5px] text-muted" title={concrete ? "Instances" : "Instances including subclasses"}>
+        <span className="tnum text-[12.5px] text-muted" title={concrete ? "Instances" : "Instances including subclasses"}>
           {cls.total_instances ?? "–"}
         </span>
       </div>
@@ -72,16 +72,16 @@ export function RelationshipFilter({ edges, hidden, onToggle }: {
     cur.count += 1;
     counts.set(k, cur);
   }
-  if (counts.size === 0) return <p className="text-[12px] text-muted">No relationships loaded.</p>;
+  if (counts.size === 0) return <p className="text-[13px] text-muted">No relationships loaded.</p>;
   return (
     <ul aria-label="Relationship types" className="space-y-0.5">
       {[...counts.entries()].sort((a, b) => b[1].count - a[1].count).map(([k, v]) => (
         <li key={k}>
-          <label className="flex cursor-pointer items-center gap-2 py-0.5 text-[13px]">
+          <label className="flex cursor-pointer items-center gap-2 py-0.5 text-[14px]">
             <input type="checkbox" checked={!hidden.includes(k)} onChange={() => onToggle(k)} className="accent-[var(--accent)]" />
             <span className={`flex-1 truncate ${hidden.includes(k) ? "text-muted line-through" : "text-ink"}`}>{v.label}</span>
-            {!v.mapped && <span className="text-[11px] text-warning" title="No ontology property maps this relationship code">unmapped</span>}
-            <span className="tnum text-[11.5px] text-muted">{v.count}</span>
+            {!v.mapped && <span className="text-[12px] text-warning" title="No ontology property maps this relationship code">unmapped</span>}
+            <span className="tnum text-[12.5px] text-muted">{v.count}</span>
           </label>
         </li>
       ))}

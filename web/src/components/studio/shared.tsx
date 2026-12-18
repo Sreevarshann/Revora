@@ -1,7 +1,7 @@
 "use client";
 
-import { Database, GitBranch, Network, Radar, ShieldCheck, Snowflake } from "lucide-react";
-import type { ReactNode } from "react";
+import { Check, Copy, Database, FileCode2, GitBranch, Maximize2, Minimize2, Network, Radar, ShieldCheck, Snowflake } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import type { ModelEntry, Validation } from "@/lib/api/types";
 
@@ -47,17 +47,17 @@ export function modelTitle(m: ModelEntry): string {
 
 export function Findings({ report }: { report: Validation }) {
   if (report.findings.length === 0)
-    return <p className="text-[13px] text-verified">No findings. The document passes the pinned 0.1.1 schema and Revora&apos;s lint.</p>;
+    return <p className="text-[14px] text-verified">No findings. The document passes the pinned 0.1.1 schema and Revora&apos;s lint.</p>;
   return (
     <ul className="space-y-1.5">
       {report.findings.map((f, i) => {
         const finding = f as { code?: string; message?: string; severity?: string; path?: string };
         return (
-          <li key={i} className="flex gap-2 rounded-[12px] border border-hairline bg-panel p-2.5 text-[12.5px]">
+          <li key={i} className="flex gap-2 rounded-[12px] border border-hairline bg-panel p-2.5 text-[13.5px]">
             <Chip tone={finding.severity === "error" ? "danger" : "warning"}>{finding.code}</Chip>
             <div className="min-w-0">
               <p className="text-ink">{finding.message}</p>
-              {finding.path ? <p className="break-all font-mono text-[11.5px] text-muted">{finding.path}</p> : null}
+              {finding.path ? <p className="break-all font-mono text-[12.5px] text-muted">{finding.path}</p> : null}
             </div>
           </li>
         );
@@ -66,18 +66,70 @@ export function Findings({ report }: { report: Validation }) {
   );
 }
 
-export function CodeView({ text, label }: { text: string; label: string }) {
-  const lines = text.replace(/\n$/, "").split("\n");
+/** One YAML line split into styled spans: comment, key, string and scalar. No dependency, no eval. */
+function yamlSpans(line: string): ReactNode {
+  if (line.trimStart().startsWith("#")) return <span className="text-muted">{line}</span>;
+  const m = /^(\s*-?\s*)([A-Za-z0-9_.-]+)(:)(\s*)(.*)$/.exec(line);
+  if (!m) return <span className="text-ink">{line || " "}</span>;
+  const [, lead, key, colon, gap, rest] = m;
+  const val = rest.trim();
+  const tone = /^["'].*["']$/.test(val) ? "text-verified" : /^(true|false|null|-?\d+(\.\d+)?)$/.test(val) ? "text-warning" : "text-ink";
   return (
-    <div className="max-h-[560px] overflow-auto rounded-[14px] border border-hairline bg-recessed" role="region" aria-label={label} tabIndex={0}>
-      <pre className="py-2 font-mono text-[12px] leading-[1.6]">
-        {lines.map((l, i) => (
-          <div key={i} className="flex">
-            <span aria-hidden className="tnum w-10 shrink-0 select-none pr-3 text-right text-faint">{i + 1}</span>
-            <code className={l.trimStart().startsWith("#") ? "text-muted" : "text-ink"}>{l || " "}</code>
-          </div>
-        ))}
-      </pre>
+    <>
+      <span className="text-muted">{lead}</span>
+      <span className="text-accent">{key}</span>
+      <span className="text-muted">{colon}</span>
+      {gap}
+      <span className={tone}>{rest}</span>
+    </>
+  );
+}
+
+/** A read-only code viewer: file identity, line numbers, YAML highlighting, copy and expand. */
+export function CodeView({ text, label, file }: { text: string; label: string; file?: string }) {
+  const lines = text.replace(/\n$/, "").split("\n");
+  const [copied, setCopied] = useState(false);
+  const [tall, setTall] = useState(false);
+  const yaml = /\.ya?ml\b/i.test(file ?? label) || /yaml/i.test(label);
+  return (
+    <div className="overflow-hidden rounded-[12px] border border-hairline bg-recessed/60">
+      <div className="flex items-center gap-2 border-b border-hairline bg-panel px-3 py-1.5">
+        <FileCode2 size={14} aria-hidden className="shrink-0 text-muted" />
+        <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-body">{file ?? label}</span>
+        <span className="tnum hidden text-[12px] text-muted sm:inline">{lines.length} lines</span>
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(text).then(() => {
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1500);
+            });
+          }}
+          className="inline-flex h-7 items-center gap-1 rounded-[6px] px-2 text-[12.5px] font-medium text-muted hover:bg-hover hover:text-ink"
+        >
+          {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
+          <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTall((t) => !t)}
+          aria-pressed={tall}
+          aria-label={tall ? "Collapse code" : "Expand code"}
+          className="inline-flex size-7 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-ink"
+        >
+          {tall ? <Minimize2 size={13} aria-hidden /> : <Maximize2 size={13} aria-hidden />}
+        </button>
+      </div>
+      <div className={cx("overflow-auto", tall ? "max-h-none" : "max-h-[520px]")} role="region" aria-label={label} tabIndex={0}>
+        <pre className="py-2.5 font-mono text-[13px] leading-[1.65]">
+          {lines.map((l, i) => (
+            <div key={i} className="flex">
+              <span aria-hidden className="tnum w-11 shrink-0 select-none pr-3 text-right text-faint">{i + 1}</span>
+              <code className="whitespace-pre pr-4">{yaml ? yamlSpans(l) : <span className={l.trimStart().startsWith("#") ? "text-muted" : "text-ink"}>{l || " "}</span>}</code>
+            </div>
+          ))}
+        </pre>
+      </div>
     </div>
   );
 }
@@ -85,13 +137,13 @@ export function CodeView({ text, label }: { text: string; label: string }) {
 /** Each dialect's expression, labelled. */
 export function Dialects({ expr }: { expr: Expr }) {
   const ds = expr?.dialects ?? [];
-  if (!ds.length) return <p className="text-[12px] text-muted">No expression declared.</p>;
+  if (!ds.length) return <p className="text-[13px] text-muted">No expression declared.</p>;
   return (
     <ul className="space-y-1.5">
       {ds.map((d, i) => (
         <li key={i} className="min-w-0">
-          <span className="block text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted">{d.dialect}</span>
-          <code className="block break-all font-mono text-[12px] leading-relaxed text-ink">{d.expression}</code>
+          <span className="block text-[13px] font-medium text-muted">{d.dialect}</span>
+          <code className="block break-all font-mono text-[13px] leading-relaxed text-ink">{d.expression}</code>
         </li>
       ))}
     </ul>
@@ -100,7 +152,7 @@ export function Dialects({ expr }: { expr: Expr }) {
 
 /** An eyebrow-sized section label inside a tile. */
 export function SectionLabel({ children, className, as: Tag = "h3" }: { children: ReactNode; className?: string; as?: "h2" | "h3" | "h4" | "p" }) {
-  return <Tag className={cx("text-[11px] font-semibold uppercase tracking-[0.12em] text-muted", className)}>{children}</Tag>;
+  return <Tag className={cx("text-[13px] font-medium text-muted", className)}>{children}</Tag>;
 }
 
 /** The Studio area's onward journey: Verify, Investigate, Explore. */

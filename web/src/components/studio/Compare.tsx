@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowRight, GitCompareArrows, Minus, Pencil, Plus } from "lucide-react";
+import { GitCompareArrows, Minus, Pencil, Plus } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { useCompare, useModel, useModelLibrary } from "@/lib/api/hooks";
 import type { Change, CompareOut } from "@/lib/api/types";
 import { describeRefs, inventory, summarise, type ObjectRef, type ObjectStatus } from "@/lib/ossie/summary";
 
-import { AnimatedNumber, Evidence, GuidedNote, Reveal, Term, Tile } from "../ui/canvas";
+import { AnimatedNumber, Evidence, Reveal, Term, Tile } from "../ui/canvas";
 import { cx } from "../ui/cx";
 import { Button, Chip, EmptyState, PageContainer, PageHeader } from "../ui/primitives";
 import { ErrorState } from "../ui/states";
@@ -27,7 +27,7 @@ const KIND = Object.fromEntries(KINDS.map((k) => [k.kind, k]));
 
 function Value({ v }: { v: unknown }) {
   if (v === null || v === undefined) return <span className="text-muted">–</span>;
-  return <code className="break-all font-mono text-[11.5px] text-ink">{typeof v === "string" ? v : JSON.stringify(v)}</code>;
+  return <code className="break-all font-mono text-[12.5px] text-ink">{typeof v === "string" ? v : JSON.stringify(v)}</code>;
 }
 
 /** "Breaks a, b" for a change that removes or alters something the named metrics read. */
@@ -37,7 +37,7 @@ export function Breaks({ c }: { c: Change }) {
     <span className="ml-1.5 inline-flex flex-wrap items-center gap-1">
       <Chip tone="danger">Breaking</Chip>
       {c.affects_metrics && c.affects_metrics.length > 0 && (
-        <span className="text-[11.5px] text-danger">affects {c.affects_metrics.join(", ")}</span>
+        <span className="text-[12.5px] text-danger">affects {c.affects_metrics.join(", ")}</span>
       )}
     </span>
   );
@@ -69,12 +69,12 @@ export function ChangeList({ changes }: { changes: Change[] }) {
               const k = KIND[c.kind];
               return (
                 <Reveal as="li" key={`${c.path}-${i}`} index={Math.min(n++, 12)} className="flex min-w-0 flex-wrap items-start gap-x-2.5 gap-y-1 px-3 py-2.5">
-                  <span className={cx("mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", s.className)}>
+                  <span className={cx("mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-medium", s.className)}>
                     {s.icon}
                     {s.label}
                   </span>
-                  <p className="min-w-0 flex-1 basis-[220px] break-words text-[13px] text-body">
-                    <span className="font-mono text-[12.5px] text-ink">{c.path}</span>: {c.message}
+                  <p className="min-w-0 flex-1 basis-[220px] break-words text-[14px] text-body">
+                    <span className="font-mono text-[13.5px] text-ink">{c.path}</span>: {c.message}
                     <Breaks c={c} />
                   </p>
                   {k && <Chip tone={k.tone} title={k.help}>{k.label}</Chip>}
@@ -91,8 +91,8 @@ export function ChangeList({ changes }: { changes: Change[] }) {
 function ChangeTable({ changes }: { changes: Change[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-[12.5px]">
-        <thead className="text-left text-[11px] uppercase tracking-[0.06em] text-muted">
+      <table className="w-full min-w-[560px] text-[13.5px]">
+        <thead className="text-left text-[13px] font-medium text-muted">
           <tr><th className="pb-1 pr-3">Change</th><th className="pr-3">Kind</th><th className="pr-3">A</th><th>B</th></tr>
         </thead>
         <tbody>
@@ -126,11 +126,11 @@ export function ChangeSummary({ changes, baseline }: { changes: Change[]; baseli
     <section aria-label="Change summary" className="grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-hairline bg-hairline sm:grid-cols-4">
       {cells.map((c) => (
         <div key={c.label} className="min-w-0 bg-panel p-3.5">
-          <p className="flex items-center gap-1.5 text-[12px] text-muted"><span aria-hidden className={`size-2 rounded-full ${c.tone}`} />{c.label}</p>
+          <p className="flex items-center gap-1.5 text-[13px] text-muted"><span aria-hidden className={`size-2 rounded-full ${c.tone}`} />{c.label}</p>
           <p className="tnum mt-1 font-display text-[26px] font-semibold leading-none tracking-[-0.03em] text-ink">
             {c.n === null ? "–" : <AnimatedNumber value={c.n} />}
           </p>
-          <p className="mt-1.5 text-[11.5px] leading-snug text-muted">{c.refs && c.refs.length ? describeRefs(c.refs) : c.n === null ? "Baseline inventory unavailable" : c.help}</p>
+          <p className="mt-1.5 text-[12.5px] leading-snug text-muted">{c.refs && c.refs.length ? describeRefs(c.refs) : c.n === null ? "Baseline inventory unavailable" : c.help}</p>
         </div>
       ))}
     </section>
@@ -171,9 +171,9 @@ export function CompareResult({ r, baseline }: { r: CompareOut; baseline?: Objec
         })}
       </div>
       {r.unpaired_a.length + r.unpaired_b.length > 0 && (
-        <p className="text-[12.5px] text-warning">Unpaired models: A {r.unpaired_a.join(", ") || "–"} · B {r.unpaired_b.join(", ") || "–"}</p>
+        <p className="text-[13.5px] text-warning">Unpaired models: A {r.unpaired_a.join(", ") || "–"} · B {r.unpaired_b.join(", ") || "–"}</p>
       )}
-      {all.length === 0 && !r.identical_text && <p className="text-[13px] text-verified">No structural differences.</p>}
+      {all.length === 0 && !r.identical_text && <p className="text-[14px] text-verified">No structural differences.</p>}
       {all.length > 0 && <ChangeList changes={all} />}
       {all.length > 0 && (
         <Evidence title="Before and after values" summary={`${all.length} rows`}>
@@ -187,7 +187,7 @@ export function CompareResult({ r, baseline }: { r: CompareOut; baseline?: Objec
   );
 }
 
-const SELECT = "h-11 w-full min-w-0 rounded-[12px] border border-hairline bg-panel px-3 text-[13px] text-ink shadow-[var(--shadow-1)] sm:h-9";
+const SELECT = "h-11 w-full min-w-0 rounded-[12px] border border-hairline bg-panel px-3 text-[14px] text-ink shadow-[var(--shadow-1)] sm:h-9";
 
 export function Compare() {
   const lib = useModelLibrary();
@@ -210,23 +210,18 @@ export function Compare() {
     <PageContainer>
       <PageHeader />
       <div className="space-y-4">
-        <GuidedNote title="Why compare?">
-          A model is a set of shared definitions. When one changes, every report that uses it changes too. Pick the version you
-          trust as <span className="font-medium text-ink">A</span> and a candidate as <span className="font-medium text-ink">B</span> to see which{" "}
-          <Term id="governed-metric">metrics</Term>, fields and relationships differ, in plain sentences.
-        </GuidedNote>
-        <Tile title="Choose two versions" icon={<GitCompareArrows size={15} />} accent>
+        <Tile title="Choose two versions">
           <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_220px_auto] md:items-end">
             <div className="min-w-0">
-              <label htmlFor={`${ids}-a`} className="mb-1 block text-[12px] font-medium text-muted">A (baseline)</label>
+              <label htmlFor={`${ids}-a`} className="mb-1 block text-[13px] font-medium text-muted">A (baseline)</label>
               <select id={`${ids}-a`} className={SELECT} value={aId} onChange={(e) => setA(e.target.value)}>
                 {models.map((m) => <option key={m.id} value={m.id}>{modelTitle(m)} · {m.location}</option>)}
               </select>
             </div>
             <div className="min-w-0">
               <div className="mb-1 flex items-center justify-between gap-2">
-                <label htmlFor={`${ids}-b`} className="text-[12px] font-medium text-muted">B (candidate)</label>
-                <label className="flex items-center gap-1.5 text-[12px] text-muted">
+                <label htmlFor={`${ids}-b`} className="text-[13px] font-medium text-muted">B (candidate)</label>
+                <label className="flex items-center gap-1.5 text-[13px] text-muted">
                   <input type="checkbox" checked={useText} onChange={(e) => setUseText(e.target.checked)} className="size-4 accent-[var(--accent)]" /> paste YAML
                 </label>
               </div>
@@ -235,11 +230,11 @@ export function Compare() {
                   {models.map((m) => <option key={m.id} value={m.id}>{modelTitle(m)} · {m.location}</option>)}
                 </select>
               ) : (
-                <p className="flex h-9 items-center text-[12px] text-muted">Paste B below.</p>
+                <p className="flex h-9 items-center text-[13px] text-muted">Paste B below.</p>
               )}
             </div>
             <div className="min-w-0">
-              <label htmlFor={`${ids}-mode`} className="mb-1 block text-[12px] font-medium text-muted">How B relates to A</label>
+              <label htmlFor={`${ids}-mode`} className="mb-1 block text-[13px] font-medium text-muted">How B relates to A</label>
               <select id={`${ids}-mode`} className={SELECT} value={mode} onChange={(e) => setMode(e.target.value as "version" | "export")}>
                 <option value="version">B is an edit of A</option>
                 <option value="export">B was exported from A</option>
@@ -254,10 +249,10 @@ export function Compare() {
               <label htmlFor={`${ids}-yaml`} className="sr-only">Candidate YAML</label>
               <textarea id={`${ids}-yaml`} value={bYaml} onChange={(e) => setBYaml(e.target.value)} spellCheck={false}
                 placeholder="Paste an Ossie 0.1.1 document, e.g. a SYSTEM$READ_OSSIE_YAML_FROM_SEMANTIC_VIEW export"
-                className="mt-3 h-56 w-full rounded-[14px] border border-hairline bg-recessed p-3 font-mono text-[12px] text-ink" />
+                className="mt-3 h-56 w-full rounded-[14px] border border-hairline bg-recessed p-3 font-mono text-[13px] text-ink" />
             </>
           )}
-          <p className="mt-3 text-[12px] text-muted">
+          <p className="mt-3 text-[13px] text-muted">
             Tip: choose the same model on both sides to confirm a no-op, or paste Snowflake&apos;s export as B to see what a{" "}
             <Term id="round-trip">round-trip</Term> kept.
           </p>
@@ -266,7 +261,7 @@ export function Compare() {
         {cmp.error && <ErrorState error={cmp.error} />}
         <p aria-live="polite" className="sr-only">{cmp.data ? verdictSentence(cmp.data, cmp.data.pairs.flatMap((p) => p.changes)) : ""}</p>
         {cmp.data ? (
-          <Tile title="What changed" icon={<ArrowRight size={15} />}>
+          <Tile title="What changed">
             <CompareResult key={run} r={cmp.data} baseline={cmp.data.a === aId ? baseline : undefined} />
           </Tile>
         ) : (

@@ -1,12 +1,12 @@
 "use client";
 
-import { Boxes, Compass, Database, HelpCircle, LayoutDashboard, Menu, Network, X, type LucideIcon } from "lucide-react";
+import { ChevronRight, Compass, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
-import { AREAS, areaFor, isActive, type AreaId } from "@/lib/nav";
+import { AREAS, isActive, pageFor } from "@/lib/nav";
 import { DESKTOP_QUERY, useMedia } from "@/lib/ui/useMedia";
 
 import { RevoraMark } from "../brand/RevoraMark";
@@ -14,28 +14,63 @@ import { Tour, startTour } from "../onboarding/Tour";
 import { ExperienceSwitch, useMotionPresets } from "../ui/canvas";
 import { cx } from "../ui/cx";
 import { AccountLink } from "./AccountLink";
-import { CommandPalette, PaletteTrigger } from "./CommandPalette";
+import { AREA_ICONS, PAGE_ICONS } from "./icons";
+import { CommandPalette, useShortcutLabel } from "./CommandPalette";
 import { DataSourceBadge } from "./DataSourceBadge";
 import { ThemeToggle } from "./ThemeToggle";
 
-export const AREA_ICONS: Record<AreaId, LucideIcon> = {
-  overview: LayoutDashboard,
-  ontology: Network,
-  studio: Boxes,
-  snowflake: Database,
-};
-
+export { AREA_ICONS, PAGE_ICONS };
 export { isActive };
 
+const SIDEBAR_KEY = "revora.sidebar";
+
+// The collapsed rail is a remembered preference, read through an external store so the server
+// render (always expanded) and hydration agree. A tab-local fallback keeps the toggle working
+// when storage is unavailable.
+let sidebarMemory = false;
+const sidebarListeners = new Set<() => void>();
+function readSidebar(): boolean {
+  try {
+    const v = localStorage.getItem(SIDEBAR_KEY);
+    return v === null ? sidebarMemory : v === "collapsed";
+  } catch {
+    return sidebarMemory;
+  }
+}
+function writeSidebar(collapsed: boolean) {
+  sidebarMemory = collapsed;
+  try {
+    localStorage.setItem(SIDEBAR_KEY, collapsed ? "collapsed" : "expanded");
+  } catch {
+    /* not persisted */
+  }
+  sidebarListeners.forEach((l) => l());
+}
+function subscribeSidebar(cb: () => void) {
+  sidebarListeners.add(cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    sidebarListeners.delete(cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+/**
+ * Workspace shell: a quiet sidebar for navigation, a compact toolbar for context and global
+ * controls, and the page. The window scrolls (no nested scroll container), the toolbar is
+ * sticky inside the content column, so nothing renders under it and anchors land below it.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/";
   const desktop = useMedia(DESKTOP_QUERY);
   const [open, setOpen] = useState(false);
   const [palette, setPalette] = useState(false);
+  const collapsed = useSyncExternalStore(subscribeSidebar, readSidebar, () => false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDivElement>(null);
-  const area = areaFor(pathname);
   const { spring, fade, reduce } = useMotionPresets();
+
+  const toggleSidebar = useCallback(() => writeSidebar(!readSidebar()), []);
 
   const closeDrawer = useCallback(() => {
     setOpen(false);
@@ -64,7 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [open, desktop, closeDrawer]);
 
-  // Global shortcut for the command palette: ⌘K / Ctrl+K, or "/" outside text fields.
+  // Global shortcuts: ⌘K / Ctrl+K or "/" opens the command palette; ⌘\ / Ctrl+\ folds the sidebar.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -72,196 +107,261 @@ export function AppShell({ children }: { children: ReactNode }) {
       if ((e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
         e.preventDefault();
         setPalette(true);
+      } else if (e.key === "\\" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        toggleSidebar();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [toggleSidebar]);
 
+  const bare = pathname === "/signin" || pathname.startsWith("/signin/");
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-panel focus:px-4 focus:py-2 focus:shadow-[var(--shadow-2)]">
+    <div className="flex min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-[10px] focus:bg-panel focus:px-4 focus:py-2 focus:shadow-[var(--shadow-2)]">
         Skip to content
       </a>
-      <header className="rv-glass sticky top-0 z-30 border-b border-hairline pt-[var(--safe-top)]">
-        <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 pl-[max(12px,var(--safe-left))] pr-[max(12px,var(--safe-right))] sm:px-5 lg:gap-4">
-          {!desktop && (
-            <button
-              ref={menuButton}
-              type="button"
-              onClick={() => setOpen(true)}
-              aria-expanded={open}
-              aria-controls="primary-nav"
-              aria-label="Open navigation"
-              className="-ml-1 inline-flex size-11 items-center justify-center rounded-full text-ink hover:bg-recessed"
-            >
-              <Menu size={20} aria-hidden />
-            </button>
-          )}
-          <Link href="/" aria-label="Revora home" className="flex shrink-0 items-center gap-2 rounded-full pr-1">
-            <RevoraMark size={26} />
-            <span className="font-display text-[16.5px] font-semibold tracking-[-0.02em] text-ink">Revora</span>
-          </Link>
 
-          {desktop && (
-            <nav aria-label="Primary" className="flex items-center gap-0.5 xl:ml-2">
-              {AREAS.map((a) => {
-                const Icon = AREA_ICONS[a.id];
-                const on = area?.id === a.id;
-                return (
-                  <Link
-                    key={a.id}
-                    href={a.pages[0].href}
-                    aria-current={on ? "page" : undefined}
-                    title={`${a.stage}: ${a.question}`}
-                    className={cx(
-                      "relative inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] transition-colors",
-                      on ? "font-semibold text-ink" : "font-medium text-muted hover:text-ink",
-                    )}
-                  >
-                    {/* Active: a 2 px accent rule on the header's bottom edge, no background. */}
-                    {on && (
-                      <motion.span layoutId="rv-area-rule" transition={spring} aria-hidden className="absolute inset-x-3 -bottom-[12px] h-[2px] rounded-full bg-accent-fill" />
-                    )}
-                    <Icon size={15} strokeWidth={1.9} aria-hidden className="hidden xl:block" />
-                    {a.label}
-                  </Link>
-                );
-              })}
-            </nav>
+      {desktop && (
+        <aside
+          aria-label="Workspace"
+          className={cx(
+            "sticky top-0 z-30 flex h-dvh shrink-0 flex-col border-r border-hairline bg-sidebar pt-[var(--safe-top)] transition-[width] duration-200 ease-[var(--ease-out)]",
+            collapsed ? "w-[60px]" : "w-[244px]",
           )}
-
-          <div className="ml-auto flex items-center gap-1.5">
-            <PaletteTrigger compact={!desktop} onOpen={() => setPalette(true)} />
-            {desktop && <ExperienceSwitch compact />}
-            <DataSourceBadge />
+        >
+          <div className={cx("flex h-14 shrink-0 items-center", collapsed ? "justify-center" : "justify-between pl-4 pr-2")}>
+            {!collapsed && (
+              <Link href="/" aria-label="Revora home" className="flex items-center gap-2 rounded-[8px]">
+                <RevoraMark size={24} />
+                <span className="text-[16px] font-semibold tracking-[-0.02em] text-ink">Revora</span>
+              </Link>
+            )}
             <button
               type="button"
-              onClick={() => startTour()}
-              aria-label="Take the guided tour"
-              title="Take the guided tour"
-              className="hidden size-8 items-center justify-center rounded-full text-muted hover:bg-recessed hover:text-ink sm:inline-flex"
+              onClick={toggleSidebar}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!collapsed}
+              title={`${collapsed ? "Expand" : "Collapse"} sidebar (⌘\\)`}
+              className="inline-flex size-8 items-center justify-center rounded-[8px] text-muted transition-colors duration-150 hover:bg-hover hover:text-ink"
             >
-              <HelpCircle size={17} aria-hidden />
+              {collapsed ? <PanelLeftOpen size={16} aria-hidden /> : <PanelLeftClose size={16} aria-hidden />}
             </button>
-            <ThemeToggle />
-            <AccountLink />
           </div>
-        </div>
+          <SidebarSearch collapsed={collapsed} onOpen={() => setPalette(true)} />
+          <SidebarNav pathname={pathname} collapsed={collapsed} />
+          <SidebarFooter collapsed={collapsed} />
+        </aside>
+      )}
 
-        {area && area.pages.length > 1 && (
-          <div className="mx-auto max-w-[1600px] px-3 sm:px-5">
-            <nav aria-label={`${area.label} pages`} className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]">
-              {area.pages.map((p) => {
-                const on = isActive(pathname, p.href);
-                return (
-                  <Link
-                    key={p.href}
-                    href={p.href}
-                    aria-current={on ? "page" : undefined}
-                    className={cx("relative shrink-0 px-3 pb-2.5 pt-1.5 text-[13px] transition-colors", on ? "font-semibold text-ink" : "font-medium text-muted hover:text-ink")}
-                  >
-                    {p.label}
-                    {on && <motion.span layoutId={`rv-tab-${area.id}`} transition={spring} aria-hidden className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent-fill" />}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-        )}
-      </header>
-
-      {/* Mobile navigation drawer */}
-      <AnimatePresence>
-        {open && !desktop && (
-          <>
-            <motion.div key="scrim" aria-hidden className="fixed inset-0 z-40 bg-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} onClick={closeDrawer} />
-            <motion.div
-              key="drawer"
-              ref={drawer}
-              id="primary-nav"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Navigation"
-              initial={reduce ? false : { x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={reduce ? { opacity: 0 } : { x: "-100%" }}
-              transition={spring}
-              className="fixed inset-y-0 left-0 z-50 flex w-[min(320px,88vw)] flex-col border-r border-hairline bg-panel pb-[max(16px,var(--safe-bottom))] pt-[max(12px,var(--safe-top))] shadow-[var(--shadow-3)]"
-            >
-              <div className="flex h-12 items-center justify-between px-4">
-                <Link href="/" aria-label="Revora home" className="flex items-center gap-2" onClick={() => setOpen(false)}>
-                  <RevoraMark size={24} />
-                  <span className="font-display text-[16px] font-semibold tracking-[-0.02em] text-ink">Revora</span>
-                </Link>
-                <button type="button" onClick={closeDrawer} aria-label="Close navigation" className="inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-recessed hover:text-ink">
-                  <X size={18} aria-hidden />
-                </button>
-              </div>
-              <nav aria-label="Primary" className="min-h-0 flex-1 overflow-y-auto px-3 pt-2">
-                {AREAS.map((a) => {
-                  const Icon = AREA_ICONS[a.id];
-                  return (
-                    <div key={a.id} className="mb-3">
-                      <p className="flex items-center gap-2 px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-                        <Icon size={13} aria-hidden /> {a.label}
-                        <span className="font-normal normal-case tracking-normal text-faint">· {a.question}</span>
-                      </p>
-                      <ul>
-                        {a.pages.map((p) => {
-                          const on = isActive(pathname, p.href);
-                          return (
-                            <li key={p.href}>
-                              <Link
-                                href={p.href}
-                                onClick={() => setOpen(false)}
-                                aria-current={on ? "page" : undefined}
-                                className={cx("flex h-11 items-center rounded-[12px] px-3 text-[14px]", on ? "bg-accent-soft font-medium text-ink" : "text-body hover:bg-recessed")}
-                              >
-                                {p.label}
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </nav>
-              <div className="space-y-3 border-t border-hairline px-4 pt-3">
-                <ExperienceSwitch />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="rv-glass sticky top-0 z-20 border-b border-hairline pt-[var(--safe-top)]">
+          <div className="flex h-14 items-center gap-2 pl-[max(12px,var(--safe-left))] pr-[max(12px,var(--safe-right))] sm:px-5 lg:px-6">
+            {!desktop && (
+              <>
                 <button
+                  ref={menuButton}
                   type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    startTour();
-                  }}
-                  className="flex h-11 w-full items-center gap-2 rounded-[12px] px-2 text-[14px] text-body hover:bg-recessed"
+                  onClick={() => setOpen(true)}
+                  aria-expanded={open}
+                  aria-controls="primary-nav"
+                  aria-label="Open navigation"
+                  className="-ml-1 inline-flex size-11 items-center justify-center rounded-[10px] text-ink hover:bg-hover"
                 >
-                  <Compass size={16} aria-hidden /> Take the guided tour
+                  <Menu size={20} aria-hidden />
                 </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+                <Link href="/" aria-label="Revora home" className="flex shrink-0 items-center gap-2 rounded-[8px]">
+                  <RevoraMark size={24} />
+                  <span className="text-[16px] font-semibold tracking-[-0.02em] text-ink">Revora</span>
+                </Link>
+              </>
+            )}
+            {desktop && <Breadcrumb pathname={pathname} />}
 
-      <main id="main" tabIndex={-1} className="min-w-0 flex-1 pb-[var(--safe-bottom)] outline-none">
-        <motion.div key={pathname} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={fade}>
-          {children}
-        </motion.div>
-      </main>
-      <footer className="border-t border-hairline">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 text-[12px] text-muted">
-          <span className="flex items-center gap-1.5">
-            <RevoraMark size={14} /> Revora · enterprise ontology & semantic intelligence
-          </span>
-          <span>Synthetic IT-operations data · read-only workspace</span>
-        </div>
-      </footer>
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+              {!desktop && (
+                <button type="button" onClick={() => setPalette(true)} aria-label="Search or jump to" className="inline-flex size-11 items-center justify-center rounded-[10px] text-ink hover:bg-hover">
+                  <Search size={18} aria-hidden />
+                </button>
+              )}
+              <DataSourceBadge />
+              {desktop && !bare && <ExperienceSwitch compact />}
+              {!bare && <AccountLink />}
+            </div>
+          </div>
+        </header>
+
+        {/* Mobile navigation drawer */}
+        <AnimatePresence>
+          {open && !desktop && (
+            <>
+              <motion.div key="scrim" aria-hidden className="fixed inset-0 z-40 bg-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} onClick={closeDrawer} />
+              <motion.div
+                key="drawer"
+                ref={drawer}
+                id="primary-nav"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Navigation"
+                initial={reduce ? false : { x: "-100%" }}
+                animate={{ x: 0 }}
+                exit={reduce ? { opacity: 0 } : { x: "-100%" }}
+                transition={spring}
+                className="fixed inset-y-0 left-0 z-50 flex w-[min(300px,86vw)] flex-col border-r border-hairline bg-sidebar pb-[max(12px,var(--safe-bottom))] pt-[max(8px,var(--safe-top))] shadow-[var(--shadow-3)]"
+              >
+                <div className="flex h-12 shrink-0 items-center justify-between pl-4 pr-2">
+                  <Link href="/" aria-label="Revora home" className="flex items-center gap-2" onClick={() => setOpen(false)}>
+                    <RevoraMark size={24} />
+                    <span className="text-[16px] font-semibold tracking-[-0.02em] text-ink">Revora</span>
+                  </Link>
+                  <button type="button" onClick={closeDrawer} aria-label="Close navigation" className="inline-flex size-11 items-center justify-center rounded-[10px] text-muted hover:bg-hover hover:text-ink">
+                    <X size={18} aria-hidden />
+                  </button>
+                </div>
+                <SidebarNav pathname={pathname} collapsed={false} touch onNavigate={() => setOpen(false)} />
+                <div className="shrink-0 space-y-1 border-t border-hairline px-3 pt-3">
+                  <ExperienceSwitch className="mb-2 w-fit" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      startTour();
+                    }}
+                    className="flex h-11 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-[15px] text-body hover:bg-hover"
+                  >
+                    <Compass size={17} aria-hidden /> Take the guided tour
+                  </button>
+                  <div className="flex items-center justify-between pl-2.5">
+                    <span className="text-[15px] text-body">Appearance</span>
+                    <ThemeToggle />
+                  </div>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 pb-[var(--safe-bottom)] outline-none">
+          <motion.div key={pathname} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={fade}>
+            {children}
+          </motion.div>
+        </main>
+      </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <Tour />
+    </div>
+  );
+}
+
+/** "Ontology / Relationships": where you are, in the toolbar, instead of on every page. */
+function Breadcrumb({ pathname }: { pathname: string }) {
+  const page = pageFor(pathname);
+  if (!page) return null;
+  const area = page.area;
+  const showArea = area && area.id !== "overview";
+  return (
+    <nav aria-label="Breadcrumb" className="min-w-0">
+      <ol className="flex min-w-0 items-center gap-1.5 text-[13.5px]">
+        {showArea && (
+          <li className="flex shrink-0 items-center gap-1.5 text-muted">
+            <Link href={area.pages[0].href} className="rounded-[6px] hover:text-ink">
+              {area.label}
+            </Link>
+            <ChevronRight size={13} aria-hidden className="text-faint" />
+          </li>
+        )}
+        <li className="truncate font-medium text-ink" aria-current="page">
+          {page.label}
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
+function SidebarSearch({ collapsed, onOpen }: { collapsed: boolean; onOpen: () => void }) {
+  const shortcut = useShortcutLabel();
+  return (
+    <div className={cx("shrink-0 pb-2", collapsed ? "px-2.5" : "px-3")}>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={collapsed ? "Search" : undefined}
+        aria-keyshortcuts="Meta+K Control+K /"
+        title={collapsed ? `Search (${shortcut})` : undefined}
+        className={cx(
+          "flex h-8 w-full items-center gap-2 rounded-[8px] text-[13.5px] text-muted transition-colors duration-150 hover:bg-hover hover:text-ink",
+          collapsed ? "justify-center" : "border border-hairline bg-panel px-2.5",
+        )}
+      >
+        <Search size={15} aria-hidden className="shrink-0" />
+        {!collapsed && (
+          <>
+            <span className="flex-1 text-left">Search</span>
+            <kbd className="font-mono text-[11.5px] text-muted">
+              {shortcut}
+            </kbd>
+          </>
+        )}
+      </button>
+    </div>
+  );
+}
+
+function SidebarNav({ pathname, collapsed, touch, onNavigate }: { pathname: string; collapsed: boolean; touch?: boolean; onNavigate?: () => void }) {
+  return (
+    <nav aria-label="Primary" className={cx("min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3 [scrollbar-width:thin]", collapsed ? "px-2.5" : "px-3")}>
+      {AREAS.map((a, gi) => (
+        <div key={a.id} className={cx(gi > 0 && (collapsed ? "mt-2 border-t border-hairline pt-2" : "mt-4"))}>
+          {a.id !== "overview" && !collapsed && <p className="px-2.5 pb-1 text-[12px] font-medium text-muted">{a.label}</p>}
+          <ul className="space-y-px">
+            {a.pages.map((p) => {
+              const on = isActive(pathname, p.href);
+              const Icon = PAGE_ICONS[p.href] ?? AREA_ICONS[a.id];
+              return (
+                <li key={p.href}>
+                  <Link
+                    href={p.href}
+                    onClick={onNavigate}
+                    aria-current={on ? "page" : undefined}
+                    title={collapsed ? p.label : undefined}
+                    className={cx(
+                      "group relative flex items-center gap-2.5 rounded-[8px] transition-colors duration-150",
+                      touch ? "h-11 px-2.5 text-[15px]" : "h-8 px-2.5 text-[14px]",
+                      collapsed && "justify-center px-0",
+                      on ? "bg-hover font-medium text-ink" : "text-body hover:bg-hover hover:text-ink",
+                    )}
+                  >
+                    {on && <span aria-hidden className="absolute inset-y-1.5 -left-3 w-[2px] rounded-full bg-accent-fill" />}
+                    <Icon size={16} strokeWidth={1.8} aria-hidden className={cx("shrink-0", on ? "text-accent" : "text-muted group-hover:text-ink")} />
+                    <span className={cx("truncate", collapsed && "sr-only")}>{p.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function SidebarFooter({ collapsed }: { collapsed: boolean }) {
+  const item = cx(
+    "flex h-8 w-full items-center gap-2.5 rounded-[8px] text-[14px] text-body transition-colors duration-150 hover:bg-hover hover:text-ink",
+    collapsed ? "justify-center" : "px-2.5",
+  );
+  return (
+    <div className={cx("shrink-0 space-y-px border-t border-hairline py-2.5", collapsed ? "px-2.5" : "px-3")}>
+      <button type="button" onClick={() => startTour()} aria-label="Take the guided tour" title={collapsed ? "Guided tour" : undefined} className={item}>
+        <Compass size={16} strokeWidth={1.8} aria-hidden className="shrink-0 text-muted" />
+        {!collapsed && <span>Guided tour</span>}
+      </button>
+      <div className={cx("flex items-center", collapsed ? "justify-center" : "justify-between pl-2.5")}>
+        {!collapsed && <span className="text-[14px] text-body">Appearance</span>}
+        <ThemeToggle />
+      </div>
     </div>
   );
 }

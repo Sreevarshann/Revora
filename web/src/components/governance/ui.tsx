@@ -31,7 +31,7 @@ export function ToneIcon({ tone, size = 16, className }: { tone: VerdictTone; si
 /** A verdict line: icon, a hidden status word (colour is never the only signal) and the sentence. */
 export function VerdictLine({ verdict, className, large }: { verdict: Verdict; className?: string; large?: boolean }) {
   return (
-    <p className={cx("flex items-start gap-2", large ? "font-display text-[19px] font-semibold leading-snug tracking-[-0.015em] text-ink sm:text-[21px]" : "text-[13.5px] font-medium text-ink", className)}>
+    <p className={cx("flex items-start gap-2", large ? "font-display text-[19px] font-semibold leading-snug tracking-[-0.015em] text-ink sm:text-[21px]" : "text-[14.5px] font-medium text-ink", className)}>
       <span className={cx("grid shrink-0 place-items-center rounded-full", TONE_SOFT[verdict.tone], large ? "mt-0.5 size-7" : "size-5")}>
         <ToneIcon tone={verdict.tone} size={large ? 16 : 13} />
       </span>
@@ -63,7 +63,7 @@ export function GrowBar({ value, max, fill = "var(--accent-fill)", className, de
 /** Eyebrow-sized sub heading used inside tiles (h3, so heading order stays page h1 → tile h2 → h3). */
 export function SubHeading({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <h3 id={id} className={cx("text-[11px] font-semibold uppercase tracking-[0.12em] text-muted", className)}>
+    <h3 id={id} className={cx("text-[13px] font-medium text-muted", className)}>
       {children}
     </h3>
   );
@@ -73,15 +73,15 @@ export function SubHeading({ children, className, id }: { children: ReactNode; c
 export function EvidenceRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[12px] text-muted">{label}</dt>
-      <dd className="mt-0.5 min-w-0 break-all font-mono text-[12px] text-ink">{children}</dd>
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="mt-0.5 min-w-0 break-all font-mono text-[13px] text-ink">{children}</dd>
     </div>
   );
 }
 
 export function CodeBlock({ children, label }: { children: ReactNode; label?: string }) {
   return (
-    <pre aria-label={label} className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-[12px] bg-panel p-3 font-mono text-[11.5px] leading-relaxed text-ink">
+    <pre aria-label={label} className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-[12px] bg-panel p-3 font-mono text-[12.5px] leading-relaxed text-ink">
       {children}
     </pre>
   );

@@ -37,13 +37,34 @@ describe("app shell", () => {
     mockFetch({ "system/info": system, health: { status: "ok" }, incidents: { incidents: [] } });
     const { container } = renderWithQuery(<AppShell><p>content</p></AppShell>);
     const primary = screen.getByRole("navigation", { name: "Primary" });
-    expect(within(primary).getByRole("link", { name: /Ontology/ })).toHaveAttribute("aria-current", "page");
-    expect(within(primary).getByRole("link", { name: /Overview/ })).not.toHaveAttribute("aria-current");
-    const tabs = screen.getByRole("navigation", { name: "Ontology pages" });
-    expect(within(tabs).getByRole("link", { name: "Relationship map" })).toHaveAttribute("aria-current", "page");
-    expect(within(tabs).getByRole("link", { name: "Ontology Lab" })).toHaveAttribute("href", "/ontology");
+    expect(within(primary).getByRole("link", { name: "Relationships" })).toHaveAttribute("aria-current", "page");
+    expect(within(primary).getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
+    expect(within(primary).getByRole("link", { name: "Ontology Lab" })).toHaveAttribute("href", "/ontology");
+    // every page is one click away, grouped by area
+    for (const name of ["Impact Analysis", "Models", "Compare", "Round-trip", "Interoperability", "Data Journey", "Semantic Views", "Data Bridge", "Trust Centre", "System"]) {
+      expect(within(primary).getByRole("link", { name })).toBeInTheDocument();
+    }
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(crumbs).getByRole("link", { name: "Ontology" })).toHaveAttribute("href", "/ontology");
+    expect(within(crumbs).getByText("Relationships")).toHaveAttribute("aria-current", "page");
     const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(res.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it("collapses the sidebar to an icon rail and remembers the choice", async () => {
+    setViewport(true);
+    mockFetch({ "system/info": system, health: { status: "ok" }, incidents: { incidents: [] } });
+    const first = renderWithQuery(<AppShell><p>content</p></AppShell>);
+    const sidebar = screen.getByRole("complementary", { name: "Workspace" });
+    await userEvent.click(within(sidebar).getByRole("button", { name: "Collapse sidebar" }));
+    expect(localStorage.getItem("revora.sidebar")).toBe("collapsed");
+    // labels stay available to assistive technology in the rail
+    expect(within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", { name: "Relationships" })).toHaveAttribute("aria-current", "page");
+    first.unmount();
+    renderWithQuery(<AppShell><p>content</p></AppShell>);
+    const again = screen.getByRole("complementary", { name: "Workspace" });
+    await userEvent.click(within(again).getByRole("button", { name: "Expand sidebar" }));
+    expect(localStorage.getItem("revora.sidebar")).toBe("expanded");
   });
 
   it("switches between Guided and Expert and remembers the choice", async () => {
@@ -66,7 +87,7 @@ describe("app shell", () => {
     await userEvent.click(menu);
     const drawer = await screen.findByRole("dialog", { name: "Navigation" });
     expect(drawer).toHaveAttribute("aria-modal", "true");
-    expect(within(drawer).getByRole("link", { name: "Relationship map" })).toHaveAttribute("aria-current", "page");
+    expect(within(drawer).getByRole("link", { name: "Relationships" })).toHaveAttribute("aria-current", "page");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull());
     expect(menu).toHaveFocus();
@@ -91,7 +112,7 @@ describe("command palette", () => {
     const input = screen.getByRole("combobox", { name: "Search entities or pages" });
     expect(input).toHaveFocus();
     await userEvent.type(input, "bridge");
-    expect(screen.getByRole("option", { name: /Data bridge/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("option", { name: /Data Bridge/ })).toHaveAttribute("aria-selected", "true");
     await userEvent.keyboard("{Enter}");
     expect(push).toHaveBeenCalledWith("/bridge");
     expect(onClose).toHaveBeenCalled();

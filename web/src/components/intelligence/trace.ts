@@ -275,13 +275,13 @@ export function depthFirst(t: Trace): TraceNode[] {
 export interface Box { id: string; x: number; y: number; w: number; h: number }
 export interface ColumnLayout { width: number; height: number; nodeW: number; gap: number; boxes: Map<string, Box> }
 
-export const NODE_H = 56;
+export const NODE_H = 66;
 export const ROW_GAP = 22;
 /** Room on the straight tail of each edge for its relationship label. */
 export const LABEL_ZONE = 92;
 const MIN_GAP = LABEL_ZONE + 44;
 const MIN_NODE_W = 136;
-const MAX_NODE_W = 224;
+const MAX_NODE_W = 252;
 const MAX_GAP = 200;
 
 /**

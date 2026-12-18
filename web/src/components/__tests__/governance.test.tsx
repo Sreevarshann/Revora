@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import models from "@/test/recorded/models.json";
 import ontology from "@/test/recorded/ontology.json";
@@ -166,6 +166,8 @@ describe("governance logic", () => {
 });
 
 describe("trust centre", () => {
+  beforeEach(() => window.history.replaceState(null, "", window.location.pathname));
+
   it("leads with verdicts, keeps query ids in the evidence, and passes axe", async () => {
     const { fn } = mockFetch(routes());
     fn.mockImplementation(async (input: RequestInfo | URL) => {
@@ -193,19 +195,30 @@ describe("trust centre", () => {
     expect(within(rec).getByText("01core-qid")).toBeInTheDocument();
     expect(within(rec).getAllByText("01native-qid").length).toBeGreaterThan(0);
 
+    // One section is shown at a time; the verdict cards select it and keep the hash deep link.
+    expect(within(verdicts).getByRole("link", { name: /Metrics/ })).toHaveAttribute("aria-current", "true");
+    expect(document.getElementById("quality")!.closest("[hidden]")).not.toBeNull();
+    await userEvent.click(within(verdicts).getByRole("link", { name: /Data quality/ }));
+    expect(window.location.hash).toBe("#quality");
+    expect(document.getElementById("quality")!.closest("[hidden]")).toBeNull();
+    expect(rec.closest("[hidden]")).not.toBeNull();
+
     // the failing warning check is explained with its sample rows
     const failing = await screen.findByRole("list", { name: "Checks that did not pass" });
     expect(within(failing).getByText(/6 of 16 entity relationships rows fail/)).toBeInTheDocument();
     expect(within(failing).getByText("RES001 SUPPORTS APP001")).toBeInTheDocument();
 
     // reasoning: plain sentence plus its proof
+    await userEvent.click(within(verdicts).getByRole("link", { name: /Reasoning/ }));
     expect(await screen.findByText("Application APP001 is affected by Incident INC001.")).toBeInTheDocument();
 
     // AI status verbatim, never implied to be on
+    await userEvent.click(within(verdicts).getByRole("link", { name: /Standards and AI/ }));
     expect(await screen.findByText(ai.reason)).toBeInTheDocument();
     expect(screen.getByText("Not enabled")).toBeInTheDocument();
 
     // proposals: read-only, linked to Studio, with the review state
+    await userEvent.click(within(verdicts).getByRole("link", { name: /Proposals/ }));
     expect(await screen.findByText("Count closed incidents as resolved")).toBeInTheDocument();
     expect(await screen.findByText("Awaiting review")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Open in Studio/ })[0].getAttribute("href")).toMatch(/^\/studio\?model=git%3A/);
@@ -213,6 +226,24 @@ describe("trust centre", () => {
     const res = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(res.violations.map((v) => v.id)).toEqual([]);
   }, 20_000); // axe over the whole Trust centre is slow under a loaded CPU
+
+  it("on a phone, choosing a verdict scrolls its section into view", async () => {
+    mockFetch(routes());
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      renderWithQuery(<Governance />);
+      const verdicts = screen.getByRole("navigation", { name: "Verdicts" });
+      await userEvent.click(within(verdicts).getByRole("link", { name: /Lineage/ }));
+      await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "start" }));
+      expect(scroll.mock.contexts[0]).toBe(document.getElementById("lineage"));
+    } finally {
+      Element.prototype.scrollIntoView = original;
+      vi.unstubAllGlobals();
+    }
+  });
 
   it("never asks the native semantic view on fixture data, and says so", async () => {
     const { calls } = mockFetch(routes({ "incidents/summary": summary }));

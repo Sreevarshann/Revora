@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, ChevronRight, CircleSlash, FileCode2, Pause, Play, RotateCcw, Scale, Snowflake, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronRight, CircleSlash, FileCode2, Pause, Play, RotateCcw, Snowflake, XCircle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
@@ -9,9 +9,9 @@ import { useIncidentSummary, useModel, useNativeSummary, useRoundTrip } from "@/
 
 import { CodeBlock, SubHeading } from "../governance/ui";
 import { agreement } from "../overview/TrustTile";
-import { ByMode, Evidence, GuidedNote, Segmented, Term, Tile, useMotionPresets } from "../ui/canvas";
+import { ByMode, Evidence, Segmented, Term, Tile, useMotionPresets } from "../ui/canvas";
 import { cx } from "../ui/cx";
-import { Button, Chip, LoadingBlock, Mono, PageContainer, PageHeader } from "../ui/primitives";
+import { Button, Chip, Clamp, LoadingBlock, Mono, PageContainer, PageHeader } from "../ui/primitives";
 import { ErrorState, ProvenanceBar } from "../ui/states";
 
 import { StudioNextSteps } from "./shared";
@@ -91,7 +91,7 @@ function JourneyDiagram({ placement, step }: { placement: Placement; step: numbe
                 reached && !ok && "border-[color:var(--danger-fill)] bg-danger-soft/40",
               )}
             >
-              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
+              <p className="text-[13px] font-medium text-muted">
                 {i + 1} · {s.title}
               </p>
               <div className="relative min-h-[46px]">
@@ -104,7 +104,7 @@ function JourneyDiagram({ placement, step }: { placement: Placement; step: numbe
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                       className={cx(
-                        "inline-flex max-w-full items-center gap-1.5 rounded-[10px] px-2 py-1 font-mono text-[11.5px]",
+                        "inline-flex max-w-full items-center gap-1.5 rounded-[10px] px-2 py-1 font-mono text-[12.5px]",
                         ok ? "bg-panel text-ink shadow-[var(--shadow-1)]" : "border border-dashed border-[color:var(--danger-fill)] text-danger",
                       )}
                     >
@@ -114,7 +114,7 @@ function JourneyDiagram({ placement, step }: { placement: Placement; step: numbe
                   )}
                 </AnimatePresence>
               </div>
-              {s.call && <p className="break-all font-mono text-[10.5px] leading-snug text-muted">{s.call}</p>}
+              {s.call && <p className="break-all font-mono text-[11.5px] leading-snug text-muted">{s.call}</p>}
             </div>
           </li>
         );
@@ -142,9 +142,9 @@ function JourneyTile() {
   };
   const stage = STAGES[step];
   return (
-    <Tile eyebrow="1 · The problem and the fix" title="Follow one metric through Snowflake and back" icon={<Scale size={15} />} accent>
+    <Tile eyebrow="The finding" title="Trace a metric">
       <div className="space-y-4">
-        <p className="max-w-3xl text-[14px] leading-relaxed text-body">
+        <Clamp className="max-w-3xl text-[15.5px] leading-relaxed text-body">
           <ByMode
             guided={
               <>
@@ -159,15 +159,15 @@ function JourneyTile() {
               </>
             }
           />
-        </p>
+        </Clamp>
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
             label="Where the metric is defined"
             value={placement}
             onChange={choose}
             options={[
-              { value: "table", label: "Table-scoped (original SERVICE_HEALTH)" },
-              { value: "model", label: "Model-level (Revora's approach)" },
+              { value: "table", label: "Table-scoped", title: "As in the original SERVICE_HEALTH view" },
+              { value: "model", label: "Model-level", title: "Revora's approach" },
             ]}
           />
           <Button variant="ghost" onClick={() => (step >= STAGES.length - 1 ? (setStep(0), setPlaying(true)) : setPlaying((p) => !p))}>
@@ -179,12 +179,12 @@ function JourneyTile() {
           </Button>
         </div>
         <JourneyDiagram placement={placement} step={step} />
-        <p aria-live="polite" className={cx("rounded-[14px] px-3.5 py-3 text-[13.5px] leading-relaxed", stage.ok[placement] ? "bg-recessed text-body" : "bg-danger-soft text-danger")}>
+        <p aria-live="polite" className={cx("rounded-[12px] px-4 py-3 text-[15px] leading-relaxed", stage.ok[placement] ? "bg-recessed text-body" : "bg-danger-soft text-danger")}>
           <span className="font-medium">{stage.title}. </span>
           {stage.explain[placement]}
         </p>
         <Evidence title="Where this behaviour is documented" summary="docs/OSSIE_ROUNDTRIP.md">
-          <ul className="list-disc space-y-1 pl-5 text-[12.5px]">
+          <ul className="list-disc space-y-1 pl-5 text-[13.5px]">
             <li>Ossie 0.1.1 schema: metrics exist only at <Mono>semantic_model[].metrics</Mono>; datasets have <Mono>additionalProperties: false</Mono>.</li>
             <li>Snowflake export documentation: table-level metrics are moved to dataset <Mono>custom_extensions</Mono>.</li>
             <li>Snowflake import documentation: custom extensions are preserved as-is in metadata; only top-level metrics map to native (derived) metrics.</li>
@@ -221,7 +221,7 @@ function EvidenceTile() {
   const capBlock = metricBlock(cap.data?.yaml, "CRITICAL_INCIDENTS");
   const capMetrics = cap.data?.models.reduce((n, m) => n + m.metrics, 0);
   return (
-    <Tile eyebrow="2 · Execution evidence" title="What actually ran in Snowflake" icon={<Snowflake size={15} />}>
+    <Tile eyebrow="Execution evidence" title="What ran in Snowflake">
       <div className="space-y-5">
         <section aria-labelledby="ev-rt">
           <SubHeading id="ev-rt">Round-trip test, fixture model</SubHeading>
@@ -229,7 +229,7 @@ function EvidenceTile() {
           {rt.error && <ErrorState error={rt.error} onRetry={() => void rt.refetch()} />}
           {d && (
             <>
-              <p className="mt-1.5 text-[13.5px] text-body">
+              <p className="mt-1.5 text-[14.5px] text-body">
                 <Chip tone={d.passed === d.total ? "verified" : "danger"}>{d.verdict}</Chip>{" "}
                 <span className="tnum font-semibold text-ink">
                   {d.passed}/{d.total}
@@ -238,7 +238,7 @@ function EvidenceTile() {
               </p>
               <ol className="mt-2 grid gap-1.5 sm:grid-cols-2">
                 {d.tests.map((t, i) => (
-                  <li key={i} className="flex min-w-0 items-start gap-2 rounded-[10px] bg-recessed px-2.5 py-1.5 text-[12px]">
+                  <li key={i} className="flex min-w-0 items-start gap-2 rounded-[10px] bg-recessed px-2.5 py-1.5 text-[13px]">
                     {t.status === "PASS" ? <CheckCircle2 size={14} aria-hidden className="mt-px shrink-0 text-verified" /> : <XCircle size={14} aria-hidden className="mt-px shrink-0 text-danger" />}
                     <span className="min-w-0">
                       <span className="font-medium text-ink">{t.stage.replace("_", " ")}</span>{" "}
@@ -253,7 +253,7 @@ function EvidenceTile() {
 
         <section aria-labelledby="ev-prod">
           <SubHeading id="ev-prod">The production model, SERVICE_HEALTH_V2</SubHeading>
-          <p className="mt-1.5 text-[13.5px] text-body">
+          <p className="mt-1.5 text-[14.5px] text-body">
             Snowflake&rsquo;s own export of the promoted view keeps{" "}
             <span className="tnum font-semibold text-ink">{capMetrics ?? "…"}</span> metrics under <Mono>semantic_model[].metrics</Mono>
             {agree ? (
@@ -271,19 +271,19 @@ function EvidenceTile() {
           </p>
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             <div className="min-w-0">
-              <p className="mb-1 flex items-center gap-1.5 text-[12px] text-muted">
+              <p className="mb-1 flex items-center gap-1.5 text-[13px] text-muted">
                 <FileCode2 size={13} aria-hidden /> In Git: <Mono>semantic/service_health_v2.ossie.yaml</Mono>
               </p>
               <CodeBlock label="Metric as written in Git">{gitBlock ?? (git.isLoading ? "Loading…" : "Not found.")}</CodeBlock>
             </div>
             <div className="min-w-0">
-              <p className="mb-1 flex items-center gap-1.5 text-[12px] text-muted">
+              <p className="mb-1 flex items-center gap-1.5 text-[13px] text-muted">
                 <Snowflake size={13} aria-hidden /> Exported by Snowflake: <Mono>captures/003/service_health_v2_export.yaml</Mono>
               </p>
               <CodeBlock label="Metric as exported by Snowflake">{capBlock ?? (cap.isLoading ? "Loading…" : "Not found.")}</CodeBlock>
             </div>
           </div>
-          <p className="mt-2 text-[12.5px] text-muted">
+          <p className="mt-2 text-[13.5px] text-muted">
             Same metric, same place, same expression. Snowflake upper-cases the unquoted name and keeps only the SNOWFLAKE dialect (the ANSI_SQL entry is a
             documented portability loss, not a change of meaning).
           </p>
@@ -297,13 +297,13 @@ function EvidenceTile() {
 function ScopeTile() {
   const rt = useRoundTrip().data;
   const row = (icon: ReactNode, text: string) => (
-    <li key={text} className="flex items-start gap-2 text-[13px] leading-relaxed text-body">
+    <li key={text} className="flex items-start gap-2 text-[14px] leading-relaxed text-body">
       {icon}
       <span>{text}</span>
     </li>
   );
   return (
-    <Tile eyebrow="3 · Scope" title="What is claimed, and what is not" icon={<CircleSlash size={15} />}>
+    <Tile eyebrow="Scope" title="What is claimed, and what is not">
       <div className="grid gap-4 lg:grid-cols-3">
         <section aria-labelledby="sc-proven" className="rounded-[16px] bg-verified-soft/50 p-4">
           <SubHeading id="sc-proven">Proven for the tested models</SubHeading>
@@ -333,7 +333,7 @@ function ScopeTile() {
           </ul>
         </section>
       </div>
-      {rt && <p className="mt-3 text-[12.5px] text-muted">{rt.scope}</p>}
+      {rt && <p className="mt-3 text-[13.5px] text-muted">{rt.scope}</p>}
     </Tile>
   );
 }
@@ -342,21 +342,17 @@ export function Interop() {
   return (
     <PageContainer>
       <PageHeader />
-      <GuidedNote className="mb-4" title="Why this page exists">
-        Moving a metric definition between systems sounds simple. During testing, metrics defined on a table vanished after a trip through Ossie. This page
-        shows why, how defining metrics at model level fixed it for the models Revora tested, and the evidence from Snowflake.
-      </GuidedNote>
-      <div className="space-y-4">
+      <div className="space-y-6">
         <JourneyTile />
         <EvidenceTile />
         <ScopeTile />
       </div>
-      <p className="mt-4 text-[13px]">
+      <p className="mt-6 text-[14.5px]">
         <Link href="/studio/roundtrip" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
           Open the full round-trip lab <ArrowRight size={13} aria-hidden />
         </Link>
       </p>
-      <StudioNextSteps className="mt-8" />
+      <StudioNextSteps className="mt-12" />
     </PageContainer>
   );
 }

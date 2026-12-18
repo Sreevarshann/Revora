@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, CircleAlert, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, CircleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 
@@ -44,11 +44,9 @@ export function TrustTile() {
   return (
     <Tile
       className="h-full"
-      eyebrow="Verify"
-      icon={<ShieldCheck size={15} />}
       title={<ByMode guided="Can these numbers be trusted?" expert="Governed metric reconciliation" />}
       actions={
-        <Link href="/governance#reconciliation" className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[12.5px] font-medium text-accent hover:bg-accent-soft sm:min-h-8">
+        <Link href="/governance#reconciliation" className="inline-flex min-h-11 items-center gap-1 rounded-[8px] px-2 text-[14px] font-medium text-accent hover:bg-hover sm:min-h-8">
           Full check <ArrowRight size={13} aria-hidden />
         </Link>
       }
@@ -65,8 +63,8 @@ export function TrustTile() {
 
         {!waiting && onFixture && (
           <div className="rounded-[14px] border border-hairline bg-recessed p-4" data-testid="native-check">
-            <p className="text-[14px] font-medium text-ink">No agreement check on this backend</p>
-            <p className="mt-1 text-[13px] leading-relaxed text-body">
+            <p className="text-[15px] font-medium text-ink">No agreement check on this backend</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-body">
               This backend serves the labelled local data set, which has no Snowflake <Term id="semantic-view">semantic view</Term> to compare
               against. Revora does not simulate the check; it runs when the backend reads from Snowflake.
             </p>
@@ -85,13 +83,13 @@ export function TrustTile() {
                 {native.data.reconciliation.equal ? "Native semantic view agrees with CORE" : `${a.differ} metric${a.differ === 1 ? " differs" : "s differ"} from CORE`}
               </Chip>
             </div>
-            <p className="mt-2.5 text-[13.5px] leading-relaxed text-body">
+            <p className="mt-2.5 max-w-3xl text-[15px] leading-relaxed text-muted">
               Snowflake answered the incident metrics twice: once through the governed <Term id="semantic-view">semantic view</Term>, once with
               direct SQL on the CORE tables. <Term id="reconciliation">Reconciliation</Term> compares the two answers metric by metric
               {native.data.reconciliation.equal ? ", and every one matched." : ". The ones that differ are flagged below."}
             </p>
 
-            <ul className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4" aria-label="Metric agreement">
+            <ul className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-8" aria-label="Metric agreement">
               {a.rows.map((r, i) => (
                 <motion.li
                   key={r.key}
@@ -108,13 +106,13 @@ export function TrustTile() {
                       <CircleAlert size={14} className="text-warning" role="img" aria-label={`differs: CORE says ${r.core ?? "nothing"}`} />
                     )}
                   </span>
-                  <span className="mt-1 block text-[11.5px] leading-snug text-muted" title={humanize(r.key)}>{humanize(r.key)}</span>
+                  <span className="mt-1 block text-[12.5px] leading-snug text-muted" title={humanize(r.key)}>{humanize(r.key)}</span>
                 </motion.li>
               ))}
             </ul>
 
             <Evidence className="mt-4" summary={native.data.query_id ? `query ${native.data.query_id.slice(0, 13)}…` : undefined}>
-              <dl className="grid gap-2.5 text-[12.5px]">
+              <dl className="grid gap-2.5 text-[13.5px]">
                 <div>
                   <dt className="text-muted">Semantic view</dt>
                   <dd><Mono className="break-all">{native.data.semantic_view}</Mono></dd>
@@ -130,7 +128,7 @@ export function TrustTile() {
                 <div>
                   <dt className="text-muted">Statement</dt>
                   <dd>
-                    <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] bg-panel p-2.5 font-mono text-[11.5px] leading-relaxed text-ink">{native.data.statement}</pre>
+                    <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words rounded-[10px] bg-panel p-2.5 font-mono text-[12.5px] leading-relaxed text-ink">{native.data.statement}</pre>
                   </dd>
                 </div>
               </dl>

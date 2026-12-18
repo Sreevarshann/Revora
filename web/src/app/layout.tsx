@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Sora } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 
 import { AppShell } from "@/components/shell/AppShell";
 import { Providers } from "@/components/shell/Providers";
@@ -7,9 +7,8 @@ import { THEME_SCRIPT } from "@/components/shell/ThemeToggle";
 
 import "./globals.css";
 
-// Canvas type system: Geist for UI text, Sora for display headings and figures, Geist Mono for identifiers.
+// One family: Geist for interface and display text, Geist Mono for code and identifiers.
 const ui = Geist({ subsets: ["latin"], variable: "--font-ui", display: "swap" });
-const display = Sora({ subsets: ["latin"], variable: "--font-display-face", weight: ["500", "600", "700"], display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-code", display: "swap" });
 
 const DESCRIPTION = "Enterprise ontology and semantic intelligence: RDF/OWL/SHACL knowledge graph, Apache Ossie models and governed Snowflake Semantic Views.";
@@ -26,7 +25,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${ui.variable} ${display.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${ui.variable} ${mono.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

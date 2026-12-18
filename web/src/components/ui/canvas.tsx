@@ -79,22 +79,22 @@ export function Tile({
       id={id}
       aria-labelledby={headingId}
       className={cx(
-        "relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-hairline bg-panel shadow-[var(--shadow-1)]",
+        "relative flex min-w-0 flex-col overflow-hidden rounded-[16px] border border-hairline bg-panel",
         className,
       )}
     >
       {accent && <span aria-hidden className="absolute inset-x-0 top-0 h-[2px] bg-accent-fill" />}
       {(title || actions || eyebrow) && (
-        <header className="flex min-w-0 items-start gap-3 px-5 pt-4">
+        <header className="flex min-w-0 items-start gap-2.5 px-6 pt-5">
           {icon && (
-            <span aria-hidden className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-[9px] bg-recessed text-ink">
+            <span aria-hidden className="mt-[3px] grid shrink-0 place-items-center text-muted [&_svg]:size-[17px]">
               {icon}
             </span>
           )}
           <div className="min-w-0 flex-1">
-            {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{eyebrow}</p>}
+            {eyebrow && <p className="mb-0.5 text-[13px] text-muted">{eyebrow}</p>}
             {title && (
-              <h2 id={headingId} className="font-display text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+              <h2 id={headingId} className="font-display text-[17px] font-semibold leading-snug tracking-[-0.015em] text-ink">
                 {title}
               </h2>
             )}
@@ -102,7 +102,7 @@ export function Tile({
           {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
         </header>
       )}
-      <div className={cx("min-w-0 flex-1 px-5 pb-5 pt-3", bodyClassName)}>{children}</div>
+      <div className={cx("min-w-0 flex-1 px-6 pb-6 pt-4", bodyClassName)}>{children}</div>
     </Tag>
   );
 }
@@ -162,30 +162,30 @@ export function Term({ id, children }: { id: TermId; children?: ReactNode }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={fade}
-            className="absolute left-0 top-[calc(100%+6px)] z-[45] block w-[min(340px,calc(100vw-32px))] rounded-[16px] border border-hairline bg-panel p-4 text-left text-[13px] font-normal leading-relaxed text-body shadow-[var(--shadow-3)]"
+            className="absolute left-0 top-[calc(100%+6px)] z-[45] block w-[min(340px,calc(100vw-32px))] rounded-[12px] border border-hairline bg-panel p-4 text-left text-[14px] font-normal leading-relaxed text-body shadow-[var(--shadow-3)]"
           >
             <span className="flex items-start justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+              <span className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
                 <BookOpen size={13} aria-hidden /> {g.term}
               </span>
               <button type="button" aria-label="Close explanation" onClick={() => setOpen(false)} className="-m-1 rounded-full p-1 text-muted hover:bg-recessed hover:text-ink">
                 <X size={14} aria-hidden />
               </button>
             </span>
-            <span className="mt-1.5 block text-[14px] font-medium text-ink">{g.plain}</span>
+            <span className="mt-1.5 block text-[15px] font-medium text-ink">{g.plain}</span>
             {g.example && <span className="mt-1.5 block text-muted">For example: {g.example}</span>}
             <button
               type="button"
               aria-expanded={deep}
               onClick={() => setDeep((d) => !d)}
-              className="mt-2.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent hover:underline"
+              className="mt-2.5 inline-flex items-center gap-1 text-[13.5px] font-medium text-accent hover:underline"
             >
               <ChevronDown size={14} aria-hidden className={cx("transition-transform", deep && "rotate-180")} />
               How it works technically
             </button>
-            {deep && <span className="mt-1.5 block rounded-[10px] bg-recessed p-2.5 text-[12.5px] text-body">{g.technical}</span>}
+            {deep && <span className="mt-1.5 block rounded-[10px] bg-recessed p-2.5 text-[13.5px] text-body">{g.technical}</span>}
             {g.where && (
-              <Link href={g.where.href} onClick={() => setOpen(false)} className="mt-2.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent hover:underline">
+              <Link href={g.where.href} onClick={() => setOpen(false)} className="mt-2.5 inline-flex items-center gap-1 text-[13.5px] font-medium text-accent hover:underline">
                 {g.where.label} <ArrowRight size={13} aria-hidden />
               </Link>
             )}
@@ -215,18 +215,17 @@ export function Evidence({ title = "Show the evidence", summary, children, defau
   const id = useId();
   const { fade, reduce } = useMotionPresets();
   return (
-    <div className={cx("rounded-[14px] border border-hairline bg-recessed/60", className)}>
+    <div className={cx("border-t border-hairline", className)}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOverride(!open)}
-        className="flex w-full items-center gap-2 rounded-[14px] px-3.5 py-2.5 text-left text-[13px] font-medium text-ink hover:bg-recessed"
+        className="group flex w-full items-center gap-2 rounded-[8px] py-3 text-left text-[14px] font-medium text-ink"
       >
-        <Microscope size={15} aria-hidden className="shrink-0 text-muted" />
-        <span className="min-w-0 flex-1">{title}</span>
-        {summary && <span className="hidden truncate text-[12px] font-normal text-muted sm:inline">{summary}</span>}
-        <ChevronDown size={15} aria-hidden className={cx("shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} />
+        <ChevronDown size={15} aria-hidden className={cx("shrink-0 -rotate-90 text-muted transition-transform duration-200", open && "rotate-0")} />
+        <span className="min-w-0 flex-1 group-hover:text-accent">{title}</span>
+        {summary && <span className="hidden truncate text-[13px] font-normal text-muted sm:inline">{summary}</span>}
       </button>
       <AnimatePresence initial={false}>
         {open && (
@@ -238,7 +237,7 @@ export function Evidence({ title = "Show the evidence", summary, children, defau
             transition={fade}
             className="overflow-hidden"
           >
-            <div className="border-t border-hairline px-3.5 py-3 text-[13px] text-body">{children}</div>
+            <div className="pb-4 pl-[23px] text-[14px] text-body">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -261,17 +260,33 @@ export function ByMode({ guided, expert }: { guided: ReactNode; expert: ReactNod
   return <>{useExperience().expert ? expert : guided}</>;
 }
 
-/** A short contextual explanation, shown in Guided mode only. */
+/**
+ * A short contextual explanation: Guided mode only, and folded behind one quiet line so the
+ * view itself comes first. The visitor opens it when they want it.
+ */
 export function GuidedNote({ children, title, className }: { children: ReactNode; title?: ReactNode; className?: string }) {
   const { guided } = useExperience();
+  const [open, setOpen] = useState(false);
+  const id = useId();
   if (!guided) return null;
   return (
-    <div className={cx("flex gap-3 rounded-[14px] border border-transparent bg-accent-soft px-3.5 py-3 text-[13px] leading-relaxed text-body", className)}>
-      <Lightbulb size={16} aria-hidden className="mt-0.5 shrink-0 text-accent" />
-      <div className="min-w-0">
-        {title && <p className="font-medium text-ink">{title}</p>}
-        <div>{children}</div>
-      </div>
+    <div className={cx("text-[14px] leading-relaxed text-body", className)}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex items-center gap-1.5 rounded-[6px] text-[13.5px] font-medium text-muted transition-colors duration-150 hover:text-ink"
+      >
+        <Lightbulb size={14} aria-hidden className="text-accent" />
+        {title ?? "How to read this"}
+        <ChevronDown size={13} aria-hidden className={cx("transition-transform duration-200", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div id={id} className="rv-enter mt-2 max-w-[68ch] rounded-[10px] bg-recessed px-3.5 py-3">
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -285,25 +300,22 @@ export interface NextStep {
   icon?: ReactNode;
 }
 
-export function NextSteps({ steps, title = "What you can do next", className }: { steps: NextStep[]; title?: string; className?: string }) {
+export function NextSteps({ steps, title = "Continue", className }: { steps: NextStep[]; title?: string; className?: string }) {
   if (!steps.length) return null;
   return (
-    <nav aria-label={title} className={cx("min-w-0", className)}>
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{title}</p>
-      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+    <nav aria-label={title} className={cx("min-w-0 border-t border-hairline pt-6", className)}>
+      <p className="mb-3 text-[13px] font-medium text-muted">{title}</p>
+      <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
         {steps.map((s) => (
           <li key={s.href + s.label} className="min-w-0">
-            <Link
-              href={s.href}
-              className="group flex h-full items-start gap-3 rounded-[14px] border border-hairline bg-panel px-3.5 py-3 shadow-[var(--shadow-1)] transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-px hover:border-hairline-strong hover:shadow-[var(--shadow-2)]"
-            >
-              {s.icon && <span aria-hidden className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-[9px] bg-accent-soft text-accent">{s.icon}</span>}
+            <Link href={s.href} className="group flex items-start gap-2.5 rounded-[8px]">
+              {s.icon && <span aria-hidden className="mt-[3px] shrink-0 text-muted transition-colors group-hover:text-accent [&_svg]:size-4">{s.icon}</span>}
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1 text-[13.5px] font-medium text-ink">
+                <span className="flex items-center gap-1 text-[15px] font-medium text-ink group-hover:text-accent">
                   {s.label}
-                  <ArrowRight size={14} aria-hidden className="text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent" />
+                  <ArrowRight size={14} aria-hidden className="transition-transform duration-150 group-hover:translate-x-0.5" />
                 </span>
-                {s.description && <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{s.description}</span>}
+                {s.description && <span className="mt-0.5 block text-[13.5px] leading-snug text-muted">{s.description}</span>}
               </span>
             </Link>
           </li>
@@ -325,7 +337,7 @@ export function ExperienceSwitch({ className, compact }: { className?: string; c
   const { spring } = useMotionPresets();
   const group = useId();
   return (
-    <div role="radiogroup" aria-label="Experience level" className={cx("relative flex items-center rounded-full border border-hairline bg-recessed p-0.5", className)}>
+    <div role="radiogroup" aria-label="Experience level" className={cx("relative flex items-center rounded-[10px] bg-recessed p-[3px]", className)}>
       {MODES.map((m) => {
         const on = mode === m.id;
         return (
@@ -338,10 +350,10 @@ export function ExperienceSwitch({ className, compact }: { className?: string; c
             title={m.hint}
             onClick={() => setMode(m.id)}
             onKeyDown={(e) => rovingKeyDown(e, MODES.map((x) => x.id), mode, setMode, "horizontal")}
-            className={cx("relative z-10 inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium transition-colors", on ? "text-ink" : "text-muted hover:text-ink")}
+            className={cx("relative z-10 inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-medium transition-colors duration-150", on ? "text-ink" : "text-muted hover:text-ink")}
           >
             {on && (
-              <motion.span layoutId={`${group}-pill`} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-full border border-hairline bg-panel shadow-[var(--shadow-1)]" />
+              <motion.span layoutId={`${group}-pill`} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-[7px] bg-panel shadow-[var(--shadow-1)]" />
             )}
             {m.icon}
             <span className={cx(compact && "sr-only xl:not-sr-only")}>{m.label}</span>
@@ -401,7 +413,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
   const group = useId();
   const pills = variant === "pills";
   return (
-    <div role="radiogroup" aria-label={label} className={cx(pills ? "flex items-center gap-1.5" : "inline-flex items-center rounded-full border border-hairline bg-recessed p-0.5", className)}>
+    <div role="radiogroup" aria-label={label} className={cx(pills ? "flex flex-wrap items-center gap-1.5" : "inline-flex items-center rounded-[10px] bg-recessed p-[3px]", className)}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -415,8 +427,9 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => rovingKeyDown(e, options.map((x) => x.value), value, onChange, "horizontal")}
             className={cx(
-              "relative z-10 inline-flex items-center gap-1.5 rounded-full font-medium transition-colors",
-              size === "sm" ? "h-7 px-2.5 text-[12px]" : "h-8 px-3 text-[13px]",
+              "relative z-10 inline-flex items-center gap-1.5 font-medium transition-colors duration-150",
+              pills ? "rounded-[8px]" : "rounded-[7px]",
+              size === "sm" ? "h-7 px-2.5 text-[13px]" : "h-8 px-3 text-[14px]",
               pills
                 ? on
                   ? "border border-cta bg-cta text-on-cta"
@@ -426,7 +439,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
                   : "text-muted hover:text-ink",
             )}
           >
-            {on && !pills && <motion.span layoutId={`${group}-seg`} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-full border border-hairline bg-panel shadow-[var(--shadow-1)]" />}
+            {on && !pills && <motion.span layoutId={`${group}-seg`} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-[7px] bg-panel shadow-[var(--shadow-1)]" />}
             {o.label}
           </button>
         );

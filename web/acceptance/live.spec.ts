@@ -130,7 +130,7 @@ test.describe("every page, as a first-time and a returning visitor", () => {
       // The header reports the backend's live Snowflake connection on every page. Pages that read
       // governed data also label each panel "Live · Snowflake"; the Studio and Bridge pages show
       // model files and captured evidence, so they carry only the header status.
-      await expect(page.getByRole("status", { name: /^Snowflake · live/ })).toBeVisible();
+      await expect(page.getByRole("status", { name: /^Live · Snowflake/ })).toBeVisible();
       if (LIVE_PANEL_ROUTES.includes(route)) await expect(page.getByText("Live · Snowflake").first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       expect(problems).toEqual([]);
@@ -181,13 +181,13 @@ test("Semantic Studio: models, round-trip evidence and native views", async ({ p
   await page.goto("/semantic-views");
   await expect(page.getByText("SERVICE_HEALTH_V2", { exact: true })).toBeVisible();
   await page.goto("/studio");
-  await expect(page.getByRole("tab", { name: "Contains" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("tab", { name: "Definition" })).toBeVisible({ timeout: 60_000 });
 });
 
 test("Governance: all eight governed metrics reconcile", async ({ page }) => {
   await firstVisit(page);
   await page.goto("/governance");
-  await expect(page.locator("main").getByText(/^Passes: All 8 governed metrics agree/)).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Verdicts" }).getByText("All 8 governed metrics agree")).toBeVisible();
 });
 
 test("an anonymous visitor asked to compare models is invited to sign in", async ({ page }) => {

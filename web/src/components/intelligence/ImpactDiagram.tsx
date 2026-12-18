@@ -84,7 +84,7 @@ function NodeCard({
         title={n.label}
         onClick={() => onSelect(selected ? null : n.id)}
         className={cx(
-          "group relative flex h-full w-full min-w-0 items-center gap-2.5 rounded-[14px] border bg-panel px-2.5 text-left shadow-[var(--shadow-1)] transition-[opacity,box-shadow,border-color,transform] duration-200 hover:-translate-y-px hover:shadow-[var(--shadow-2)]",
+          "group relative flex h-full w-full min-w-0 items-center gap-2.5 rounded-[12px] border bg-panel px-3 text-left transition-[opacity,box-shadow,border-color] duration-200 hover:shadow-[var(--shadow-2)]",
           compact ? "min-h-11 py-2" : "py-2",
           selected
             ? "border-accent-fill ring-2 ring-accent-fill/30"
@@ -94,11 +94,10 @@ function NodeCard({
           dim && "opacity-45",
         )}
       >
-        {subject && <span aria-hidden className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-accent-fill" />}
-        <Glyph n={n} />
+                <Glyph n={n} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium leading-tight text-ink">{n.label}</span>
-          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] leading-tight text-muted">
+          <span className="line-clamp-2 block text-[14px] font-medium leading-[1.2] tracking-[-0.01em] text-ink">{n.label}</span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] leading-tight text-muted">
             {expert ? (
               <span className="truncate font-mono">
                 {n.className}:{localId(n.id)}
@@ -279,7 +278,7 @@ export function ImpactDiagram({
                       }
                 }
                 className={cx(
-                  "absolute truncate rounded-full border px-1.5 text-center text-[10.5px] font-medium leading-[18px]",
+                  "absolute truncate rounded-[6px] border px-1.5 text-center text-[11.5px] font-medium leading-[18px]",
                   on ? "border-transparent bg-accent-soft text-accent" : "border-hairline bg-panel text-muted",
                 )}
                 style={{

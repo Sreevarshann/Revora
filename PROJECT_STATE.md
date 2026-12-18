@@ -1,6 +1,19 @@
 # Revora — Project State
 
-_Last updated: 2026-12-16 · **Final completion.** Revora is a local technical demonstration of enterprise ontology (RDF, OWL, SHACL, R2RML), Apache Ossie and Snowflake Semantic Views. It runs with one command (`make dev`) against live Snowflake and Supabase. Public hosting is live as one Vercel Hobby project with Vercel Services (public Next.js, private FastAPI) at https://revora-ivory-seven.vercel.app; see `docs/VERCEL_DEPLOYMENT.md`. Render is not used._
+_Last updated: 2026-12-18 · **Final state.** Revora is a local technical demonstration of enterprise ontology (RDF, OWL, SHACL, R2RML), Apache Ossie and Snowflake Semantic Views. It runs with one command (`make dev`) against live Snowflake and Supabase. Public hosting is live as one Vercel Hobby project with Vercel Services (public Next.js, private FastAPI) at https://revora-ivory-seven.vercel.app; see `docs/VERCEL_DEPLOYMENT.md`. Render is not used._
+
+## Workspace redesign in production (2026-12-18)
+| Item | Status | Evidence |
+|---|---|---|
+| Workspace redesign (sidebar navigation, new Overview, one-stage-at-a-time Data Journey, Data Bridge selection, Trust Centre sections, progressive disclosure) | **Live in production** | PR #45 merged to `main` as `7984a5a`; Vercel production deployment from that commit succeeded; `docs/WORKSPACE_REDESIGN.md`, `docs/DESIGN_SYSTEM.md` |
+| Required CI checks on the merged head (`880048d`) | Passed | `backend` (822 passed, 10 skipped), `web`, `e2e`, `secrets`, Vercel |
+| Production serves the new design | Live verified | Screenshots of the deployed site (Overview light and dark, Data Journey, Trust Centre); the deployed HTML contains the new Overview heading |
+| Production reads live Snowflake | Live verified | Live acceptance suite against production: 30 passed in the full run, and the readiness test that assumed local mode (production hides account details from anonymous readiness, by design) passed once corrected (every route shows `Live · Snowflake`, 8/8 metrics agree, SHACL conforms, R2RML columns verified, security headers, closed API docs, anonymous compare refused) |
+| Local live stack after the redesign | Live verified | `make acceptance` against `make dev`: 31 passed; README screenshots recaptured from live data with `make screenshots` |
+| Visual review | Done | Every page in light and dark at 1440 px and at 390 px on live data; clipped relationship names, legend entries and column names fixed (`abe08ee`) |
+| Supabase sign-in, persistence and sign-out on the deployed site | **Pending your action** | A magic link goes to your inbox and cannot be completed by the assistant. Anonymous denial paths are verified (anonymous compare refused, forged token refused) |
+
+Test results (2026-12-18): web unit 197 passed (27 files); e2e 108 passed, 11 skipped by project scope; live acceptance 31 passed locally; against production 30 passed plus the corrected readiness test; CI `backend` 822 passed, 10 skipped.
 
 ## Final status (2026-12-16)
 Categories: **Implemented** (code exists) · **Locally tested** (automated tests pass) · **Live verified** (checked this week against live Snowflake or Supabase) · **Captured historical evidence** (a recorded run, not repeated) · **Optional** · **Unavailable** · **Pending external approval** (needs your action).

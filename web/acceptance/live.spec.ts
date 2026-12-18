@@ -53,7 +53,9 @@ test.describe("API on live Snowflake", () => {
     const ready = await (await request.get("/api/revora/health/ready")).json();
     expect(ready.status).toBe("ok");
     expect(ready.data_source).toBe("snowflake");
-    expect(ready.snowflake.role).toBe("REVORA_API_READER");
+    // Readiness is unauthenticated, so production hides the account details; elsewhere it names the role.
+    if (ready.snowflake === null) expect((await (await request.get("/api/revora/health")).json()).status).toBe("ok");
+    else expect(ready.snowflake.role).toBe("REVORA_API_READER");
     const who = await (await request.get("/api/revora/api/v1/system/whoami")).json();
     expect(who).toMatchObject({ method: "anonymous", roles: ["viewer"], auth_mode: "oidc" });
   });

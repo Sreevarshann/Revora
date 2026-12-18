@@ -11,11 +11,12 @@ The demonstration scenario is a small, synthetic IT-operations dataset: departme
 cloud resources and incidents. Every answer shows its evidence: graph edges, SHACL reports, the
 Snowflake query ID, and the SHA-256 of the model that defined the metric.
 
-> **Status (2026-12-16).** Runs locally with one command against live Snowflake. Every page
+> **Status (2026-12-18).** Runs locally with one command against live Snowflake. Every page
 > serves real data from the trial account through a read-only service identity. Also live at
-> **https://revora-ivory-seven.vercel.app**: one Vercel project with Vercel Services (public
-> Next.js, private FastAPI), see [docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md). Render is not
-> used. Evidence for every claim: [PROJECT_STATE.md](PROJECT_STATE.md).
+> **https://revora-ivory-seven.vercel.app**, with the workspace redesign (sidebar navigation,
+> progressive disclosure): one Vercel project with Vercel Services (public Next.js, private
+> FastAPI), see [docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md). Render is not used.
+> Evidence for every claim: [PROJECT_STATE.md](PROJECT_STATE.md).
 
 ![Overview](docs/screenshots/app/01-overview.jpg)
 
@@ -92,11 +93,11 @@ browser ──▶ Next.js 16 (web/, :3000)
 
 | What | Result | Evidence |
 |---|---|---|
-| Backend tests | 766 passed, 11 skipped (the live-Snowflake tests, opt-in) | `make check`, CI `backend` |
+| Backend tests | 822 passed, 10 skipped in CI (the live-Snowflake tests are opt-in) | `make check`, CI `backend` |
 | Live Snowflake backend tests (opt-in) | 10 passed, including the R2RML mapping over live rows | `REVORA_SNOWFLAKE_IT=1 uv run pytest -m snowflake tests/test_snowflake_live.py` in `backend/` |
-| Web unit and component tests | 191 passed, including axe checks | CI `web` |
+| Web unit and component tests | 197 passed, including axe checks | CI `web` |
 | End-to-end (Playwright, production build) | 108 passed, 11 skipped by design (desktop-only or phone-only tests in the other project): journeys, keyboard, axe in both themes, hydration, responsive | `make e2e`, CI `e2e` |
-| Live acceptance (against Snowflake) | 31 tests: every route serves live data, tour, Lab experiments, Studio, journey, phone and tablet in both themes, live incident labels, the live R2RML mapping (0 unverified columns) | `make acceptance` |
+| Live acceptance (against Snowflake) | 31 passed locally; against production all 31 pass after one test was corrected for production's redacted readiness (2026-12-18): every route serves live data, tour, Lab experiments, Studio, journey, phone and tablet in both themes, live incident labels, the live R2RML mapping (0 unverified columns) | `make acceptance` |
 | Native metrics vs CORE | 8/8 agree: 5 / 4 / 1 / 2 / 1 / 1 / 1 / 2 | `/api/v1/incidents/summary/native`, query IDs in the UI |
 | Ontology on live data | Ontology 0.3.0: 8 classes, 125 schema triples, 4 datatype properties; SHACL conforms on live data (20 focus nodes) | Ontology Lab, `/api/v1/ontology/shacl` |
 | Ossie round trip (fixture) | 11/11 PASS in Snowflake | [docs/OSSIE_ROUNDTRIP.md](docs/OSSIE_ROUNDTRIP.md) |
@@ -130,6 +131,7 @@ docs/                    demo guide, design notes, research with sources, runboo
 - [Snowflake live integration](docs/SNOWFLAKE_LIVE_INTEGRATION.md),
   [reconciliation](docs/SNOWFLAKE_RECONCILIATION.md), [cost](docs/COST.md).
 - [Supabase auth and persistence](docs/SUPABASE_AUTH.md), [security notes](docs/security/).
+- [Design system](docs/DESIGN_SYSTEM.md) and [workspace redesign](docs/WORKSPACE_REDESIGN.md).
 - [Vercel deployment](docs/VERCEL_DEPLOYMENT.md) (one project, two services). Older Render notes: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Limitations

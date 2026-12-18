@@ -11,7 +11,7 @@ _Last updated: 2026-12-18 · **Final state.** Revora is a local technical demons
 | Production reads live Snowflake | Live verified | Live acceptance suite against production: 30 passed in the full run, and the readiness test that assumed local mode (production hides account details from anonymous readiness, by design) passed once corrected (every route shows `Live · Snowflake`, 8/8 metrics agree, SHACL conforms, R2RML columns verified, security headers, closed API docs, anonymous compare refused) |
 | Local live stack after the redesign | Live verified | `make acceptance` against `make dev`: 31 passed; README screenshots recaptured from live data with `make screenshots` |
 | Visual review | Done | Every page in light and dark at 1440 px and at 390 px on live data; clipped relationship names, legend entries and column names fixed (`abe08ee`) |
-| Supabase sign-in, persistence and sign-out on the deployed site | **Pending your action** | A magic link goes to your inbox and cannot be completed by the assistant. Anonymous denial paths are verified (anonymous compare refused, forged token refused) |
+| Supabase sign-in, persistence and sign-out on the deployed site | **Confirmed by you (2026-12-18)** | You signed in with a magic link on production, saved a preference, confirmed it after a reload, and signed out (reported by you; the assistant cannot see your session). Anonymous denial paths verified separately (anonymous compare refused, forged token refused) |
 
 Test results (2026-12-18): web unit 197 passed (27 files); e2e 108 passed, 11 skipped by project scope; live acceptance 31 passed locally; against production 30 passed plus the corrected readiness test; CI `backend` 822 passed, 10 skipped.
 
@@ -33,12 +33,12 @@ Categories: **Implemented** (code exists) · **Locally tested** (automated tests
 | Snowflake counts 4/5/6/5, 16 relationships, 20 entities | Live verified | Live suite 10/10 |
 | Auth hardening from PRs #35–#37 (same-origin sign-in and sign-out, Referrer-Policy, local-scope sign-out, hydration gating) | Implemented, locally tested | On `main` |
 | Supabase: 4 tables, RLS on all, 8 policies, access-token hook, administrator assigned; anonymous reads see 0 rows; anonymous writes 403; forged token 401 | Live verified (denial paths) | API probes 2026-12-16 |
-| Supabase persistence with a real signed-in session (proposal, preference, survive refresh and restart) | **Pending external approval**: one sign-in by you | Magic link cannot be completed by the assistant |
+| Supabase persistence with a real signed-in session (proposal, preference, survive refresh and restart) | Confirmed by you | Earlier, a proposal (`prop_f1b7b2babb6335fc`) and a preference were saved locally; on 2026-12-18 a preference was saved on production and survived a reload, then you signed out (reported by you) |
 | Proposal review | Pending external approval (optional): a second account, since authors cannot review their own proposals | — |
 | `snowflake/admin/011` PUBLIC hardening (Cortex, ML, AI functions) | Live verified done | No PUBLIC grant matches CORTEX, LEARNING or AI FUNCTIONS. The remaining PUBLIC grants (AI gateway, compute pools, Copilot, ML user, sample data) are optional hardening |
 | `snowflake/admin/012` removal of the temporary inspection key and role and of the unused `REVORA_API_SVC` keys | **Pending external approval**: run in Snowsight; then local recon and production key files and their Keychain items are deleted | `tests/test_snowflake_admin_scripts.py` pins its scope; the development identity is untouched |
 | `REVORA_API_SVC` | Disabled by you; must stay disabled | — |
-| Vercel hosting (Services) | **Live** at https://revora-ivory-seven.vercel.app (2026-12-16): 20/20 live checks, backend private, Snowflake through `REVORA_API_VERCEL_SVC`. Signing in on the deployed site is still to be confirmed | `docs/VERCEL_DEPLOYMENT.md` |
+| Vercel hosting (Services) | **Live** at https://revora-ivory-seven.vercel.app (2026-12-16): 20/20 live checks, backend private, Snowflake through `REVORA_API_VERCEL_SVC`. Sign-in, a saved preference and sign-out on the deployed site were confirmed by you on 2026-12-18 | `docs/VERCEL_DEPLOYMENT.md` |
 | AI models, Cortex, Snowflake Business Ontology | Unavailable by decision | Never faked in the UI |
 
 Test results (2026-12-16): backend 766 passed, 11 skipped (opt-in live tests), ruff and mypy clean, OpenAPI drift none; live backend suite 10 passed; web unit 191 passed (26 files; the governance test that flaked under load now waits for the verdict and passed under CPU stress); e2e 108 passed, 11 skipped by project scope; live acceptance 31 tests (28 UI plus 3 new API checks; 12 screenshot tests run only with `make screenshots`).

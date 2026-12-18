@@ -16,7 +16,7 @@ export function DataSourceBadge() {
   } else if (data?.status === "ok") {
     dot = "bg-accent-fill"; // live data: the one accent, like the "Live · Snowflake" chip
     label = "Live";
-    detail = `Snowflake · ${data.snowflake?.role ?? ""} · ${data.snowflake?.warehouse ?? ""}`;
+    detail = ["Snowflake", data.snowflake?.role, data.snowflake?.warehouse].filter(Boolean).join(" · ");
   } else if (error instanceof ApiError) {
     const body = error.status === 503 ? "Snowflake not configured or unavailable" : error.message;
     dot = "bg-danger-fill";
